@@ -1,4 +1,4 @@
-// Pengganti layanan dashboard Claude untuk versi web mandiri (GitHub Pages).
+// Pengganti layanan dashboard Claude untuk versi web mandiri (Cloudflare Pages).
 // - Data dibaca dari <id>.js (dimuat sebelum halaman, lihat index.html).
 // - Pilihan filter disimpan per pembaca di browser.
 // - Unggahan dari tab Update Data Bulanan / Laporan Harian disimpan ke repo GitHub

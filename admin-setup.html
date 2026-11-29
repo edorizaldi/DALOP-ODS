@@ -70,7 +70,7 @@ a { color:#2563A6; }
     <h2 id="t-list">Admin terdaftar</h2>
     <ul id="list"></ul>
     <div class="msg" id="msg-list" role="status"></div>
-    <p>Menghapus admin juga memerlukan token di langkah 1. Perubahan aktif di dashboard setelah GitHub Pages diperbarui (1–2 menit).</p>
+    <p>Menghapus admin juga memerlukan token di langkah 1. Perubahan aktif di dashboard setelah situs diperbarui (1–2 menit).</p>
   </section>
 
   <section class="card" aria-labelledby="t-view">
@@ -80,7 +80,7 @@ a { color:#2563A6; }
       <label>Password pembaca<input id="vp1" type="password" autocomplete="new-password"></label>
       <label>Ulangi password<input id="vp2" type="password" autocomplete="new-password"></label>
     </div>
-    <p>Minimal 8 karakter. Bagikan password ini ke pembaca dashboard; admin tetap memakai password admin. Mengganti password membuat semua pembaca perlu memasukkan password baru. Gerbang ini hanya membatasi tampilan: file data tetap bisa diunduh langsung dari repo public.</p>
+    <p>Minimal 8 karakter. Bagikan password ini ke pembaca dashboard; admin tetap memakai password admin. Mengganti password membuat semua pembaca perlu memasukkan password baru. Gerbang ini hanya lapisan tambahan: yang benar-benar melindungi data adalah login Cloudflare Access (email + kode OTP) dan repo GitHub yang private. Bila Access sudah aktif, password pembaca boleh dimatikan.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="vset">Simpan password pembaca</button><button id="voff">Matikan password pembaca</button></div>
     <div class="msg" id="msg-view" role="status"></div>
   </section>
@@ -144,7 +144,7 @@ a { color:#2563A6; }
       const list = cur.list.filter((k) => k.nama.toLowerCase() !== nama.toLowerCase()); list.push(entry);
       msg('msg-add', 'Menyimpan ke repo…'); await save(tok, list, cur.sha, `Atur admin dashboard: ${nama}`);
       keys = list; render(); $('pw1').value = ''; $('pw2').value = '';
-      msg('msg-add', `Admin "${nama}" tersimpan. Login di dashboard bisa dipakai setelah GitHub Pages diperbarui (1–2 menit).`, 'ok');
+      msg('msg-add', `Admin "${nama}" tersimpan. Login di dashboard bisa dipakai setelah situs diperbarui (1–2 menit).`, 'ok');
     } catch (e) { msg('msg-add', e.message || String(e), 'bad'); }
     finally { btn.disabled = false; }
   };
@@ -180,13 +180,13 @@ a { color:#2563A6; }
       msg('msg-view', 'Memeriksa token…'); await checkToken(tok);
       msg('msg-view', 'Menyimpan…'); await saveViewer(tok, await window.SSAuthCore.hashViewer(p1), 'Atur password pembaca dashboard');
       $('vp1').value = ''; $('vp2').value = '';
-      msg('msg-view', 'Password pembaca tersimpan. Gerbang aktif di dashboard setelah GitHub Pages diperbarui (1–2 menit).', 'ok');
+      msg('msg-view', 'Password pembaca tersimpan. Gerbang aktif di dashboard setelah situs diperbarui (1–2 menit).', 'ok');
     } catch (e) { msg('msg-view', e.message || String(e), 'bad'); }
     finally { btn.disabled = false; }
   };
   $('voff').onclick = async () => {
     const tok = $('tok').value.trim(); if (!tok) return msg('msg-view', 'Isi token GitHub di langkah 1.', 'bad');
-    if (!confirm('Matikan password pembaca? Dashboard akan terbuka untuk siapa pun yang punya link.')) return;
+    if (!confirm('Matikan password pembaca? Pembaca cukup login lewat Cloudflare Access (email + kode OTP).')) return;
     const btn = $('voff'); btn.disabled = true;
     try { await checkToken(tok); await saveViewer(tok, null, 'Matikan password pembaca dashboard'); msg('msg-view', 'Password pembaca dimatikan.', 'ok'); }
     catch (e) { msg('msg-view', e.message || String(e), 'bad'); }
