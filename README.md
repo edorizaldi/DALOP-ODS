@@ -15,6 +15,12 @@ Versi web dari artifact "SAIDI SAIFI Sumkal 2026". Situs: **https://dalop-ods.pa
 - Cloudflare Pages (project `dalop-ods`) membangun situs dari branch `main` tanpa build command. Setiap commit ke `main`, termasuk unggahan admin, terbit dalam sekitar 1 menit. Branch lain mendapat alamat pratinjau `https://<nama-branch>.dalop-ods.pages.dev/`.
 - Cloudflare Zero Trust → Access → aplikasi Self-hosted untuk `dalop-ods.pages.dev` dan `*.dalop-ods.pages.dev`, policy **Allow** dengan daftar email, login **One-time PIN**. Menambah atau menghapus pembaca dilakukan di policy ini (paket gratis: sampai 50 pengguna).
 
+## Peran: admin dan pembaca
+- Admin hanya email di `admins` pada `config.js` (sekarang `edo.rizaldi@pln.co.id`). Email lain yang lolos Cloudflare Access adalah pembaca.
+- `role.js` membaca email login Access (`/cdn-cgi/access/get-identity`). Pembaca tidak melihat Login admin, menu Update Data Bulanan, dan tombol Update laporan harian; sesi admin yang tersisa di tab pembaca dihapus. Menu akun menampilkan email dan tombol Keluar (logout Access).
+- Penegakan di Cloudflare: aplikasi Access kedua khusus path `admin-keys.js`, `admin-setup.html` dan `admin-setup` (untuk `dalop-ods.pages.dev` dan `*.dalop-ods.pages.dev`) dengan policy Allow hanya email admin. Pembaca tidak bisa mengunduh token terenkripsi maupun membuka halaman setup.
+- Admin tetap memasukkan password admin untuk membuka token GitHub (dua lapis: OTP email + password).
+
 ## Tab Kondisi Sistem
 Peta Sumatera dan Kalimantan berisi status sistem grid dan isolated SUMKAL per tanggal (normal, siaga, defisit, atau abu-abu bila datanya kosong), penyebab defisit, tabel monitoring defisit, dan daftar sistem.
 
