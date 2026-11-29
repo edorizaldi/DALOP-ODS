@@ -1,2 +1,3 @@
 // Repo GitHub tempat dashboard ini disimpan.
-window.SS_CONFIG = { owner: 'edorizaldi', repo: 'DALOP-ODS', branch: 'main' };
+// admins: email (login Cloudflare Access) yang boleh masuk mode admin. Email lain hanya pembaca.
+window.SS_CONFIG = { owner: 'edorizaldi', repo: 'DALOP-ODS', branch: 'main', admins: ['edo.rizaldi@pln.co.id'] };
