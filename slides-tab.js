@@ -41,13 +41,11 @@
   const msg = (id, t, cls) => { const m = $(id); m.textContent = t || ''; m.className = 'sl-msg' + (cls ? ' ' + cls : ''); };
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   const isAdmin = () => !!(window.SSAdmin && window.SSAdmin.isAdmin());
-  const rawUrl = (p) => { const g = window.SS_GH || {}; return g.owner ? `https://raw.githubusercontent.com/${g.owner}/${g.repo}/${g.branch || 'main'}/${p}` : null; };
 
   async function fetchBlob(path) {
     if (blobCache.has(path)) return blobCache.get(path);
     let r = null;
     try { r = await fetch(path, { cache: 'no-store' }); } catch (e) { r = null; }
-    if ((!r || !r.ok) && rawUrl(path)) r = await fetch(rawUrl(path) + '?t=' + Date.now(), { cache: 'no-store' });
     if (!r || !r.ok) throw new Error('file ' + path + ' tidak ditemukan');
     const b = await r.blob(); blobCache.set(path, b); return b;
   }

@@ -134,7 +134,7 @@
       } catch (e) { why = e && e.code === 'gh-403' ? 'token admin belum punya izin menulis ke repo ini' : e && e.code === 'gh-401' ? 'login admin sudah tidak berlaku; keluar lalu login lagi' : ((e && e.message) || String(e)); }
       bar.hidden = true; lab.textContent = '';
     }
-    msg(saved ? 'Database tegangan sudah diperbarui dan disimpan ke repo dalam satu commit. Tab Database Penyulang & Gardu Induk di layar ini langsung memakai data baru; pembaca lain melihatnya setelah GitHub Pages diperbarui (1–2 menit).'
+    msg(saved ? 'Database tegangan sudah diperbarui dan disimpan ke repo dalam satu commit. Tab Database Penyulang & Gardu Induk di layar ini langsung memakai data baru; pembaca lain melihatnya setelah situs diperbarui (1–2 menit).'
       : `Tab Database Penyulang & Gardu Induk di layar ini sudah memakai data baru, tetapi belum tersimpan untuk pembaca lain (${why || 'belum login admin'}). Untuk menyimpannya, klik "Login admin" (kanan bawah), lalu unggah ulang file yang sama.`, saved ? 'ok' : '');
     pending = null; review();
   }

@@ -541,7 +541,7 @@ $('lgp-apply').addEventListener('click', async () => {
   if (!saved) setData(merge(list()));
   const ent = infoEntry(list(), saved); if (window.SSDbInfo && window.SSDbInfo.set) window.SSDbInfo.set('lgp', ent.diperbarui, ent.periode, ent.sumber);
   S.queue = []; paintQueue(); S.touched = false; render();
-  msg(saved ? `${add.length} laporan diterapkan dan disimpan ke repo. Pembaca lain melihatnya setelah GitHub Pages diperbarui (1–2 menit).`
+  msg(saved ? `${add.length} laporan diterapkan dan disimpan ke repo. Pembaca lain melihatnya setelah situs diperbarui (1–2 menit).`
     : `${add.length} laporan sudah tampil di layar ini, tetapi BELUM TERSIMPAN; bila halaman dimuat ulang, laporan ini hilang.${why || ' Belum login admin: buka menu akun (kanan atas) → Masuk sebagai admin, lalu unggah ulang.'}`, !saved);
 });
 function infoEntry(arr, saved) {
@@ -582,7 +582,7 @@ let started = false, resizeT = null;
 function start() {
   if (started) return; started = true;
   setData((window.__D && window.__D.gangguan_harian) || []); render();
-  // file di-cache GitHub Pages (±10 menit); ambil versi terbaru dari server
+  // file bisa tertahan di cache (±10 menit); ambil versi terbaru dari server
   const sc = document.createElement('script'); sc.src = 'gangguan_harian.js?t=' + Date.now();
   sc.onload = () => { if (S.queue.length) return; const arr = (window.__D && window.__D.gangguan_harian) || []; if (arr.length !== S.reports.size || arr.some((r) => !S.reports.has(key(r.uid, r.tanggal)))) { if (arr.length >= S.reports.size) { setData(arr); render(); } } };
   sc.onerror = () => { const t = $('lgp-take'); if (!S.reports.size && t) t.textContent = 'Data laporan belum bisa dimuat. Periksa koneksi, lalu muat ulang halaman.'; };

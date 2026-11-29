@@ -26,7 +26,7 @@
   // Pilihan awal (bila pembaca belum pernah memilih): unit Sumkal, GI Pematangsiantar, feeder CAKALANG.
   const DEF = { hx_wilayah: null, hx_up3: null, hx_gi: 'GI121120009', hx_feeder: 'FD121010011' };
   const P = () => { const p = dash.params(); const o = {}; Object.keys(DEF).forEach((k) => { o[k] = k in p ? p[k] : DEF[k]; }); return o; };
-  // Versi web (GitHub Pages): dataset hirarki besar, jadi file hx_*.js baru dimuat saat dibutuhkan.
+  // Versi web: dataset hirarki besar, jadi file hx_*.js baru dimuat saat dibutuhkan.
   // Versi artifact: dash.data memuat dataset sendiri.
   const LAZY = !!window.__D, loading = new Set();
   const need = (id) => {
