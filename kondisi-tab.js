@@ -488,7 +488,7 @@ async function upApply(){
         await A.put('info_update.js','window.__D=window.__D||{};window.__D["info_update"]='+JSON.stringify(arr)+';\n','Update info database kondisi sistem');window.__D.info_update=arr;}catch(e){/* info tanggal update tidak tersimpan; data tetap tersimpan */}
     }catch(e){why=e&&e.code==='gh-403'?' Token GitHub admin belum punya izin menulis ke repo ini (Contents: Read and write).':e&&e.code==='gh-401'?' Token GitHub yang tersimpan untuk admin ini sudah tidak berlaku (kedaluwarsa, dihapus, atau di-regenerate). Atur ulang admin di admin-setup.html dengan token yang berlaku, lalu login dan unggah lagi.':' '+((e&&e.message)||'');}
     btn.disabled=false;}
-  msg.textContent=saved?`Dashboard diperbarui ke data s.d. ${fd(last,1)} dan disimpan ke repo. Pembaca lain melihatnya setelah situs diperbarui (1–2 menit).`
+  msg.textContent=saved?`Dashboard diperbarui ke data s.d. ${fd(last,1)} dan disimpan ke repo. Pembaca lain melihatnya setelah GitHub Pages diperbarui (1–2 menit).`
     :`Dashboard di layar ini sudah memakai data baru (s.d. ${fd(last,1)}), tetapi BELUM TERSIMPAN; bila halaman dimuat ulang, data kembali ke versi sebelumnya.${why||' Belum login admin: buka menu akun (kanan atas) → Masuk sebagai admin, lalu unggah ulang file yang sama.'}`;
   msg.classList.toggle('bad',!saved);
   if(window.SSDbInfo&&window.SSDbInfo.set)window.SSDbInfo.set('kondisi',now,periode,sumber+(saved?' (diunggah di dashboard)':' (hanya di layar ini, belum tersimpan)'));
@@ -508,7 +508,7 @@ async function upApply(){
 })();
 window.SSKondisi={parseNerda,parseMonit,parseRawan,parseRiwayat,dataJs};
 renderAgg();loadUpd((window.__D&&window.__D.kondisi_update)||[]);fitLayerDay();
-// kondisi_data.js di <head> bisa tertahan di cache browser/server (±10 menit) setelah admin menyimpan;
+// kondisi_data.js di <head> bisa tertahan di cache browser/GitHub Pages (±10 menit) setelah admin menyimpan;
 // muat ulang versi terbaru dari server dan pakai bila isinya berbeda
 (async()=>{try{
   const sig=()=>{const d=window.__D||{};return JSON.stringify([d.kondisi_meta,(d.kondisi_day||[]).length,(d.kondisi_day||[]).map(r=>r.dmp.length+':'+r.dmp.filter(v=>v!=null).length).join(','),(d.kondisi_mon||[]).length,(d.kondisi_riwayat||[]).length,(d.kondisi_rawan||[]).length]);};

@@ -1,6 +1,6 @@
 // Gerbang dashboard: pembaca harus memasukkan password pembaca sebelum halaman tampil.
 // Admin yang sudah login (tombol "Masuk sebagai admin") langsung lolos. Password pembaca diatur di admin-setup.html (viewer-key.js).
-// Catatan: ini hanya membatasi tampilan. Perlindungan data yang sebenarnya ada di Cloudflare Access (situs dalop-ods.pages.dev) dan repo GitHub yang private.
+// Catatan: ini membatasi tampilan; file data tetap bisa diunduh langsung dari repo public.
 (() => {
   'use strict';
   const OK = 'ss-view-ok', ADMIN = 'ss-gh-token-s', DAYS = 30;
