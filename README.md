@@ -1,6 +1,6 @@
 # Dashboard Keandalan Sumkal 2026 (versi web mandiri)
 
-Versi web dari artifact "SAIDI SAIFI Sumkal 2026". Situs: **https://dalop-ods.pages.dev/** (Cloudflare Pages dari branch `main` repo private ini), dilindungi Cloudflare Access: pembaca login dengan email terdaftar dan kode OTP.
+Versi web dari artifact "SAIDI SAIFI Sumkal 2026" untuk GitHub Pages. Pembaca cukup membuka link, tanpa akun Claude atau GitHub.
 
 ## Isi folder
 - `index.html`: halaman dashboard
@@ -10,12 +10,19 @@ Versi web dari artifact "SAIDI SAIFI Sumkal 2026". Situs: **https://dalop-ods.pa
 - `data/*.js`: dataset dashboard (per 26 Oktober 2026)
 - `vendor/d3.min.js`: library grafik
 
-## Hosting dan akses
-- Repo `edorizaldi/DALOP-ODS` **private**; GitHub Pages dimatikan.
-- Cloudflare Pages (project `dalop-ods`) membangun situs dari branch `main` tanpa build command. Setiap commit ke `main`, termasuk unggahan admin, terbit dalam sekitar 1 menit. Branch lain mendapat alamat pratinjau `https://<nama-branch>.dalop-ods.pages.dev/`.
-- Cloudflare Zero Trust → Access → aplikasi Self-hosted untuk `dalop-ods.pages.dev` dan `*.dalop-ods.pages.dev`, policy **Allow** dengan daftar email, login **One-time PIN**. Menambah atau menghapus pembaca dilakukan di policy ini (paket gratis: sampai 50 pengguna).
+## Memasang di GitHub Pages
+1. Masuk ke github.com sebagai **edorizaldi**, lalu buat repo baru bernama **saidi-saifi-sumkal**.
+   Akun GitHub gratis mewajibkan repo **Public** untuk GitHub Pages. Isi data ikut terbuka untuk publik.
+   Repo Private dengan Pages butuh GitHub Pro.
+2. Di repo tersebut, pilih **Add file → Upload files**. Seret seluruh isi folder ini, termasuk folder `data` dan `vendor`, lalu klik **Commit changes**.
+3. Buka **Settings → Pages**. Pada **Build and deployment**, pilih **Deploy from a branch**, branch `main`, folder `/ (root)`, lalu klik **Save**.
+4. Setelah 1–2 menit, dashboard bisa dibuka di **https://edorizaldi.github.io/saidi-saifi-sumkal/**
 
-## Peran: admin dan pembaca
+Jika nama repo berbeda, ubah `repo` di `config.js`.
+
+## Peran: admin dan pembaca (hanya bila dibuka lewat Cloudflare Access)
+Di GitHub Pages tidak ada login email, jadi `role.js` tidak aktif: semua pengunjung adalah pembaca dan tombol Login admin tetap tampil (penyimpanan tetap butuh password admin).
+
 - Admin hanya email di `admins` pada `config.js` (sekarang `edo.rizaldi@pln.co.id`). Email lain yang lolos Cloudflare Access adalah pembaca.
 - `role.js` membaca email login Access (`/cdn-cgi/access/get-identity`). Pembaca tidak melihat Login admin, menu Update Data Bulanan, dan tombol Update laporan harian; sesi admin yang tersisa di tab pembaca dihapus. Menu akun menampilkan email dan tombol Keluar (logout Access).
 - Penegakan di Cloudflare: aplikasi Access kedua khusus path `admin-keys.js`, `admin-setup.html` dan `admin-setup` (untuk `dalop-ods.pages.dev` dan `*.dalop-ods.pages.dev`) dengan policy Allow hanya email admin. Pembaca tidak bisa mengunduh token terenkripsi maupun membuka halaman setup.
@@ -45,10 +52,10 @@ Pembaca biasa hanya bisa melihat dan mengunduh PNG. Untuk menyimpan unggahan (ta
 
 ### Membuat akun admin (sekali, oleh pemilik repo)
 1. Buat token GitHub: **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**. Pada **Repository access** pilih repo ini saja, lalu pada **Permissions → Contents** pilih **Read and write**.
-2. Buka `admin-setup.html` di situs dashboard (mis. `https://dalop-ods.pages.dev/admin-setup.html`).
+2. Buka `admin-setup.html` di situs dashboard (mis. `https://edorizaldi.github.io/DALOP-ODS/admin-setup.html`).
 3. Tempel token, isi nama admin dan password (minimal 10 karakter), lalu klik **Simpan admin**. Ulangi untuk admin lain bila perlu, dengan token yang sama.
 
-Token disimpan di `admin-keys.js` dalam bentuk terenkripsi (PBKDF2-SHA256 + AES-GCM) dan hanya bisa dibuka dengan password admin. Repo sekarang private, tetapi tetap gunakan password yang panjang dan unik, dan beri token masa berlaku.
+Token disimpan di `admin-keys.js` dalam bentuk terenkripsi (PBKDF2-SHA256 + AES-GCM) dan hanya bisa dibuka dengan password admin. Karena file ini ada di repo public, gunakan password yang panjang dan unik.
 
 ### Password pembaca (gerbang dashboard)
 Atur di `admin-setup.html` bagian **3. Password pembaca dashboard** (perlu token GitHub dari langkah 1). Setelah aktif, dashboard baru tampil setelah pembaca memasukkan password pembaca (bisa diingat 30 hari di perangkat itu); admin bisa langsung **Masuk sebagai admin** dari layar yang sama. Hanya hash PBKDF2 password yang disimpan di `viewer-key.js`. Gerbang ini membatasi tampilan saja: karena repo public, file data tetap bisa diunduh langsung oleh yang tahu alamatnya.

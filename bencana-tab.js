@@ -527,7 +527,7 @@
     if (SSD.set) SSD.set({ bencana: m.kejadian, bencana_status: m.status });
     const ok = await save([{ path: 'bencana.js', text: P().toJs('bencana', m.kejadian) }, { path: 'bencana_status.js', text: P().toJs('bencana_status', m.status) }], `Laporan posko bencana dari ${name} di dashboard`, msg);
     set({ b_kej: out.kejadian[0].nama, b_lat: null, b_lon: null, b_rad: null });
-    msg(ok === true ? 'Laporan posko tersimpan ke repo dan langsung tampil di layar ini; pembaca lain melihatnya setelah situs diperbarui (1–2 menit).'
+    msg(ok === true ? 'Laporan posko tersimpan ke repo dan langsung tampil di layar ini; pembaca lain melihatnya setelah GitHub Pages diperbarui (1–2 menit).'
       : `Laporan posko tampil di layar ini, tetapi belum tersimpan untuk pembaca lain (${ok}). Untuk menyimpannya, klik "Login admin" (kanan bawah), lalu unggah ulang file yang sama.`, ok === true ? 'ok' : '');
     pending = null; review();
   }

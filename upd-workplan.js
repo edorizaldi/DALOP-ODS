@@ -130,7 +130,7 @@
         saved = true;
       } catch (e) { why = e && e.code === 'gh-403' ? 'token admin belum punya izin menulis ke repo ini' : e && e.code === 'gh-401' ? 'login admin sudah tidak berlaku; keluar lalu login lagi' : ((e && e.message) || String(e)); }
     }
-    msg(saved ? `Workplan Keandalan sudah diperbarui (s.d. ${bulan} ${tahun}) dan disimpan ke repo. Tab Workplan Keandalan dan slide Realisasi Action Plan di Desain Paparan langsung memakai data baru; pembaca lain melihatnya setelah situs diperbarui (1–2 menit).`
+    msg(saved ? `Workplan Keandalan sudah diperbarui (s.d. ${bulan} ${tahun}) dan disimpan ke repo. Tab Workplan Keandalan dan slide Realisasi Action Plan di Desain Paparan langsung memakai data baru; pembaca lain melihatnya setelah GitHub Pages diperbarui (1–2 menit).`
       : `Tab Workplan Keandalan di layar ini sudah memakai data baru, tetapi belum tersimpan untuk pembaca lain (${why || 'belum login admin'}). Untuk menyimpannya, klik "Login admin" (kanan bawah), lalu unggah ulang file yang sama.`, saved ? 'ok' : '');
     pending = null; review(); fillCard();
   }

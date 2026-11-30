@@ -1,4 +1,4 @@
-// Pengganti layanan dashboard Claude untuk versi web mandiri (Cloudflare Pages).
+// Pengganti layanan dashboard Claude untuk versi web mandiri (GitHub Pages).
 // - Data dibaca dari <id>.js (dimuat sebelum halaman, lihat index.html).
 // - Pilihan filter disimpan per pembaca di browser.
 // - Unggahan dari tab Update Data Bulanan / Laporan Harian disimpan ke repo GitHub
@@ -179,7 +179,7 @@
         f.innerHTML = '<h2>Login admin</h2><p>Belum ada akun admin. Pemilik repo perlu membuatnya dulu lewat halaman <a href="admin-setup.html">admin-setup.html</a>.</p><div class="ss-lg-row"><button type="button" class="pri">Tutup</button></div>';
         f.querySelector('button').onclick = close;
       } else {
-        f.innerHTML = `<h2>Login admin</h2><p>Login untuk menyimpan unggahan data ke dashboard. Hanya untuk email admin; pembaca cukup login lewat Cloudflare Access.</p>
+        f.innerHTML = `<h2>Login admin</h2><p>Login untuk menyimpan unggahan data ke dashboard. Pembaca tidak perlu login admin.</p>
 <label>Nama<select name="nama">${keys.map((k, i) => `<option value="${i}">${String(k.nama).replace(/[<&"]/g, '')}</option>`).join('')}</select></label>
 <label>Password<input name="pw" type="password" autocomplete="current-password" required></label>
 <div class="ss-lg-err" role="alert"></div>
