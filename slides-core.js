@@ -196,6 +196,9 @@
       12: () => slide5(pres, ctx3, { ps: true, monthly: true }),
       13: () => slide6(pres, ctx3, { uid: 'S2JB' }),
       14: () => slide6(pres, ctx3, { uid: 'KALBAR' }),
+      15: () => slide6(pres, ctx3, { uid: 'KALSELTENG' }),
+      16: () => slide6(pres, ctx3, { uid: 'KALTIMRA' }),
+      17: () => slide6(pres, ctx3, { uid: 'RKR' }),
     };
     // plan: urutan slide paparan. {k:'core', n:1..9} slide data; {k:'img', data, w, h} slide gambar;
     // {k:'pptx'} slide kosong sebagai tempat slide dari file PowerPoint (diisi oleh SSPptxMerge).
@@ -587,7 +590,8 @@
     const PER = `Januari – ${BLN[LAST - 1]} 2026`;
   
     // ---------- judul ----------
-    T(UIDV ? `PENYEBAB GANGGUAN PENYULANG UID ${UIDV}` : 'PENYEBAB GANGGUAN PENYULANG DISTRIBUSI', { x: 2.45, y: 0.12, w: 8.45, h: 0.5, fontSize: 22, bold: true, color: C.text1, align: 'center', valign: 'middle' }, 'Judul');
+    const TTL = UIDV ? `PENYEBAB GANGGUAN PENYULANG UID ${UIDV}` : 'PENYEBAB GANGGUAN PENYULANG DISTRIBUSI';
+    T(TTL, { x: 2.45, y: 0.12, w: 8.45, h: 0.5, fontSize: TTL.length > 40 ? 19 : 22, bold: true, color: C.text1, align: 'center', valign: 'middle' }, 'Judul');
     s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 4.67, y: 0.7, w: 4.0, h: 0.32, rectRadius: 0.16, fill: { color: C.text1 }, line: { color: C.text1 }, objectName: 'Periode latar' });
     T(`${PER.toUpperCase()} · KODE J`, { x: 4.67, y: 0.7, w: 4.0, h: 0.32, fontSize: 12, bold: true, color: C.background1, align: 'center', valign: 'middle' }, 'Periode');
   
@@ -620,7 +624,7 @@
       const y = TY + 0.36 + i * 0.34; const [Ic, col] = CI[c] || ['FaCircle', '9AA3AE'];
       s.addShape(pres.shapes.OVAL, { x: CX + 0.12, y, w: 0.28, h: 0.28, fill: { color: col }, line: { color: col }, objectName: c + ' ikon latar' });
       s.addImage({ data: await icon(Ic, 'FFFFFF'), x: CX + 0.185, y: y + 0.065, w: 0.15, h: 0.15, altText: c, objectName: c + ' ikon' });
-      T(c, { x: CX + 0.46, y, w: 1.0, h: 0.28, fontSize: 8.5, color: C.text1, valign: 'middle' }, c + ' label');
+      T(label(c), { x: CX + 0.46, y, w: 1.0, h: 0.28, fontSize: label(c).length > 18 ? 7.5 : 8.5, color: C.text1, valign: 'middle' }, label(c) + ' label');
       const bw = 0.95 * n / maxC;
       s.addShape(pres.shapes.RECTANGLE, { x: CX + 1.46, y: y + 0.05, w: Math.max(0.03, bw), h: 0.18, fill: { color: col }, line: { color: col }, objectName: c + ' batang' });
       T([{ text: n0(n), options: { bold: true, color: C.text1 } }, { text: ` (${pc(n / TOT * 100)})`, options: { color: HEX.muted } }], { x: CX + 1.46 + bw + 0.05, y, w: CW - 1.55 - bw, h: 0.28, fontSize: 8, valign: 'middle' }, c + ' nilai');
@@ -671,7 +675,7 @@
     const DI = sum(invTot); const i0 = inv[0] || ['–', Array(LAST).fill(0), 0], i1 = inv[1] || ['–', Array(LAST).fill(0), 0];
     const ins = [
       `Total ${n0(TOT)} kali, rata-rata ${n0(TOT / LAST)} per bulan; puncak ${MONs[d.mon.indexOf(Math.max(...d.mon))]} (${n0(Math.max(...d.mon))}).`,
-      `${UIDV ? 'UP3 ' : ''}${i0[0]} dan ${i1[0]} menyumbang ${pc(DI ? (i0[2] + i1[2]) / DI * 100 : 0)} kasus Dalam Investigasi${UIDV ? ' UID ' + UIDV : ''}. ${i0[0]} turun dari ${n0(i0[1][0])} (Jan) ke ${n0(i0[1][LAST - 1])} (${MONs[LAST - 1]}).`,
+      `${UIDV ? 'UP3 ' : ''}${i0[0]} dan ${i1[0]} menyumbang ${pc(DI ? (i0[2] + i1[2]) / DI * 100 : 0)} kasus Dalam Investigasi${UIDV ? ' UID ' + UIDV : ''}. ${i0[0]} ${i0[1][LAST - 1] <= i0[1][0] ? 'turun' : 'naik'} dari ${n0(i0[1][0])} (Jan) ke ${n0(i0[1][LAST - 1])} (${MONs[LAST - 1]}).`,
       `Prioritaskan penuntasan investigasi, pemeliharaan ROW (pohon) dan pengamanan jaringan dari benda asing dan binatang.`,
     ];
     const IC = ['1E73E8', 'EF7D22', '0F766E'];
