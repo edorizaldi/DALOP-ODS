@@ -7,7 +7,7 @@
   const PPTX_URL = 'https://cdn.jsdelivr.net/npm/pptxgenjs@4.0.1/dist/pptxgen.bundle.js';
   const JSZIP_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
   const CFG = 'paparan.json', DIR = 'paparan/', MAX_MB = 15;
-  const CORE_JS = 'slides-core.js?v=20261202g', THUMBS_JS = 'slides-thumbs.js?v=20261202g';
+  const CORE_JS = 'slides-core.js?v=20261202h', THUMBS_JS = 'slides-thumbs.js?v=20261202h';
   const SETS = ['kumulatif', 'bulanan', 'target', 'gangguan_ps', 'kc_bulanan', 'gangguan_dupont', 'workplan', 'info_update'];
   const CORE = [
     ['Kinerja SAIDI per UID', 'Peta UID, target dan realisasi s.d. cutoff, rekap Sumkal, tren kumulatif.'],
@@ -24,6 +24,9 @@
     ['Rekap bulanan gangguan per UID (permanen + sesaat)', 'Seperti slide permanen + sesaat, dengan tabel rekap bulanan per UID (total, permanen, sesaat tiap bulan) dan kumulatif Januari s.d. cutoff.'],
     ['Penyebab gangguan penyulang UID S2JB', 'Seperti slide penyebab gangguan penyulang, khusus UID S2JB: rincian penyebab, komposisi, Dalam Investigasi per UP3, insight.'],
     ['Penyebab gangguan penyulang UID Kalbar', 'Seperti slide penyebab gangguan penyulang, khusus UID Kalbar: rincian penyebab, komposisi, Dalam Investigasi per UP3, insight.'],
+    ['Penyebab gangguan penyulang UID Kalselteng', 'Seperti slide penyebab gangguan penyulang, khusus UID Kalselteng: rincian penyebab, komposisi, Dalam Investigasi per UP3, insight.'],
+    ['Penyebab gangguan penyulang UID Kaltimra', 'Seperti slide penyebab gangguan penyulang, khusus UID Kaltimra: rincian penyebab, komposisi, Dalam Investigasi per UP3, insight.'],
+    ['Penyebab gangguan penyulang UID RKR (Riau dan Kepulauan Riau)', 'Seperti slide penyebab gangguan penyulang, khusus UID RKR (Riau dan Kepulauan Riau): rincian penyebab, komposisi, Dalam Investigasi per UP3, insight.'],
   ];
   const DEFAULT = () => CORE.map((_, i) => ({ k: 'core', n: i + 1 }));
   let cutoff = null, busy = false, cat = null, D0 = null;
