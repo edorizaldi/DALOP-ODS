@@ -1813,7 +1813,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
       <label class="h-drop" id="h-drop" tabindex="0">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>
         <b>Tarik file Excel harian ke sini, atau klik untuk memilih</b>
-        <span class="ss-note">Format .xlsx seperti SAIDI_SAIFI.xlsx: sheet "Prognosa Saidi Saifi" untuk infografis, sheet "Detil Kode" (opsional) untuk gangguan per penyulang bulan berjalan di tab Health Index Penyulang</span>
+        <span class="ss-note">Format .xlsx seperti SAIDI_SAIFI.xlsx: sheet "Prognosa Saidi Saifi" untuk infografis, sheet "Detil Kode" (opsional, boleh lebih dari satu, mis. "Detil Kode November" dan "Detil Kode Desember") untuk gangguan per penyulang di tab Health Index Penyulang: bulan tanggal realisasi sebagai bulan berjalan, bulan sebelumnya sebagai data bulan itu sampai data bulanannya diunggah</span>
         <input type="file" id="h-file" accept=".xlsx" hidden>
       </label>
       <p class="h-up-err" id="h-up-err" hidden></p>
@@ -2973,7 +2973,7 @@ SSD.calc('up3_yoy', {
 <script src="db-tab.js?v=20261118"></script>
 <script src="bencana-posko.js?v=20261124"></script>
 <script src="bencana-tab.js?v=20261131"></script>
-<script src="hi-tab.js?v=20261123"></script>
+<script src="hi-tab.js?v=20261202"></script>
 
 <script>
 (() => {
@@ -3236,7 +3236,7 @@ window.SSHarian={ rows:()=>lastRows, apply:(rows)=>{ override=rows; ready=false;
 </script>
 
 <script src="apkt-parser.js?v=20261112"></script>
-<script src="harian-detil.js?v=20261124"></script>
+<script src="harian-detil.js?v=20261202"></script>
 <script>
 (() => {
   const BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -3306,7 +3306,10 @@ window.SSHarian={ rows:()=>lastRows, apply:(rows)=>{ override=rows; ready=false;
       box(`ENS ${BLN[m]}`, f0.format(s.ens.SUMKAL[m] || 0) + ' kWh'),
       box(`Total event ${BLN[m]}`, f0.format(s.tot.SUMKAL[m] || 0)),
       (() => { const tg = $('h-up-tgl').value; const dm = pending.detil && tg ? window.SSHarianDetil.forMonth(pending.detil, tg) : null;
-        return box(`Detil Kode ${tg ? BLN[+tg.slice(5, 7) - 1] : ''} (per penyulang)`, dm ? `${f0.format(dm.j)} kejadian kode J · ${f0.format(new Set(dm.rows.map((r) => r[0] + '|' + r[2])).size)} penyulang · ${+dm.dari.slice(8)}–${+dm.sampai.slice(8)} ${BLN[dm.bulan - 1]}` : pending.detil ? 'tidak ada kejadian di bulan tanggal realisasi' : pending.adaDetil ? 'tidak terbaca: ' + pending.detilErr : 'sheet tidak ada', dm ? 'ok' : 'bad'); })());
+        return box(`Detil Kode ${tg ? BLN[+tg.slice(5, 7) - 1] : ''} (per penyulang)`, dm ? `${f0.format(dm.j)} kejadian kode J · ${f0.format(new Set(dm.rows.map((r) => r[0] + '|' + r[2])).size)} penyulang · ${+dm.dari.slice(8)}–${+dm.sampai.slice(8)} ${BLN[dm.bulan - 1]}` : pending.detil ? 'tidak ada kejadian di bulan tanggal realisasi' : pending.adaDetil ? 'tidak terbaca: ' + pending.detilErr : 'sheet tidak ada', dm ? 'ok' : 'bad'); })(),
+      // bulan sebelumnya dari sheet Detil Kode lain (mis. November) -> arsip Health Index
+      ...(() => { const tg = $('h-up-tgl').value; const pm = pending.detil && tg ? window.SSHarianDetil.prevMonths(pending.detil, tg) : [];
+        return pm.map((d) => box(`Detil Kode ${BLN[d.bulan - 1]} (arsip Health Index)`, `${f0.format(d.j)} kejadian kode J · ${f0.format(new Set(d.rows.map((r) => r[0] + '|' + r[2])).size)} penyulang · ${+d.dari.slice(8)}–${+d.sampai.slice(8)} ${BLN[d.bulan - 1]}`, 'ok')); })());
   }
   async function handle(file) {
     if (!file) return; $('h-up-err').hidden = true; $('h-up-msg').textContent = '';
@@ -3317,10 +3320,14 @@ window.SSHarian={ rows:()=>lastRows, apply:(rows)=>{ override=rows; ready=false;
       const sheets = APKT.readSheets ? await APKT.readSheets(file) : [{ name: '', rows: await APKT.readTable(file) }];
       const prog = sheets.find((x) => /^PROGNOSA/i.test(String(x.name).trim())) || sheets[0];
       const parsed = parse(prog.rows);
-      const ds = sheets.find((x) => /^DE?TA?IL\s*KODE/i.test(String(x.name).replace(/\s+/g, ' ').trim()));
-      let detil = null, detilErr = '';
-      if (ds && window.SSHarianDetil) { try { detil = window.SSHarianDetil.parse(ds.rows); } catch (x) { detilErr = x.message || String(x); } }
-      pending = { file: file.name, parsed, detil, detilErr, adaDetil: !!ds };
+      // boleh lebih dari satu sheet Detil Kode (mis. "Detil Kode November" dan "Detil Kode Desember"); semuanya digabung
+      const dss = sheets.filter((x) => /^DE?TA?IL\s*KODE/i.test(String(x.name).replace(/\s+/g, ' ').trim()));
+      let detil = null, detilErr = '', detilSheets = [];
+      if (dss.length && window.SSHarianDetil) {
+        try { const pm = window.SSHarianDetil.parseMany(dss.map((x) => ({ name: String(x.name).trim(), rows: x.rows }))); detil = pm.det; detilSheets = pm.sheets; detilErr = pm.sheets.filter((x) => !x.ok).map((x) => `${x.name}: ${x.err}`).join('; '); }
+        catch (x) { detilErr = x.message || String(x); }
+      }
+      pending = { file: file.name, parsed, detil, detilErr, detilSheets, adaDetil: dss.length > 0 };
       const d = new Date(); d.setDate(d.getDate() - 1);
       const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       const lastDay = new Date(parsed.year, parsed.last, 0).getDate();
@@ -3342,6 +3349,19 @@ window.SSHarian={ rows:()=>lastRows, apply:(rows)=>{ override=rows; ready=false;
     const btnA = $('h-up-apply'); btnA.disabled = true;
     let saved = false, why = '';
     // ambil penyimpanan saat menyimpan (bukan saat halaman dibuka), supaya login admin sesudah halaman dibuka ikut terpakai
+    // arsip data per penyulang bulan sebelumnya: saat file bulan baru diunggah, data bulan lalu (mis. 1–30 November) tetap disimpan
+    // agar Health Index masih bisa menampilkan bulan itu sampai data bulanannya diunggah. Disimpan paling banyak 3 bulan.
+    // Bulan sebelumnya yang ada di sheet Detil Kode file ini (mis. sheet "Detil Kode November") menggantikan arsip bulan yang sama.
+    const harianArsip = (pen) => {
+      const prev = window.SSHarianSaved || window.__HARIAN || {};
+      let ar = Array.isArray(prev.penyulangArsip) ? prev.penyulangArsip.filter((a) => a && Array.isArray(a.rows)) : [];
+      const same = (a, b) => a && b && a.bulan === b.bulan && a.tahun === b.tahun;
+      const pd = prev.penyulang;
+      if (pd && Array.isArray(pd.rows) && pd.rows.length && pen && !same(pd, pen)) ar = [...ar.filter((a) => !same(a, pd)), pd];
+      const fromFile = pending.detil ? window.SSHarianDetil.prevMonths(pending.detil, tgl) : [];
+      fromFile.forEach((d) => { ar = [...ar.filter((a) => !same(a, d)), d]; });
+      return ar.filter((a) => !same(a, pen)).sort((a, b) => (a.tahun - b.tahun) || (a.bulan - b.bulan)).slice(-3);
+    };
     let db = null; try { db = window.claude && window.claude.use ? await window.claude.use('db') : null; } catch (e) { db = null; }
     if (db) {
       msg.textContent = 'Menyimpan ke database dashboard…';
@@ -3350,11 +3370,12 @@ window.SSHarian={ rows:()=>lastRows, apply:(rows)=>{ override=rows; ready=false;
       const prevD = window.SSHarianSaved && window.SSHarianSaved.penyulang;
       const dm = pending.detil ? window.SSHarianDetil.forMonth(pending.detil, tgl) : null;
       if (dm) doc.penyulang = dm; else if (prevD && prevD.bulan === mo && prevD.tahun === y) doc.penyulang = prevD;
+      { const ar = harianArsip(doc.penyulang || { tahun: y, bulan: mo }); if (ar.length) doc.penyulangArsip = ar; }
       try { await db.doc('harian/latest').set(doc); saved = true; window.SSHarianDB = db; window.SSHarianSaved = doc; document.dispatchEvent(new Event('ss-harian-saved')); }
       catch (e) { saved = false; why = e && e.code === 'no-token' ? 'belum login admin' : e && e.code === 'gh-401' ? 'login admin sudah tidak berlaku; keluar lalu login lagi' : ((e && e.message) || String(e)); }
     } else why = 'belum login admin';
     const dmL = !saved && pending.detil ? window.SSHarianDetil.forMonth(pending.detil, tgl) : null;
-    if (dmL) { window.SSHarianSaved = { ...(window.SSHarianSaved || {}), rows, tanggal: tgl, file: pending.file, penyulang: dmL }; document.dispatchEvent(new Event('ss-harian-saved')); }
+    if (dmL) { const ar = harianArsip(dmL); window.SSHarianSaved = { ...(window.SSHarianSaved || {}), rows, tanggal: tgl, file: pending.file, penyulang: dmL, penyulangArsip: ar }; document.dispatchEvent(new Event('ss-harian-saved')); }
     msg.textContent = saved
       ? `Infografis diperbarui ke realisasi s.d. ${da} ${BLN[mo - 1]} ${y} dan disimpan ke database dashboard. Semua yang membuka dashboard melihat data ini setelah GitHub Pages diperbarui (1–2 menit); tombol Download juga memakai data baru.`
       : `Infografis di layar ini sudah memakai data baru (realisasi s.d. ${da} ${BLN[mo - 1]} ${y}), tetapi BELUM TERSIMPAN (${why}). Bila halaman ditutup, data kembali ke unggahan sebelumnya. Klik "Login admin" (kanan bawah), lalu klik Terapkan ke infografis lagi.`;

@@ -1,7 +1,9 @@
 // Laporan harian: sheet "Detil Kode" -> gangguan kode J per penyulang bulan berjalan (dipakai tab Health Index Penyulang).
 // No. Laporan unik (baris pertama yang muncul), KODE = J, P/S = P (permanen) atau S (sesaat). Kolom unit boleh berjudul UID atau UNIT.
-// parse(rows) -> { baris, unik, ev, bulan }; forMonth(det, tgl) -> { tahun, bulan, dari, sampai, j, rows: [[UID, ULP, PENYULANG, permanen, sesaat], ...] }
+// parse(rows, seen?) -> { baris, unik, ev, bulan }; forMonth(det, tgl) -> { tahun, bulan, dari, sampai, j, rows: [[UID, ULP, PENYULANG, permanen, sesaat], ...] }
 // untuk bulan dari tanggal realisasi (bulan berjalan), kejadian s.d. tanggal itu.
+// File boleh berisi beberapa sheet Detil Kode (mis. "Detil Kode November" dan "Detil Kode Desember"): parseMany menggabungkan
+// semuanya (No. Laporan unik lintas sheet); prevMonths memberi data bulan-bulan penuh sebelum bulan berjalan (untuk arsip Health Index).
 (function () {
   const UNITS = ['ACEH', 'SUMUT', 'SUMBAR', 'RKR', 'S2JB', 'BABEL', 'LAMPUNG', 'KALBAR', 'KALSELTENG', 'KALTIMRA'];
   const ALIAS = { KSKT: 'KALSELTENG', RIAU: 'RKR', RIAUKEPRI: 'RKR', BANGKABELITUNG: 'BABEL', KALSELTENG: 'KALSELTENG' };
@@ -16,7 +18,7 @@
     return '';
   };
   const ulpName = (s) => str(s).toUpperCase().replace(/^ULP\s+/, '');
-  function parse(rows) {
+  function parse(rows, seen0) {
     const hi = rows.findIndex((r) => r && r.some((c) => /^NO\.?\s*LAPORAN$/i.test(str(c))) && r.some((c) => /^KODE$/i.test(str(c))));
     if (hi < 0) throw new Error('sheet Detil Kode: judul kolom NO. LAPORAN / KODE tidak ditemukan');
     const H = rows[hi].map((c) => str(c).toUpperCase());
@@ -24,7 +26,7 @@
     const cU = col(/^(UID|UNIT|UNIT INDUK)$/), cN = col(/^NO\.?\s*LAPORAN$/), cL = col(/^ULP$/), cP = col(/^PENYULANG$/), cS = col(/^P\s*\/\s*S$/), cK = col(/^KODE$/), cT = col(/^TANGGAL$/);
     const miss = [['UID/UNIT', cU], ['NO. LAPORAN', cN], ['PENYULANG', cP], ['P/S', cS], ['KODE', cK]].filter(([, i]) => i < 0).map(([n]) => n);
     if (miss.length) throw new Error('sheet Detil Kode: kolom ' + miss.join(', ') + ' tidak ditemukan');
-    const seen = new Set(); const ev = []; const bulan = new Map();
+    const seen = seen0 || new Set(); const n0 = seen.size; const ev = []; const bulan = new Map();
     let baris = 0;
     for (let i = hi + 1; i < rows.length; i++) {
       const r = rows[i]; if (!r) continue; const no = str(r[cN]); if (!no) continue;
@@ -39,7 +41,7 @@
     }
     if (!ev.length) throw new Error('sheet Detil Kode: tidak ada kejadian kode J dengan penyulang');
     const per = [...bulan].sort((x, y) => (x[0] < y[0] ? -1 : 1));
-    return { baris, unik: seen.size, ev, bulan: per };
+    return { baris, unik: seen.size - n0, ev, bulan: per };
   }
   // gangguan per penyulang untuk bulan berjalan = bulan dari tanggal realisasi tgl (YYYY-MM-DD), kejadian s.d. tgl
   function forMonth(det, tgl) {
@@ -54,5 +56,22 @@
     const [tahun, bln] = ym.split('-').map(Number);
     return { tahun, bulan: bln, dari, sampai, baris: det.baris, unik: det.unik, j, rows: [...agg].map(([k, o]) => [...k.split('\u0001'), o[0], o[1]]) };
   }
-  window.SSHarianDetil = { parse, forMonth };
+  // beberapa sheet: [{ name, rows }] -> { det (gabungan) , sheets: [{ name, ok, err, j }] }
+  function parseMany(list) {
+    const seen = new Set(); const out = { baris: 0, unik: 0, ev: [], bulan: [] }; const bm = new Map(); const sheets = [];
+    list.forEach(({ name, rows }) => {
+      try { const d = parse(rows, seen); out.baris += d.baris; out.ev.push(...d.ev); d.bulan.forEach(([k, n]) => bm.set(k, (bm.get(k) || 0) + n)); sheets.push({ name, ok: true, j: d.ev.length }); }
+      catch (e) { sheets.push({ name, ok: false, err: e.message || String(e) }); }
+    });
+    out.unik = seen.size; out.bulan = [...bm].sort((x, y) => (x[0] < y[0] ? -1 : 1));
+    return { det: out.ev.length ? out : null, sheets };
+  }
+  // bulan penuh sebelum bulan tanggal realisasi tgl; bulan dengan sedikit kejadian (sisa laporan terlambat, < 30% bulan terbanyak) diabaikan
+  function prevMonths(det, tgl) {
+    const ym = String(tgl || '').slice(0, 7); if (!det || !ym) return [];
+    const prev = det.bulan.filter(([k]) => k < ym); if (!prev.length) return [];
+    const mx = Math.max(...prev.map(([, n]) => n));
+    return prev.filter(([, n]) => n >= 0.3 * mx).map(([k]) => { const [y, m] = k.split('-').map(Number); const last = new Date(y, m, 0).getDate(); return forMonth(det, `${k}-${String(last).padStart(2, '0')}`); }).filter(Boolean);
+  }
+  window.SSHarianDetil = { parse, parseMany, forMonth, prevMonths };
 })();
