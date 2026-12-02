@@ -7,7 +7,7 @@
   const PPTX_URL = 'https://cdn.jsdelivr.net/npm/pptxgenjs@4.0.1/dist/pptxgen.bundle.js';
   const JSZIP_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
   const CFG = 'paparan.json', DIR = 'paparan/', MAX_MB = 15;
-  const CORE_JS = 'slides-core.js?v=20261202c', THUMBS_JS = 'slides-thumbs.js?v=20261202c';
+  const CORE_JS = 'slides-core.js?v=20261202d', THUMBS_JS = 'slides-thumbs.js?v=20261202d';
   const SETS = ['kumulatif', 'bulanan', 'target', 'gangguan_ps', 'kc_bulanan', 'gangguan_dupont', 'workplan', 'info_update'];
   const CORE = [
     ['Kinerja SAIDI per UID', 'Peta UID, target dan realisasi s.d. cutoff, rekap Sumkal, tren kumulatif.'],

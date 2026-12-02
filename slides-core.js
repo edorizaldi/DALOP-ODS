@@ -485,20 +485,26 @@
       const fs = LAST > 10 ? 6 : 6.5;
       const hc = (t, fill, cs) => ({ text: t, options: { colspan: cs, fontSize: fs, bold: true, color: 'FFFFFF', fill: { color: fill }, align: 'center', valign: 'middle', margin: 0 } });
       const cv = (t, o = {}) => ({ text: t, options: { fontSize: o.fs || fs, bold: !!o.b, color: o.c || HEX.navy, align: 'right', valign: 'middle', margin: [0, 0.025, 0, 0.01], fill: { color: o.f || 'FFFFFF' } } });
+      // sel bulanan bertingkat: total P+S (tebal), permanen (merah), sesaat (biru)
+      const cm = (p, q, f, big) => ({ text: [
+        { text: n0(p + q), options: { fontSize: big ? fs - 0.6 : fs, bold: true, color: HEX.navy, breakLine: true } },
+        { text: n0(p), options: { fontSize: fs - 0.9, color: K.P, breakLine: true } },
+        { text: n0(q), options: { fontSize: fs - 0.9, color: K.S } },
+      ], options: { align: 'right', valign: 'middle', margin: [0, 0.025, 0, 0.01], fill: { color: f }, lineSpacingMultiple: 0.95 } });
       const rr = [[hc('UID', HEX.navy), ...MON.map((m) => hc(m.charAt(0) + m.slice(1, 3).toLowerCase(), HEX.navy)), hc('Perm.', K.P), hc('Sesaat', K.S), hc('Total', K.T)]];
       U.forEach((u, r) => {
         const o = d.uid[u], t = o.P + o.S, f = r % 2 ? 'F6F9FD' : 'FFFFFF';
         rr.push([{ text: u, options: { fontSize: fs, bold: true, color: HEX.navy, valign: 'middle', margin: [0, 0, 0, 0.04], fill: { color: f } } },
-          ...MON.map((_, i) => cv(n0(um(u, i)), { f: heat(um(u, i)) })),
+          ...MON.map((_, i) => cm(d.uidM[u].P[i], d.uidM[u].S[i], heat(um(u, i)))),
           cv(n0(o.P), { c: K.P, f }), cv(n0(o.S), { c: K.S, f }), cv(n0(t), { b: true, f })]);
       });
       const SF = 'FFF4CC';
       rr.push([{ text: 'SUMKAL', options: { fontSize: fs, bold: true, color: HEX.navy, valign: 'middle', margin: [0, 0, 0, 0.04], fill: { color: SF } } },
-        ...monT.map((v) => cv(n0(v), { b: true, f: SF, fs: fs - 0.6 })), cv(n0(tot.P), { b: true, c: K.P, f: SF, fs: fs - 0.6 }), cv(n0(tot.S), { b: true, c: K.S, f: SF, fs: fs - 0.6 }), cv(n0(tot.T), { b: true, f: SF, fs: fs - 0.6 })]);
+        ...MON.map((_, i) => cm(d.mon.P[i], d.mon.S[i], SF, true)), cv(n0(tot.P), { b: true, c: K.P, f: SF, fs: fs - 0.6 }), cv(n0(tot.S), { b: true, c: K.S, f: SF, fs: fs - 0.6 }), cv(n0(tot.T), { b: true, f: SF, fs: fs - 0.6 })]);
       const lw = 0.66, ew = [0.4, 0.43, 0.43], mw = (RW - 0.16 - lw - ew.reduce((x, y) => x + y, 0)) / LAST;
       const rh = (RH - 0.62) / (U.length + 2);
       s.addTable(rr, { x: RX + 0.08, y: RY + 0.34, w: RW - 0.16, colW: [lw, ...Array(LAST).fill(mw), ...ew], rowH: Array(U.length + 2).fill(rh), border: { type: 'solid', color: 'DCE6F2', pt: 0.5 }, fontFace: 'Arial', objectName: 'Rekap bulanan tabel' });
-      T('Angka bulanan = permanen + sesaat; sel makin pekat = gangguan makin banyak. UID urut dari total terbesar.', { x: RX + 0.12, y: RY + RH - 0.25, w: RW - 0.24, h: 0.2, fontSize: 7, italic: true, color: HEX.muted, valign: 'middle' }, 'Rekap bulanan keterangan');
+      T([{ text: 'Sel bulanan: ', options: { bold: true } }, { text: 'total P+S', options: { bold: true, color: HEX.navy } }, { text: ' / ' }, { text: 'permanen', options: { color: K.P } }, { text: ' / ' }, { text: 'sesaat', options: { color: K.S } }, { text: '. Makin pekat = makin banyak gangguan; UID urut dari total terbesar.' }], { x: RX + 0.12, y: RY + RH - 0.25, w: RW - 0.24, h: 0.2, fontSize: 7, italic: true, color: HEX.muted, valign: 'middle' }, 'Rekap bulanan keterangan');
     } else {
     box(RX, KY2, RW, BH, 'Ranking latar');
     head(RX + 0.12, KY2 + 0.04, RW - 0.2, 'RANKING TOTAL GANGGUAN PER UID', TL, 'Ranking judul');
