@@ -63,14 +63,17 @@
     const data5 = { last: m, mon, uid, uidM };
     // penyebab gangguan (Dupont), bidang Distribusi
     const cause = {}, inv = {}; const mon6 = z();
+    const d6u = {}; UIDS.forEach((u) => { d6u[u] = { last: m, cause: {}, inv: {}, mon: z() }; });
     (D.gangguan_dupont || []).forEach((r) => { const b = num(r.BULAN_NO); if (r.BIDANG !== 'DISTRIBUSI' || b > m || b < 1) return; const c = r.CAUSE || '(kosong)'; const n = num(r.JUMLAH);
-      (cause[c] = cause[c] || z())[b - 1] += n; mon6[b - 1] += n; if (c === 'Dalam Investigasi') (inv[r.UNIT] = inv[r.UNIT] || z())[b - 1] += n; });
+      (cause[c] = cause[c] || z())[b - 1] += n; mon6[b - 1] += n; if (c === 'Dalam Investigasi') (inv[r.UNIT] = inv[r.UNIT] || z())[b - 1] += n;
+      // per UID: Dalam Investigasi dirinci per UP3
+      const g = d6u[r.UNIT]; if (g) { (g.cause[c] = g.cause[c] || z())[b - 1] += n; g.mon[b - 1] += n; if (c === 'Dalam Investigasi') { const up = r.UP3 || '(UP3 kosong)'; (g.inv[up] = g.inv[up] || z())[b - 1] += n; } } });
     const data6 = { last: m, cause, inv, mon: mon6 };
-    return { data, data3, data5, data6 };
+    return { data, data3, data5, data6, data6u: d6u };
   }
 
   function build(PptxGenJS, D, m, A, plan) {
-    const { data, data3, data5, data6 } = compute(D, m);
+    const { data, data3, data5, data6, data6u } = compute(D, m);
     const LAST = m;
     const icon = (name, color) => A.icons[name + '|' + color] || A.icons['FaCircle|FFFFFF'];
     const pres = new PptxGenJS();
@@ -177,7 +180,7 @@
         s.addNotes(`Sumber: dashboard SAIDI SAIFI Sumkal 2026 (komponen Distribusi, nilai kumulatif Januari–${BLN[LAST - 1]} 2026). Target per UID dari Target-26 sheet target kewenangan 2026; target Sumkal dari Target_SUMKAL_2026.xlsx. Pencapaian = 2 − realisasi ÷ target s.d. ${BLN[LAST - 1]}. Warna hijau pada realisasi: di bawah atau sama dengan target s.d. ${BLN[LAST - 1]}; merah: melampaui target.`);
     };
 
-    const ctx3 = { C, HEX, BLN, BS, nf, icon, targets: { saidi: data.units.SUMKAL.saidi, saifi: data.units.SUMKAL.saifi }, data3, data5, data6 };
+    const ctx3 = { C, HEX, BLN, BS, nf, icon, targets: { saidi: data.units.SUMKAL.saidi, saifi: data.units.SUMKAL.saifi }, data3, data5, data6, data6u };
     const CORE = {
       1: () => kinerja(KM[0]),
       2: () => kinerja(KM[1]),
@@ -191,6 +194,8 @@
       10: () => slideHealth(pres, { C, A }),
       11: () => slide5(pres, ctx3, { ps: true }),
       12: () => slide5(pres, ctx3, { ps: true, monthly: true }),
+      13: () => slide6(pres, ctx3, { uid: 'S2JB' }),
+      14: () => slide6(pres, ctx3, { uid: 'KALBAR' }),
     };
     // plan: urutan slide paparan. {k:'core', n:1..9} slide data; {k:'img', data, w, h} slide gambar;
     // {k:'pptx'} slide kosong sebagai tempat slide dari file PowerPoint (diisi oleh SSPptxMerge).
@@ -553,9 +558,12 @@
   // ---------- slide penyebab gangguan ----------
   // Slide: penyebab gangguan penyulang distribusi (kode J, data Dupont Gangguan).
   
-  async function slide6(pres, ctx) {
+  // opt.uid: versi satu UID (data gangguan UID itu saja; Dalam Investigasi dirinci per UP3).
+  async function slide6(pres, ctx, opt = {}) {
     const { C, HEX, BLN, BS, icon } = ctx;
-    const d = ctx.data6;
+    const UIDV = opt.uid || null;
+    const d = UIDV ? ctx.data6u[UIDV] : ctx.data6;
+    const GRP = UIDV ? 'UP3' : 'UID';
     const LAST = d.last;
     const MONs = BS.slice(0, LAST).map((m) => m.charAt(0) + m.slice(1).toLowerCase());
     const n0 = (v) => Math.round(v).toLocaleString('id-ID');
@@ -579,7 +587,7 @@
     const PER = `Januari – ${BLN[LAST - 1]} 2026`;
   
     // ---------- judul ----------
-    T('PENYEBAB GANGGUAN PENYULANG DISTRIBUSI', { x: 2.45, y: 0.12, w: 8.45, h: 0.5, fontSize: 22, bold: true, color: C.text1, align: 'center', valign: 'middle' }, 'Judul');
+    T(UIDV ? `PENYEBAB GANGGUAN PENYULANG UID ${UIDV}` : 'PENYEBAB GANGGUAN PENYULANG DISTRIBUSI', { x: 2.45, y: 0.12, w: 8.45, h: 0.5, fontSize: 22, bold: true, color: C.text1, align: 'center', valign: 'middle' }, 'Judul');
     s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 4.67, y: 0.7, w: 4.0, h: 0.32, rectRadius: 0.16, fill: { color: C.text1 }, line: { color: C.text1 }, objectName: 'Periode latar' });
     T(`${PER.toUpperCase()} · KODE J`, { x: 4.67, y: 0.7, w: 4.0, h: 0.32, fontSize: 12, bold: true, color: C.background1, align: 'center', valign: 'middle' }, 'Periode');
   
@@ -623,9 +631,10 @@
     box(EX, TY, EW, 2.1, 'Evaluasi latar', 'EAF2FC');
     s.addImage({ data: await icon('FaLightbulb', 'F2A93B'), x: EX + 0.12, y: TY + 0.1, w: 0.26, h: 0.26, altText: 'Evaluasi', objectName: 'Evaluasi ikon' });
     T('EVALUASI', { x: EX + 0.45, y: TY + 0.08, w: EW - 0.5, h: 0.3, fontSize: 11, bold: true, color: C.text1, valign: 'middle' }, 'Evaluasi judul');
-    const two = causes[0][2] + causes[1][2];
-    T([{ text: 'Penyebab terbesar adalah ' }, { text: causes[0][0], options: { bold: true } }, { text: ' dan ' }, { text: causes[1][0], options: { bold: true } }, { text: `, bersama ${n0(two)} kejadian atau ` }, { text: pc(two / TOT * 100), options: { bold: true } }, { text: ' dari total gangguan. Kasus Dalam Investigasi terbanyak di ' }, { text: `${Object.entries(d.inv).sort((x, y) => sum(y[1]) - sum(x[1]))[0][0]} (${n0(Math.max(...Object.values(d.inv).map(sum)))})`, options: { bold: true } }, { text: ', jadi penuntasan investigasi perlu dipercepat.' }],
-      { x: EX + 0.12, y: TY + 0.44, w: EW - 0.22, h: 1.58, fontSize: 10, color: C.text1, valign: 'top' }, 'Evaluasi isi');
+    const c1 = causes[1] || ['–', [], 0]; const two = causes[0][2] + c1[2];
+    const invE = Object.entries(d.inv).sort((x, y) => sum(y[1]) - sum(x[1]));
+    T([{ text: 'Penyebab terbesar adalah ' }, { text: causes[0][0], options: { bold: true } }, { text: ' dan ' }, { text: c1[0], options: { bold: true } }, { text: `, bersama ${n0(two)} kejadian atau ` }, { text: pc(two / TOT * 100), options: { bold: true } }, { text: ` dari total gangguan${UIDV ? ' UID ' + UIDV : ''}.` }, ...(invE.length ? [{ text: ` Kasus Dalam Investigasi terbanyak di ${UIDV ? 'UP3 ' : ''}` }, { text: `${invE[0][0]} (${n0(sum(invE[0][1]))})`, options: { bold: true } }, { text: ', jadi penuntasan investigasi perlu dipercepat.' }] : [])],
+      { x: EX + 0.12, y: TY + 0.44, w: EW - 0.22, h: 1.58, fontSize: UIDV ? 9.5 : 10, color: C.text1, valign: 'top' }, 'Evaluasi isi');
   
     // ---------- rincian penyebab ----------
     const RY = 2.62, RW = 7.5;
@@ -646,23 +655,23 @@
     // ---------- dalam investigasi per UID ----------
     const IY = 3.35, IH = 2.5;
     box(CX, IY, 13.08 - CX, IH, 'Investigasi latar');
-    head(CX + 0.12, IY + 0.05, 13.08 - CX - 0.2, 'DALAM INVESTIGASI PER UID', `(${PER})`, 'Investigasi judul', 2);
+    head(CX + 0.12, IY + 0.05, 13.08 - CX - 0.2, `DALAM INVESTIGASI PER ${GRP}`, `(${PER})`, 'Investigasi judul', 2);
     const inv = Object.entries(d.inv).map(([u, a]) => [u, a, sum(a)]).sort((a, b) => b[2] - a[2]);
-    const ir = [[hc('UID', 'left'), ...MONs.map((m) => hc(m)), hc('Total')]];
+    const ir = [[hc(GRP, 'left'), ...MONs.map((m) => hc(m)), hc('Total')]];
     inv.forEach(([u, a, n], i) => { const f = i % 2 ? 'F6F9FD' : 'FFFFFF'; ir.push([cell(u, { align: 'left', margin: [0, 0, 0, 0.05], fill: { color: f } }), ...a.map((v) => cell(v ? n0(v) : '–', { fill: { color: f } })), cell(n0(n), { bold: true, color: '1E5BC6', fill: { color: f } })]); });
-    const invTot = d.cause['Dalam Investigasi'];
+    const invTot = d.cause['Dalam Investigasi'] || Array(LAST).fill(0);
     ir.push([cell('Total', { align: 'left', bold: true, margin: [0, 0, 0, 0.05], fill: { color: GF } }), ...invTot.map((v) => cell(n0(v), { bold: true, fill: { color: GF } })), cell(n0(sum(invTot)), { bold: true, fill: { color: GF } })]);
-    const IW = 13.08 - CX - 0.16; const iw0 = 0.95, iwT = 0.55; const iwM = (IW - iw0 - iwT) / LAST;
+    const IW = 13.08 - CX - 0.16; const iw0 = UIDV ? 1.1 : 0.95, iwT = 0.55; const iwM = (IW - iw0 - iwT) / LAST;
     s.addTable(ir, { x: CX + 0.08, y: IY + 0.37, w: IW, colW: [iw0, ...Array(LAST).fill(iwM), iwT], rowH: (IH - 0.45) / ir.length, border: { type: 'solid', color: 'E1E8F2', pt: 0.5 }, fontFace: 'Arial', objectName: 'Investigasi tabel' });
   
     // ---------- insight ----------
     const NY = 5.95, NH = 1.45;
     box(CX, NY, 13.08 - CX, NH, 'Insight latar');
     head(CX + 0.12, NY + 0.05, 13.08 - CX - 0.2, 'INSIGHT & REKOMENDASI', '', 'Insight judul', 3);
-    const DI = sum(invTot); const i0 = inv[0], i1 = inv[1];
+    const DI = sum(invTot); const i0 = inv[0] || ['–', Array(LAST).fill(0), 0], i1 = inv[1] || ['–', Array(LAST).fill(0), 0];
     const ins = [
       `Total ${n0(TOT)} kali, rata-rata ${n0(TOT / LAST)} per bulan; puncak ${MONs[d.mon.indexOf(Math.max(...d.mon))]} (${n0(Math.max(...d.mon))}).`,
-      `${i0[0]} dan ${i1[0]} menyumbang ${pc((i0[2] + i1[2]) / DI * 100)} kasus Dalam Investigasi. ${i0[0]} turun dari ${n0(i0[1][0])} (Jan) ke ${n0(i0[1][LAST - 1])} (${MONs[LAST - 1]}).`,
+      `${UIDV ? 'UP3 ' : ''}${i0[0]} dan ${i1[0]} menyumbang ${pc(DI ? (i0[2] + i1[2]) / DI * 100 : 0)} kasus Dalam Investigasi${UIDV ? ' UID ' + UIDV : ''}. ${i0[0]} turun dari ${n0(i0[1][0])} (Jan) ke ${n0(i0[1][LAST - 1])} (${MONs[LAST - 1]}).`,
       `Prioritaskan penuntasan investigasi, pemeliharaan ROW (pohon) dan pengamanan jaringan dari benda asing dan binatang.`,
     ];
     const IC = ['1E73E8', 'EF7D22', '0F766E'];
@@ -674,7 +683,7 @@
       T(t, { x: x0 + 0.35, y: NY + 0.36, w: iw - 0.38, h: 1.04, fontSize: 8, color: C.text1, valign: 'top' }, `Insight ${i + 1}`);
     });
   
-    s.addNotes(`Sumber: database dashboard Sumkal, tab Dupont Gangguan: gangguan kode J, bidang Distribusi, No. Laporan unik, ${PER}. Kolom CAUSE kosong ditampilkan sebagai "Tidak ada keterangan". Dalam Investigasi per UID memakai kolom UNIT data APKT.`);
+    s.addNotes(`Sumber: database dashboard Sumkal, tab Dupont Gangguan: gangguan kode J, bidang Distribusi, No. Laporan unik, ${PER}. Kolom CAUSE kosong ditampilkan sebagai "Tidak ada keterangan". ${UIDV ? `Hanya gangguan UID ${UIDV} (kolom UNIT); Dalam Investigasi per UP3 memakai kolom UP3 data APKT.` : 'Dalam Investigasi per UID memakai kolom UNIT data APKT.'}`);
   }
 
   // ---------- slide Realisasi Action Plan (tab Workplan Keandalan) ----------
