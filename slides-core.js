@@ -468,8 +468,27 @@
       ...COLS.flatMap((k) => [val(tot[k], true, null, SF), val(tot[k] / LAST, true, null, SF)])]);
     s.addTable(rows, { x: RX + 0.08, y: RY + 0.34, w: RW - 0.16, colW: [0.8, ...Array(COLS.length * 2).fill((RW - 0.16 - 0.8) / (COLS.length * 2))], rowH: [0.2, 0.17, ...Array(U.length + 1).fill(0.243)], border: { type: 'solid', color: 'DCE6F2', pt: 0.5 }, fontFace: 'Arial', objectName: 'Rekap tabel' });
   
-    // ---------- ranking per UID ----------
+    // ---------- versi P+S: rekap bulanan permanen + sesaat; versi lengkap: ranking per UID ----------
     const KY2 = 5.0;
+    if (PS) {
+      box(RX, KY2, RW, BH, 'Rekap bulanan latar');
+      const MONs = BS.map((x) => x.charAt(0) + x.slice(1).toLowerCase());
+      head(RX + 0.12, KY2 + 0.04, RW - 0.2, 'REKAP BULANAN PERMANEN + SESAAT', `(Jan – ${MONs[LAST - 1]} 2026)`, 'Rekap bulanan judul');
+      const fs = LAST > 10 ? 6.3 : 7;
+      const c0 = (t, col, bold) => ({ text: t, options: { fontSize: fs, bold: !!bold, color: col, valign: 'middle', margin: [0, 0, 0, 0.04] } });
+      const cv = (t, col, bold, fill) => ({ text: t, options: { fontSize: fs, bold: !!bold, color: col || HEX.navy, align: 'right', valign: 'middle', margin: [0, 0.03, 0, 0], fill: fill ? { color: fill } : undefined } });
+      const hcell = (t, fill) => ({ text: t, options: { fontSize: fs, bold: true, color: 'FFFFFF', fill: { color: fill }, align: 'center', valign: 'middle', margin: 0 } });
+      const shareP = (i) => (monT[i] ? pc(d.mon.P[i] / monT[i] * 100) : '–');
+      const rr = [
+        [hcell('Bulan', HEX.navy), ...MON.map((m) => hcell(m.charAt(0) + m.slice(1, 3).toLowerCase(), HEX.navy)), hcell('Total', K.T)],
+        [c0('Permanen', K.P, true), ...d.mon.P.map((v) => cv(n0(v))), cv(n0(tot.P), K.P, true, 'FDECEA')],
+        [c0('Sesaat', K.S, true), ...d.mon.S.map((v) => cv(n0(v))), cv(n0(tot.S), K.S, true, 'E8F1FD')],
+        [c0('Total (P+S)', K.T, true), ...monT.map((v) => cv(n0(v), C.text1, true, 'E5F3F1')), cv(n0(tot.T), K.T, true, 'CCE8E3')],
+        [c0('Porsi permanen', HEX.muted), ...monT.map((_, i) => cv(shareP(i), HEX.muted)), cv(pc(tot.T ? tot.P / tot.T * 100 : 0), HEX.muted, true)],
+      ];
+      const lw = 0.78, tw = 0.5, mw = (RW - 0.16 - lw - tw) / LAST;
+      s.addTable(rr, { x: RX + 0.08, y: KY2 + 0.32, w: RW - 0.16, colW: [lw, ...Array(LAST).fill(mw), tw], rowH: [0.22, 0.24, 0.24, 0.24, 0.22], border: { type: 'solid', color: 'DCE6F2', pt: 0.5 }, fontFace: 'Arial', objectName: 'Rekap bulanan tabel' });
+    } else {
     box(RX, KY2, RW, BH, 'Ranking latar');
     head(RX + 0.12, KY2 + 0.04, RW - 0.2, 'RANKING TOTAL GANGGUAN PER UID', TL, 'Ranking judul');
     const rev = U.slice().reverse();
@@ -479,6 +498,7 @@
       x: RX + 0.05, y: KY2 + 0.28, w: RW - 0.1, h: BH - 0.3, barDir: 'bar', barGrouping: 'stacked', barGapWidthPct: 35, chartColors: KEYS.map((k) => K[k]),
       ...AX, catAxisLabelFontSize: 7.5, catAxisLabelColor: HEX.navy, valAxisHidden: true, valGridLine: { style: 'none' }, showLegend: true, legendPos: 'r', legendFontSize: 7.5, legendFontFace: '+mn-lt', legendColor: HEX.navy, objectName: 'Ranking grafik',
     });
+    }
   
     // ---------- insight ----------
     const IY = 6.76;
