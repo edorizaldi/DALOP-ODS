@@ -189,6 +189,7 @@
       8: () => slideKondisi(pres, { C, A }),
       9: () => slideIsolated(pres, { C, A }),
       10: () => slideHealth(pres, { C, A }),
+      11: () => slide5(pres, ctx3, { ps: true }),
     };
     // plan: urutan slide paparan. {k:'core', n:1..9} slide data; {k:'img', data, w, h} slide gambar;
     // {k:'pptx'} slide kosong sebagai tempat slide dari file PowerPoint (diisi oleh SSPptxMerge).
@@ -342,7 +343,9 @@
   // ---------- slide jumlah kali gangguan ----------
   // Slide: jumlah kali gangguan penyulang distribusi (kode J) — permanen, sesaat, data cleansing dan event koreksi.
   
-  async function slide5(pres, ctx) {
+  // opt.ps: versi tanpa data cleansing dan event koreksi; total gangguan = permanen + sesaat.
+  async function slide5(pres, ctx, opt = {}) {
+    const PS = !!opt.ps;
     const { C, HEX, BLN, BS, icon } = ctx;
     const d = ctx.data5;
     const LAST = d.last;
@@ -352,10 +355,15 @@
     const sum = (a) => a.reduce((x, y) => x + y, 0);
     const K = { P: 'D93025', S: '1E73E8', C: '8E5BD6', K: 'EF7D22', T: '0F766E' };
     const TINT = { P: 'FDECEA', S: 'E8F1FD', C: 'F2ECFB', K: 'FDF0E4', T: 'E5F3F1' };
-    const NAME = { P: 'GANGGUAN PERMANEN', S: 'GANGGUAN SESAAT', C: 'DATA CLEANSING', K: 'EVENT KOREKSI', T: 'TOTAL GANGGUAN (P+S+C)' };
+    const NAME = { P: 'GANGGUAN PERMANEN', S: 'GANGGUAN SESAAT', C: 'DATA CLEANSING', K: 'EVENT KOREKSI', T: PS ? 'TOTAL GANGGUAN (P+S)' : 'TOTAL GANGGUAN (P+S+C)' };
     const tot = { P: sum(d.mon.P), S: sum(d.mon.S), C: sum(d.mon.C), K: sum(d.mon.K) };
-    tot.T = tot.P + tot.S + tot.C;
-    const monT = d.mon.P.map((_, i) => d.mon.P[i] + d.mon.S[i] + d.mon.C[i]);
+    const cW = PS ? 0 : 1; // bobot cleansing dalam total
+    tot.T = tot.P + tot.S + cW * tot.C;
+    const monT = d.mon.P.map((_, i) => d.mon.P[i] + d.mon.S[i] + cW * d.mon.C[i]);
+    const uT = (o) => o.P + o.S + cW * o.C;
+    const KEYS = PS ? ['P', 'S'] : ['P', 'S', 'C'];
+    const LBL = { P: 'Gangguan permanen', S: 'Gangguan sesaat', C: 'Data cleansing' };
+    const TL = PS ? '(P+S)' : '(P+S+C)';
     const s = pres.addSlide({ masterName: 'KINERJA_UID' });
     const T = (t, o, name) => s.addText(t, { margin: 0, isTextBox: true, objectName: name, ...o });
     const box = (x, y, w, h, name, fill = 'FFFFFF') => s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, rectRadius: 0.08, fill: { color: fill }, line: { color: 'C9DCF2', width: 1 }, objectName: name });
@@ -368,10 +376,11 @@
     T(`Periode Januari – ${BLN[LAST - 1]} 2026 · Gangguan kode J`, { x: 4.67, y: 0.8, w: 4.0, h: 0.3, fontSize: 11, bold: true, color: C.background1, align: 'center', valign: 'middle' }, 'Periode');
   
     // ---------- kartu angka ----------
-    const KY = 1.2, KH = 1.32, KW = 1.45;
+    const CARDS = PS ? ['P', 'S', 'T'] : ['P', 'S', 'C', 'K', 'T'];
+    const KY = 1.2, KH = 1.32, KW = (7.53 - 0.07 * (CARDS.length - 1)) / CARDS.length;
     const ICN = { P: 'FaBolt', S: 'FaBolt', C: 'FaClipboardCheck', K: 'FaDatabase', T: 'FaBolt' };
     let x = 0.25;
-    for (const k of ['P', 'S', 'C', 'K', 'T']) {
+    for (const k of CARDS) {
       box(x, KY, KW, KH, NAME[k] + ' kartu', TINT[k]);
       s.addShape(pres.shapes.OVAL, { x: x + 0.08, y: KY + 0.08, w: 0.38, h: 0.38, fill: { color: K[k] }, line: { color: K[k] }, objectName: NAME[k] + ' ikon latar' });
       s.addImage({ data: await icon(ICN[k], 'FFFFFF'), x: x + 0.17, y: KY + 0.17, w: 0.2, h: 0.2, altText: NAME[k], objectName: NAME[k] + ' ikon' });
@@ -388,12 +397,8 @@
     const AX = { catAxisLabelColor: HEX.muted, valAxisLabelColor: HEX.muted, catAxisLabelFontSize: 8, valAxisLabelFontSize: 8, catAxisLabelFontFace: '+mn-lt', valAxisLabelFontFace: '+mn-lt', valGridLine: { color: 'E3EAF3', size: 0.5 }, catGridLine: { style: 'none' } };
     const maxT = Math.max(...monT);
     s.addChart([
-      { type: pres.charts.BAR, data: [
-        { name: 'Gangguan permanen', labels: MON, values: d.mon.P },
-        { name: 'Gangguan sesaat', labels: MON, values: d.mon.S },
-        { name: 'Data cleansing', labels: MON, values: d.mon.C },
-      ], options: { barGrouping: 'stacked', barGapWidthPct: 45, chartColors: [K.P, K.S, K.C], showValue: true, dataLabelPosition: 'ctr', dataLabelColor: 'FFFFFF', dataLabelFontSize: 7.5, dataLabelFontFace: '+mn-lt', dataLabelFormatCode: '#,##0' } },
-      { type: pres.charts.LINE, data: [{ name: 'Total gangguan (P+S+C)', labels: MON, values: monT }], options: { chartColors: [K.T], lineSize: 2, lineDataSymbol: 'circle', lineDataSymbolSize: 6, showValue: true, dataLabelPosition: 't', dataLabelColor: C.text1 === undefined ? HEX.navy : HEX.navy, dataLabelFontSize: 8, dataLabelFontFace: '+mn-lt', dataLabelFormatCode: '#,##0' } },
+      { type: pres.charts.BAR, data: KEYS.map((k) => ({ name: LBL[k], labels: MON, values: d.mon[k] })), options: { barGrouping: 'stacked', barGapWidthPct: 45, chartColors: KEYS.map((k) => K[k]), showValue: true, dataLabelPosition: 'ctr', dataLabelColor: 'FFFFFF', dataLabelFontSize: 7.5, dataLabelFontFace: '+mn-lt', dataLabelFormatCode: '#,##0' } },
+      { type: pres.charts.LINE, data: [{ name: `Total gangguan ${TL}`, labels: MON, values: monT }], options: { chartColors: [K.T], lineSize: 2, lineDataSymbol: 'circle', lineDataSymbolSize: 6, showValue: true, dataLabelPosition: 't', dataLabelColor: C.text1 === undefined ? HEX.navy : HEX.navy, dataLabelFontSize: 8, dataLabelFontFace: '+mn-lt', dataLabelFormatCode: '#,##0' } },
     ], {
       x: 0.3, y: GY + 0.3, w: GW - 0.1, h: GH - 0.34, ...AX, valAxisMaxVal: Math.ceil(maxT * 1.18 / 2000) * 2000, valAxisLabelFormatCode: '#,##0',
       showLegend: true, legendPos: 'b', legendFontSize: 8, legendFontFace: '+mn-lt', legendColor: HEX.navy, objectName: 'Tren grafik',
@@ -401,59 +406,77 @@
   
     // ---------- komposisi ----------
     const BY = 5.0, BH = 1.66;
-    box(0.25, BY, 3.7, BH, 'Komposisi latar');
-    head(0.4, BY + 0.04, 3.4, 'KOMPOSISI GANGGUAN SUMKAL', '', 'Komposisi judul');
-    s.addChart(pres.charts.DOUGHNUT, [{ name: 'Komposisi', labels: ['Permanen', 'Sesaat', 'Cleansing'], values: [tot.P, tot.S, tot.C] }], {
-      x: 0.3, y: BY + 0.3, w: 1.55, h: 1.32, holeSize: 58, chartColors: [K.P, K.S, K.C], showLegend: false, showValue: false, showPercent: false, dataBorder: { pt: 1, color: 'FFFFFF' }, objectName: 'Komposisi grafik',
+    box(0.25, BY, PS ? GW : 3.7, BH, 'Komposisi latar');
+    head(0.4, BY + 0.04, PS ? GW - 0.3 : 3.4, 'KOMPOSISI GANGGUAN SUMKAL', '', 'Komposisi judul');
+    s.addChart(pres.charts.DOUGHNUT, [{ name: 'Komposisi', labels: KEYS.map((k) => LBL[k]), values: KEYS.map((k) => tot[k]) }], {
+      x: 0.3, y: BY + 0.3, w: 1.55, h: 1.32, holeSize: 58, chartColors: KEYS.map((k) => K[k]), showLegend: false, showValue: false, showPercent: false, dataBorder: { pt: 1, color: 'FFFFFF' }, objectName: 'Komposisi grafik',
     });
     T([{ text: n0(tot.T), options: { fontSize: 11, bold: true, color: C.text1, breakLine: true } }, { text: 'kali', options: { fontSize: 8, color: HEX.muted } }], { x: 0.67, y: BY + 0.75, w: 0.8, h: 0.42, align: 'center', valign: 'middle' }, 'Komposisi total');
-    [['P', 'Gangguan permanen'], ['S', 'Gangguan sesaat'], ['C', 'Data cleansing']].forEach(([k, l], i) => {
-      const y = BY + 0.36 + i * 0.42;
+    KEYS.map((k) => [k, LBL[k]]).forEach(([k, l], i) => {
+      const y = BY + 0.36 + i * 0.42 + (PS ? 0.21 : 0);
       s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 1.95, y: y + 0.07, w: 0.14, h: 0.14, rectRadius: 0.03, fill: { color: K[k] }, line: { color: K[k] }, objectName: l + ' penanda' });
       T([{ text: l + '\n', options: { fontSize: 8.5, color: HEX.muted } }, { text: `${n0(tot[k])} kali `, options: { fontSize: 10, bold: true, color: K[k] } }, { text: `(${pc(tot[k] / tot.T * 100)})`, options: { fontSize: 9, color: HEX.muted } }], { x: 2.16, y, w: 1.75, h: 0.4, valign: 'middle' }, l + ' komposisi');
     });
   
-    // ---------- tren koreksi ----------
+    // ---------- tren koreksi (versi P+S: sorotan bulanan) ----------
+    if (PS) {
+      const MONs = BS.map((x) => x.charAt(0) + x.slice(1).toLowerCase());
+      const iMax = monT.indexOf(Math.max(...monT)), iMin = monT.indexOf(Math.min(...monT)), avg = tot.T / LAST, lastV = monT[LAST - 1];
+      const dl = avg ? (lastV - avg) / avg * 100 : 0;
+      const HL = [
+        ['BULAN TERTINGGI', MONs[iMax], monT[iMax], K.P, `${pc(avg ? (monT[iMax] - avg) / avg * 100 : 0)} di atas rata-rata`],
+        ['BULAN TERENDAH', MONs[iMin], monT[iMin], K.S, `${pc(avg ? (avg - monT[iMin]) / avg * 100 : 0)} di bawah rata-rata`],
+        [`${MONs[LAST - 1].toUpperCase()} (BULAN TERAKHIR)`, MONs[LAST - 1], lastV, K.T, `${pc(Math.abs(dl))} ${dl >= 0 ? 'di atas' : 'di bawah'} rata-rata ${n0(avg)}`],
+      ];
+      HL.forEach(([t, m, v, col, note], i) => {
+        const hx = 4.12 + i * 1.22, hy = BY + 0.36;
+        s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: hx, y: hy, w: 1.14, h: 1.22, rectRadius: 0.06, fill: { color: 'F6F9FD' }, line: { color: 'DCE6F2', width: 0.75 }, objectName: `Sorotan ${i + 1} latar` });
+        T(t, { x: hx + 0.05, y: hy + 0.04, w: 1.04, h: 0.3, fontSize: 7, bold: true, color: col, align: 'center', valign: 'middle' }, `Sorotan ${i + 1} judul`);
+        T([{ text: n0(v), options: { fontSize: 15, bold: true, color: col, breakLine: true } }, { text: i === 2 ? 'kali' : `kali · ${m}`, options: { fontSize: 8, color: HEX.muted } }], { x: hx + 0.05, y: hy + 0.34, w: 1.04, h: 0.5, align: 'center', valign: 'middle' }, `Sorotan ${i + 1} nilai`);
+        T(note, { x: hx + 0.05, y: hy + 0.84, w: 1.04, h: 0.34, fontSize: 6.5, color: HEX.muted, align: 'center', valign: 'middle' }, `Sorotan ${i + 1} keterangan`);
+      });
+    }
+    if (!PS) {
     box(4.05, BY, 3.73, BH, 'Koreksi latar');
     head(4.2, BY + 0.04, 3.5, 'TREN EVENT KOREKSI SUMKAL', '', 'Koreksi judul');
     s.addChart(pres.charts.BAR, [{ name: 'Event koreksi', labels: MON, values: d.mon.K }], {
       x: 4.1, y: BY + 0.3, w: 3.63, h: BH - 0.34, barGapWidthPct: 40, chartColors: [K.K], showValue: true, dataLabelPosition: 'outEnd', dataLabelFontSize: 7.5, dataLabelFontFace: '+mn-lt', dataLabelColor: HEX.navy, dataLabelFormatCode: '#,##0',
       ...AX, valAxisHidden: true, valGridLine: { style: 'none' }, valAxisMaxVal: Math.ceil(Math.max(...d.mon.K) * 1.25), showLegend: false, objectName: 'Koreksi grafik',
     });
+    }
   
     // ---------- rekap per UID ----------
-    const U = Object.keys(d.uid).sort((a, b) => (d.uid[b].P + d.uid[b].S + d.uid[b].C) - (d.uid[a].P + d.uid[a].S + d.uid[a].C));
+    const U = Object.keys(d.uid).sort((a, b) => uT(d.uid[b]) - uT(d.uid[a]));
     const RX = 7.92, RW = 5.16, RY = 1.2;
     box(RX, RY, RW, 3.72, 'Rekap latar');
     head(RX + 0.12, RY + 0.04, RW - 0.2, 'REKAP JUMLAH KALI GANGGUAN PER UID', `(Jan – ${BS[LAST - 1].charAt(0) + BS[LAST - 1].slice(1).toLowerCase()} 2026)`, 'Rekap judul');
     const hdr = (t, col, cs) => ({ text: t, options: { colspan: cs, bold: true, color: 'FFFFFF', fill: { color: col }, align: 'center', valign: 'middle', fontSize: 7.5, margin: 0 } });
     const sub = (t, col) => ({ text: t, options: { bold: true, color: col, fill: { color: 'F3F6FA' }, align: 'center', valign: 'middle', fontSize: 7, margin: 0 } });
+    const COLS = PS ? ['P', 'S', 'T'] : ['P', 'S', 'C', 'K', 'T'];
     const rows = [
-      [{ text: 'UID', options: { rowspan: 2, bold: true, color: 'FFFFFF', fill: { color: HEX.navy }, align: 'center', valign: 'middle', fontSize: 8, margin: 0 } }, hdr('Permanen', K.P, 2), hdr('Sesaat', K.S, 2), hdr('Cleansing', K.C, 2), hdr('Koreksi', K.K, 2), hdr('Total (P+S+C)', K.T, 2)],
-      ['P', 'S', 'C', 'K', 'T'].flatMap((k) => [sub('Total', K[k]), sub('Rata/bln', K[k])]),
+      [{ text: 'UID', options: { rowspan: 2, bold: true, color: 'FFFFFF', fill: { color: HEX.navy }, align: 'center', valign: 'middle', fontSize: 8, margin: 0 } }, ...(PS ? [hdr('Permanen', K.P, 2), hdr('Sesaat', K.S, 2), hdr('Total (P+S)', K.T, 2)] : [hdr('Permanen', K.P, 2), hdr('Sesaat', K.S, 2), hdr('Cleansing', K.C, 2), hdr('Koreksi', K.K, 2), hdr('Total (P+S+C)', K.T, 2)])],
+      COLS.flatMap((k) => [sub('Total', K[k]), sub('Rata/bln', K[k])]),
     ];
     const val = (v, bold, col, fill) => ({ text: n0(v), options: { fontSize: 7.5, bold: !!bold, color: col || HEX.navy, align: 'right', valign: 'middle', margin: [0, 0.04, 0, 0], fill: { color: fill } } });
     U.forEach((u, i) => {
-      const o = d.uid[u]; const t = o.P + o.S + o.C; const f = i % 2 ? 'F6F9FD' : 'FFFFFF';
+      const o = d.uid[u]; const t = uT(o); const f = i % 2 ? 'F6F9FD' : 'FFFFFF';
       rows.push([{ text: u, options: { fontSize: 7.5, color: HEX.navy, valign: 'middle', margin: [0, 0, 0, 0.05], fill: { color: f } } },
-        ...['P', 'S', 'C', 'K'].flatMap((k) => [val(o[k], false, null, f), val(o[k] / LAST, false, HEX.muted, f)]), val(t, true, null, f), val(t / LAST, false, HEX.muted, f)]);
+        ...COLS.slice(0, -1).flatMap((k) => [val(o[k], false, null, f), val(o[k] / LAST, false, HEX.muted, f)]), val(t, true, null, f), val(t / LAST, false, HEX.muted, f)]);
     });
     const SF = 'FFF4CC';
     rows.push([{ text: 'SUMKAL', options: { fontSize: 7.5, bold: true, color: HEX.navy, valign: 'middle', margin: [0, 0, 0, 0.05], fill: { color: SF } } },
-      ...['P', 'S', 'C', 'K', 'T'].flatMap((k) => [val(tot[k], true, null, SF), val(tot[k] / LAST, true, null, SF)])]);
-    s.addTable(rows, { x: RX + 0.08, y: RY + 0.34, w: RW - 0.16, colW: [0.8, ...Array(10).fill((RW - 0.16 - 0.8) / 10)], rowH: [0.2, 0.17, ...Array(U.length + 1).fill(0.243)], border: { type: 'solid', color: 'DCE6F2', pt: 0.5 }, fontFace: 'Arial', objectName: 'Rekap tabel' });
+      ...COLS.flatMap((k) => [val(tot[k], true, null, SF), val(tot[k] / LAST, true, null, SF)])]);
+    s.addTable(rows, { x: RX + 0.08, y: RY + 0.34, w: RW - 0.16, colW: [0.8, ...Array(COLS.length * 2).fill((RW - 0.16 - 0.8) / (COLS.length * 2))], rowH: [0.2, 0.17, ...Array(U.length + 1).fill(0.243)], border: { type: 'solid', color: 'DCE6F2', pt: 0.5 }, fontFace: 'Arial', objectName: 'Rekap tabel' });
   
     // ---------- ranking per UID ----------
     const KY2 = 5.0;
     box(RX, KY2, RW, BH, 'Ranking latar');
-    head(RX + 0.12, KY2 + 0.04, RW - 0.2, 'RANKING TOTAL GANGGUAN PER UID', '(P+S+C)', 'Ranking judul');
+    head(RX + 0.12, KY2 + 0.04, RW - 0.2, 'RANKING TOTAL GANGGUAN PER UID', TL, 'Ranking judul');
     const rev = U.slice().reverse();
     s.addChart(pres.charts.BAR, [
-      { name: 'Permanen', labels: rev.map((u) => `${u}  ${n0(d.uid[u].P + d.uid[u].S + d.uid[u].C)}`), values: rev.map((u) => d.uid[u].P) },
-      { name: 'Sesaat', labels: rev.map((u) => `${u}  ${n0(d.uid[u].P + d.uid[u].S + d.uid[u].C)}`), values: rev.map((u) => d.uid[u].S) },
-      { name: 'Cleansing', labels: rev.map((u) => `${u}  ${n0(d.uid[u].P + d.uid[u].S + d.uid[u].C)}`), values: rev.map((u) => d.uid[u].C) },
+      ...KEYS.map((k) => ({ name: { P: 'Permanen', S: 'Sesaat', C: 'Cleansing' }[k], labels: rev.map((u) => `${u}  ${n0(uT(d.uid[u]))}`), values: rev.map((u) => d.uid[u][k]) })),
     ], {
-      x: RX + 0.05, y: KY2 + 0.28, w: RW - 0.1, h: BH - 0.3, barDir: 'bar', barGrouping: 'stacked', barGapWidthPct: 35, chartColors: [K.P, K.S, K.C],
+      x: RX + 0.05, y: KY2 + 0.28, w: RW - 0.1, h: BH - 0.3, barDir: 'bar', barGrouping: 'stacked', barGapWidthPct: 35, chartColors: KEYS.map((k) => K[k]),
       ...AX, catAxisLabelFontSize: 7.5, catAxisLabelColor: HEX.navy, valAxisHidden: true, valGridLine: { style: 'none' }, showLegend: true, legendPos: 'r', legendFontSize: 7.5, legendFontFace: '+mn-lt', legendColor: HEX.navy, objectName: 'Ranking grafik',
     });
   
@@ -463,12 +486,13 @@
     s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 0.25, y: IY, w: 2.0, h: 0.62, rectRadius: 0.08, fill: { color: C.text1 }, line: { color: C.text1 }, objectName: 'Insight judul latar' });
     s.addImage({ data: await icon('FaLightbulb', 'FFC81E'), x: 0.38, y: IY + 0.17, w: 0.28, h: 0.28, altText: 'Insight', objectName: 'Insight ikon' });
     T('INSIGHT & REKOMENDASI', { x: 0.72, y: IY, w: 1.48, h: 0.62, fontSize: 10, bold: true, color: C.background1, valign: 'middle' }, 'Insight judul');
-    const top = U[0], topO = d.uid[top], topT = topO.P + topO.S + topO.C;
+    const top = U[0], topO = d.uid[top], topT = uT(topO);
     const win = LAST >= 6 ? 3 : 1; const cBefore = sum(d.mon.C.slice(0, win)) / win, cAfter = sum(d.mon.C.slice(LAST - win)) / win;
     const rngTxt = (a, b) => (a === b ? MONs5[a] : `${MONs5[a]}–${MONs5[b]}`); const MONs5 = BS.map((x) => x.charAt(0) + x.slice(1).toLowerCase());
     const ins = [
       `Total ${n0(tot.T)} kali (rata-rata ${n0(tot.T / LAST)}/bulan); sesaat mendominasi ${pc(tot.S / tot.T * 100)}.`,
       `${top} terbesar: ${n0(topT)} kali (${pc(topT / tot.T * 100)} Sumkal); permanen tertinggi ${top} ${n0(topO.P)} kali.`,
+      PS ? (() => { const pB = sum(d.mon.P.slice(0, win)) / win, pA = sum(d.mon.P.slice(LAST - win)) / win; return `Permanen ${pA <= pB ? 'turun' : 'naik'} dari ±${n0(pB)}/bln (${rngTxt(0, win - 1)}) ke ±${n0(pA)}/bln (${rngTxt(LAST - win, LAST - 1)}); prioritaskan UID dengan permanen tertinggi.`; })() :
       `Cleansing ${cAfter <= cBefore ? 'turun' : 'naik'} dari ±${n0(cBefore)}/bln (${rngTxt(0, win - 1)}) ke ±${n0(cAfter)}/bln (${rngTxt(LAST - win, LAST - 1)}); koreksi ${n0(tot.K / LAST)}/bln.`,
     ];
     const IC = ['1E73E8', 'D93025', '0F766E'];
@@ -479,7 +503,8 @@
       T(t, { x: x0 + 0.44, y: IY + 0.04, w: 3.05, h: 0.54, fontSize: 8.5, color: C.text1, valign: 'middle' }, `Insight ${i + 1}`);
     });
   
-    s.addNotes(`Sumber: database dashboard Sumkal. Gangguan permanen dan sesaat: tab Event Padam Penyulang, kolom P/S, kode J, bidang Distribusi, No. Laporan unik. Data cleansing dan event koreksi: tab Koreksi Cleansing, kode J, event yang sudah disetujui (Tanggal Approval 2 terisi). Total gangguan = permanen + sesaat + cleansing. Rata-rata per bulan = total ÷ ${LAST} bulan (Januari–${BLN[LAST - 1]} 2026). Koreksi dan cleansing kode P (pemeliharaan) tidak dihitung: cleansing ${'78'} dan koreksi ${'3.042'} event.`);
+    if (PS) s.addNotes(`Sumber: database dashboard Sumkal. Gangguan permanen dan sesaat: tab Event Padam Penyulang, kolom P/S, kode J, bidang Distribusi, No. Laporan unik. Total gangguan = permanen + sesaat (data cleansing dan event koreksi tidak dihitung). Rata-rata per bulan = total ÷ ${LAST} bulan (Januari–${BLN[LAST - 1]} 2026).`);
+    else s.addNotes(`Sumber: database dashboard Sumkal. Gangguan permanen dan sesaat: tab Event Padam Penyulang, kolom P/S, kode J, bidang Distribusi, No. Laporan unik. Data cleansing dan event koreksi: tab Koreksi Cleansing, kode J, event yang sudah disetujui (Tanggal Approval 2 terisi). Total gangguan = permanen + sesaat + cleansing. Rata-rata per bulan = total ÷ ${LAST} bulan (Januari–${BLN[LAST - 1]} 2026). Koreksi dan cleansing kode P (pemeliharaan) tidak dihitung: cleansing ${'78'} dan koreksi ${'3.042'} event.`);
   }
 
   // ---------- slide penyebab gangguan ----------
