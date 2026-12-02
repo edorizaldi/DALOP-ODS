@@ -56,7 +56,7 @@
   });
 
   // ---------- indeks data (dibangun ulang hanya bila data berubah) ----------
-  let IX = null, srcB = null, srcP = null, srcG = null;
+  let IX = null, srcB = null, srcP = null, srcG = null, srcA = null;
   function build(B, GU, GPS) {
     // UP3 -> UID dari database Event Padam Penyulang per UP3 (gangguan_up3); "UID X (UP3 tidak dikenali)" -> X
     const nk = (x) => String(x || '').toUpperCase().replace(/[^A-Z]/g, '');
@@ -96,7 +96,9 @@
   function render() {
     const B = SSD.data('peny_bulanan'), GU = SSD.data('gangguan_up3'), GPS = SSD.data('gangguan_ps');
     if (B.status !== 'ok' || GU.status !== 'ok' || GPS.status !== 'ok') return;
-    if (srcB !== B.data || srcP !== GU.data || srcG !== GPS.data) { srcB = B.data; srcP = GU.data; srcG = GPS.data; IX = build(B.data, GU.data, GPS.data); }
+    // bulan yang sudah lewat tetapi belum ada di database bulanan (mis. November) diambil dari arsip laporan harian
+    const AR = harianArsip(); const arKey = AR.map((a) => `${a.bulan}:${a.sampai}:${a.rows.length}`).join(',');
+    if (srcB !== B.data || srcP !== GU.data || srcG !== GPS.data || srcA !== arKey) { srcB = B.data; srcP = GU.data; srcG = GPS.data; srcA = arKey; IX = build(B.data, GU.data, GPS.data); addArsip(IX, AR); }
     const P = dash.params();
     // bulan berjalan (laporan harian, sheet Detil Kode) disisipkan sebagai bulan tambahan: kode J, bidang Distribusi, jenis padam tidak dibedakan
     const HPx = harianPeny(); const dbLast = IX.months[IX.months.length - 1];
@@ -116,7 +118,7 @@
     }
     const feeders = IX.feeders; const months = run ? [...IX.months, run.bulan] : IX.months;
     const runTxt = run ? ` (berjalan, s.d. ${+run.sampai.slice(8)})` : '';
-    const mLab = (m) => BLN[m - 1] + ' 2026' + (run && m === run.bulan ? runTxt : '');
+    const mLab = (m) => BLN[m - 1] + ' 2026' + (run && m === run.bulan ? runTxt : '') + (IX.arsip.has(m) ? ' (laporan harian)' : '');
     // filter bidang (bawaan Distribusi) dan jenis padam (bawaan semua): hitung ulang permanen/sesaat per penyulang per bulan
     const bidang = P.hi_bidang === 'SEMUA' ? null : BIDS.includes(P.hi_bidang) ? P.hi_bidang : 'DISTRIBUSI';
     const jenis = JENIS.includes(P.hi_jenis) ? P.hi_jenis : null;
@@ -244,6 +246,27 @@
   // nama penyulang dibandingkan tanpa awalan (FEEDER, PENYULANG, …) dan tanpa tanda baca, dalam UID yang sama
   const PRE = /^(MV\s*-?\s*CABLE|CELL|FEEDER|PENYULANG|PNY|PYL|F)[\s_.\-]+/;
   const nn = (x) => String(x || '').toUpperCase().trim().replace(PRE, '').replace(/[^A-Z0-9]/g, '');
+  // arsip laporan harian: data per penyulang bulan-bulan sebelum bulan berjalan (disimpan saat unggah bulan baru)
+  const harianArsip = () => { const d = (window.SSHarianSaved && window.SSHarianSaved.penyulangArsip) || (window.__HARIAN && window.__HARIAN.penyulangArsip) || []; return Array.isArray(d) ? d.filter((a) => a && a.tahun === 2026 && Array.isArray(a.rows) && a.rows.length) : []; };
+  // sisipkan bulan arsip sebagai bulan biasa (setelah bulan terakhir database): kode J, bidang Distribusi, jenis padam tidak dibedakan
+  function addArsip(ix, AR) {
+    ix.arsip = new Map();
+    const last = ix.months.length ? ix.months[ix.months.length - 1] : 0;
+    const list = AR.filter((a) => a.bulan > last && a.bulan <= 12).sort((a, b) => a.bulan - b.bulan);
+    if (!list.length) return;
+    const byName = new Map(); ix.feeders.forEach((f) => { const k = f.u + '|' + nn(f.peny); if (!byName.has(k)) byName.set(k, f); });
+    list.forEach((a) => {
+      if (ix.arsip.has(a.bulan)) return;
+      a.rows.forEach(([u, ulp, peny, p, sv]) => {
+        if (!UORD.includes(u)) return; const k = u + '|' + nn(peny); let f = byName.get(k);
+        if (!f) { f = { u, u3: '', peny, raw: {}, mo: {}, ulp: new Map() }; byName.set(k, f); ix.feeders.push(f); }
+        if (ulp && !f.ulp.size) f.ulp.set(ulp, 0);
+        const rm = f.raw[a.bulan] || (f.raw[a.bulan] = {}); const o = rm['DISTRIBUSI|*'] || (rm['DISTRIBUSI|*'] = [0, 0]); o[0] += p; o[1] += sv;
+        ix.ada.add(a.bulan + '|' + u);
+      });
+      ix.months.push(a.bulan); ix.arsip.set(a.bulan, a);
+    });
+  }
   const harianPeny = () => { const d = (window.SSHarianSaved && window.SSHarianSaved.penyulang) || (window.__HARIAN && window.__HARIAN.penyulang) || null; return d && Array.isArray(d.rows) && d.rows.length ? d : null; };
   function renderList() {
     if (!S) return;
@@ -273,10 +296,11 @@
     rows.sort((a, b2) => tb0(b2) - tb0(a) || tm(b2) - tm(a) || a.peny.localeCompare(b2.peny));
     S.list = { rows, upto, hpOn, bbTxt, HP };
     $('hi-list-h').textContent = `Penyulang · ${where} (${fmt(rows.length)})`;
-    $('hi-list-note').textContent = '';
+    const arM = upto.filter((m) => IX.arsip.has(m));
+    $('hi-list-note').textContent = arM.length ? `* ${arM.map((m) => `${BLN[m - 1]} dari laporan harian s.d. ${+IX.arsip.get(m).sampai.slice(8)} ${BLN[m - 1]}`).join('; ')} (gangguan kode J Distribusi, semua jenis padam), sampai data bulanan ${arM.map((m) => BLN[m - 1]).join(', ')} diunggah.` : '';
     const th = mk('thead'), h1 = mk('tr'), h2 = mk('tr');
     const th1 = (t, cls, rs, cs) => { const e = mk('th', t, cls); if (rs) e.rowSpan = rs; if (cs) e.colSpan = cs; h1.append(e); return e; };
-    th1('Penyulang', '', 2); th1('ULP', 'hi-u3', 2); th1('UID', 'hi-u3', 2); upto.forEach((m) => th1(BS[m - 1], 'hi-mh', 2));
+    th1('Penyulang', '', 2); th1('ULP', 'hi-u3', 2); th1('UID', 'hi-u3', 2); upto.forEach((m) => { const e = th1(BS[m - 1] + (IX.arsip.has(m) ? '*' : ''), 'hi-mh', 2); if (IX.arsip.has(m)) e.title = `${BLN[m - 1]}: dari laporan harian (s.d. ${+IX.arsip.get(m).sampai.slice(8)} ${BLN[m - 1]})`; });
     th1(`Rekap ${bbTxt}`, 'hi-bbh', 0, 3); th1('Kelas', 'hi-kh', 2);
     ['P', 'S', 'Total'].forEach((t, i) => h2.append(mk('th', t, 'num hi-bb' + (i === 0 ? ' first' : ''))));
     th.append(h1, h2);
