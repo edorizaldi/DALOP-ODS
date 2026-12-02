@@ -7,7 +7,7 @@
   const PPTX_URL = 'https://cdn.jsdelivr.net/npm/pptxgenjs@4.0.1/dist/pptxgen.bundle.js';
   const JSZIP_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
   const CFG = 'paparan.json', DIR = 'paparan/', MAX_MB = 15;
-  const CORE_JS = 'slides-core.js?v=20261202b', THUMBS_JS = 'slides-thumbs.js?v=20261202b';
+  const CORE_JS = 'slides-core.js?v=20261202c', THUMBS_JS = 'slides-thumbs.js?v=20261202c';
   const SETS = ['kumulatif', 'bulanan', 'target', 'gangguan_ps', 'kc_bulanan', 'gangguan_dupont', 'workplan', 'info_update'];
   const CORE = [
     ['Kinerja SAIDI per UID', 'Peta UID, target dan realisasi s.d. cutoff, rekap Sumkal, tren kumulatif.'],
@@ -20,7 +20,7 @@
     ['Kondisi kelistrikan sistem grid', 'Tab Kondisi Sistem: DMP, beban puncak, cadangan dan status 4 sistem grid pada tanggal terakhir yang terisi, peta status, monitoring sistem siaga dan defisit.'],
     ['Kondisi kelistrikan sistem isolated', 'Tab Kondisi Sistem: jumlah sistem isolated, jam nyala, status, DMP/BP/cadangan per unit induk pada tanggal terakhir yang terisi, peta status, monitoring sistem isolated siaga dan defisit.'],
     ['Health Index Penyulang', 'Tab Health Index: rekap kronis, sakit, sehat Sumkal bulan berjalan, rekap per UID diurutkan dari kronis, dan peta top 3 penyulang kronis per UID.'],
-    ['Jumlah kali gangguan penyulang (permanen + sesaat)', 'Seperti slide jumlah kali gangguan, tanpa data cleansing dan event koreksi. Total gangguan = permanen + sesaat; rekap per UID dan rekap bulanan permanen + sesaat.'],
+    ['Jumlah kali gangguan penyulang (permanen + sesaat)', 'Seperti slide jumlah kali gangguan, tanpa data cleansing dan event koreksi. Total gangguan = permanen + sesaat; rekap bulanan permanen + sesaat per UID.'],
   ];
   const DEFAULT = () => CORE.map((_, i) => ({ k: 'core', n: i + 1 }));
   let cutoff = null, busy = false, cat = null, D0 = null;
