@@ -190,6 +190,7 @@
       9: () => slideIsolated(pres, { C, A }),
       10: () => slideHealth(pres, { C, A }),
       11: () => slide5(pres, ctx3, { ps: true }),
+      12: () => slide5(pres, ctx3, { ps: true, monthly: true }),
     };
     // plan: urutan slide paparan. {k:'core', n:1..9} slide data; {k:'img', data, w, h} slide gambar;
     // {k:'pptx'} slide kosong sebagai tempat slide dari file PowerPoint (diisi oleh SSPptxMerge).
@@ -344,8 +345,10 @@
   // Slide: jumlah kali gangguan penyulang distribusi (kode J) — permanen, sesaat, data cleansing dan event koreksi.
   
   // opt.ps: versi tanpa data cleansing dan event koreksi; total gangguan = permanen + sesaat.
+  // opt.monthly (bersama opt.ps): kolom kanan berisi rekap bulanan per UID, bukan rekap dan ranking per UID.
   async function slide5(pres, ctx, opt = {}) {
     const PS = !!opt.ps;
+    const MB = PS && !!opt.monthly; // opt.monthly: kolom kanan diganti rekap bulanan per UID
     const { C, HEX, BLN, BS, icon } = ctx;
     const d = ctx.data5;
     const LAST = d.last;
@@ -448,7 +451,7 @@
     // ---------- rekap per UID ----------
     const U = Object.keys(d.uid).sort((a, b) => uT(d.uid[b]) - uT(d.uid[a]));
     const RX = 7.92, RW = 5.16, RY = 1.2;
-    if (!PS) {
+    if (!MB) {
     box(RX, RY, RW, 3.72, 'Rekap latar');
     head(RX + 0.12, RY + 0.04, RW - 0.2, 'REKAP JUMLAH KALI GANGGUAN PER UID', `(Jan – ${BS[LAST - 1].charAt(0) + BS[LAST - 1].slice(1).toLowerCase()} 2026)`, 'Rekap judul');
     const hdr = (t, col, cs) => ({ text: t, options: { colspan: cs, bold: true, color: 'FFFFFF', fill: { color: col }, align: 'center', valign: 'middle', fontSize: 7.5, margin: 0 } });
@@ -472,7 +475,7 @@
   
     // ---------- versi P+S: rekap bulanan permanen + sesaat; versi lengkap: ranking per UID ----------
     const KY2 = 5.0;
-    if (PS) {
+    if (MB) {
       // rekap bulanan permanen + sesaat per UID (seluruh kolom kanan)
       const MONs = BS.map((x) => x.charAt(0) + x.slice(1).toLowerCase());
       const RH = KY2 + BH - RY;
