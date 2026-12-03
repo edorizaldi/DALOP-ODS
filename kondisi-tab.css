@@ -316,11 +316,11 @@
 #kondisi .gc.nod .asof{color:var(--muted);font-weight:600}
 /* kondisi subsistem di kanan peta (sheet Transfer antar sub sistem) */
 @media (min-width:64rem){
-  #kondisi .ks-mapfig{grid-template-columns:minmax(0,1fr) 16.5rem;grid-template-rows:auto auto 1fr;column-gap:16px;align-items:start}
-  #kondisi .ks-mapfig .mapbox{grid-column:1;grid-row:1}
-  #kondisi .ks-mapfig .ks-subs{grid-column:2;grid-row:1 / span 3}
-  #kondisi .ks-mapfig .mlegend,#kondisi .ks-mapfig .ks-aggrow{grid-column:1}
-  #kondisi .ks-gauge{right:calc(16.5rem + 16px)}
+  #kondisi .ks-mapfig.has-subs{grid-template-columns:minmax(0,1fr) 16.5rem;grid-template-rows:auto auto 1fr;column-gap:16px;align-items:start}
+  #kondisi .ks-mapfig.has-subs .mapbox{grid-column:1;grid-row:1}
+  #kondisi .ks-mapfig.has-subs .ks-subs{grid-column:2;grid-row:1 / span 3}
+  #kondisi .ks-mapfig.has-subs .mlegend,#kondisi .ks-mapfig.has-subs .ks-aggrow{grid-column:1}
+  #kondisi .ks-mapfig.has-subs .ks-gauge{right:calc(16.5rem + 16px)}
 }
 #kondisi .ks-subs{display:grid;gap:0;align-content:start;min-width:0;font-variant-numeric:tabular-nums}
 #kondisi .ks-sub-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;margin-bottom:4px}
@@ -351,3 +351,4 @@
 #kondisi .ks-mapfig .ks-aggrow{gap:2px 12px;padding-top:6px;margin-top:2px}
 #kondisi .ks-mapfig .ks-aggrow b{font-size:15px}
 #kondisi .ks-mapfig .ks-aggrow span{font-size:10px;line-height:1.2}
+#kondisi .ks-subs[hidden]{display:none}
