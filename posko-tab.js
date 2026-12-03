@@ -77,7 +77,9 @@
 
   // ---------- interaksi ----------
   const set = (o) => dash.setParams(o);
-  $('pk-uid').addEventListener('click', (e) => { const b = e.target.closest('button[data-u]'); if (b) set({ pk_uid: b.dataset.u || null }); });
+  // daftar kab/kota: tersembunyi sampai link di bawah panel UID diklik
+  const showList = (on, scroll) => { const w = $('pk-tbl-wrap'); w.hidden = !on; const l = $('pk-listlink'); if (l) { l.setAttribute('aria-expanded', String(on)); l.firstChild.textContent = (on ? 'Sembunyikan' : 'Lihat') + ' daftar kabupaten/kota' + (cur && cur.uid ? ' ' + UNAME[cur.uid] : '') + ' →'; } if (on) { drawTable(); if (scroll) w.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
+  $('pk-uid').addEventListener('click', (e) => { if (e.target.closest('#pk-listlink')) { showList($('pk-tbl-wrap').hidden, true); return; } const b = e.target.closest('button[data-u]'); if (b) set({ pk_uid: b.dataset.u || null }); });
   // arahkan kursor ke baris UID: sorot UID itu di peta (tampilkan posko-nya)
   $('pk-uid').addEventListener('mouseover', (e) => { const b = e.target.closest('[data-hu]'); hoverU(b ? b.dataset.hu : ''); });
   $('pk-uid').addEventListener('mouseleave', () => hoverU(''));
@@ -114,7 +116,8 @@
     $('pk-uid').innerHTML = `<div class="pk-uh"><b>Posko dan kab/kota per UID</b>${uid ? '<button type="button" class="pk-back" data-u="">← Seluruh Sumkal</button>' : '<span>Klik UID untuk memperbesar</span>'}</div>
       <div class="pk-ur pk-uth"><span></span><span>Posko</span><span>Kab/kota</span><span>Tanpa posko</span></div>` +
       UIDS.map((u) => { const o = D.per[u]; return `<button type="button" class="pk-u pk-ur${u === uid ? ' on' : ''}" data-u="${u === uid ? '' : u}" data-hu="${u}" aria-pressed="${u === uid}" style="--uc:${UCOL[u]}"><span class="pk-un"><i></i>${esc(UNAME[u])}</span><span>${f0.format(o.posko)}</span><span>${f0.format(o.kab)}</span><span class="${o.kabNol ? 'bad' : 'z'}">${o.kabNol ? f0.format(o.kabNol) : '–'}</span></button>`; }).join('') +
-      `<div class="pk-ur pk-utot"><span class="pk-un">Sumkal</span><span>${f0.format(D.posko.length)}</span><span>${f0.format(D.kab.length)}</span><span class="${D.kab.some((k) => !k.posko.length) ? 'bad' : 'z'}">${f0.format(D.kab.filter((k) => !k.posko.length).length)}</span></div>`;
+      `<div class="pk-ur pk-utot"><span class="pk-un">Sumkal</span><span>${f0.format(D.posko.length)}</span><span>${f0.format(D.kab.length)}</span><span class="${D.kab.some((k) => !k.posko.length) ? 'bad' : 'z'}">${f0.format(D.kab.filter((k) => !k.posko.length).length)}</span></div>` +
+      `<button type="button" class="pk-listlink" id="pk-listlink" aria-controls="pk-tbl-wrap" aria-expanded="${!$('pk-tbl-wrap').hidden}">${$('pk-tbl-wrap').hidden ? 'Lihat daftar kabupaten/kota' : 'Sembunyikan daftar kabupaten/kota'}${uid ? ' ' + esc(UNAME[uid]) : ''} →</button>`;
     $('pk-filter').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.v || '') === flt)));
     drawMap(); drawTable();
   }
@@ -174,16 +177,16 @@
     svg.addEventListener('click', (e) => {
       const g = e.target.closest('.ug'), pth = e.target.closest('path[data-k]');
       if (!uid && g) { set({ pk_uid: g.dataset.u }); return; }
-      if (uid && pth) { const x = kabById.get(pth.dataset.k); $('pk-search').value = short(x.n); q = short(x.n).toUpperCase(); drawTable(); $('pk-tbl-wrap').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+      if (uid && pth) { const x = kabById.get(pth.dataset.k); $('pk-search').value = short(x.n); q = short(x.n).toUpperCase(); showList(true, true); }
     });
     $('pk-legend').innerHTML = uid
       ? '<b>Jumlah posko per kab/kota</b>' + LEG.map(([n, l]) => `<span><i style="background:${COL(n)}"></i>${l}</span>`).join('') + '<span><i class="dot"></i>Posko yantek</span>'
       : UIDS.map((u) => `<span><i style="background:${UCOL[u]}"></i>${esc(UNAME[u])}</span>`).join('') + '<span><i class="dot"></i>Posko (saat UID disorot)</span><span><i style="background:var(--color-bad)"></i>Kab/kota tanpa posko</span>';
-    $('pk-note').textContent = (uid ? 'Arahkan kursor ke kab/kota untuk jumlah posko atau posko terdekat; klik kab/kota untuk melihatnya di tabel.' : 'Arahkan kursor ke wilayah UID (atau ke baris UID di kanan) untuk menampilkan lokasi posko dan kab/kota tanpa posko; klik UID untuk memperbesar.') + (D.tanpaKab.length ? ` ${D.tanpaKab.length} titik posko berada di luar batas kab/kota Sumkal dan tidak dihitung.` : '');
+    $('pk-note').textContent = (uid ? 'Arahkan kursor ke kab/kota untuk jumlah posko atau posko terdekat; klik kab/kota untuk melihatnya di daftar kab/kota.' : 'Arahkan kursor ke wilayah UID (atau ke baris UID di kanan) untuk menampilkan lokasi posko dan kab/kota tanpa posko; klik UID untuk memperbesar.') + (D.tanpaKab.length ? ` ${D.tanpaKab.length} titik posko berada di luar batas kab/kota Sumkal dan tidak dihitung.` : '');
   }
 
   function drawTable() {
-    if (!cur) return; const { D, uid, flt } = cur;
+    if (!cur || $('pk-tbl-wrap').hidden) return; const { D, uid, flt } = cur;
     let K = D.kab.filter((k) => (!uid || k.uid === uid) && (flt !== 'nol' || !k.posko.length));
     if (q) K = K.filter((k) => (short(k.n) + ' ' + k.n + ' ' + UNAME[k.uid]).toUpperCase().includes(q));
     K.sort((a, b) => (a.posko.length ? 1 : 0) - (b.posko.length ? 1 : 0) || (b.near ? b.near.km : 0) - (a.near ? a.near.km : 0) || b.posko.length - a.posko.length || a.n.localeCompare(b.n));
