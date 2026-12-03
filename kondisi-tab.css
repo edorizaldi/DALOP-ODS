@@ -344,3 +344,10 @@
 #kondisi .ks-sub-tr.z{color:var(--muted)}
 #kondisi .ks-sub-note,#kondisi .ks-sub-empty{font-size:10.5px;color:var(--muted);margin:6px 0 0}
 @media (max-width:63.99rem){#kondisi .ks-subs{order:1;max-width:30rem}}
+/* teks di bawah peta lebih kecil, kolom peta lebih lebar agar peta lebih besar */
+@media (min-width:64rem){#kondisi .ks-hero{grid-template-columns:minmax(0,.66fr) minmax(0,1.74fr)}}
+#kondisi .ks-mapfig .mlegend{font-size:11px;gap:4px 12px;padding:2px 0 0}
+#kondisi .ks-mapfig .mlegend i{width:11px;height:9px;margin-right:4px}
+#kondisi .ks-mapfig .ks-aggrow{gap:2px 12px;padding-top:6px;margin-top:2px}
+#kondisi .ks-mapfig .ks-aggrow b{font-size:15px}
+#kondisi .ks-mapfig .ks-aggrow span{font-size:10px;line-height:1.2}
