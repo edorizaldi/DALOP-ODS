@@ -407,6 +407,8 @@ function parseTransfer(rows){
 }
 function renderSubs(){
   const el=document.getElementById('ks-subs');if(!el)return;
+  // kondisi subsistem termasuk informasi sistem grid: hanya tampil pada lapisan Sistem grid
+  const on=mv.l===1;el.hidden=!on;const fig=el.closest('.ks-mapfig');if(fig)fig.classList.toggle('has-subs',on);if(!on)return;
   const T=TRANSFER;if(!T||!T.dates||!T.dates.length){el.innerHTML='<p class="ks-sub-empty">Kondisi subsistem belum tersedia. Unggah file pemantauan sistem yang memuat sheet Transfer antar sub sistem.</p>';return;}
   const want=isoOf(SELD);const idxs=T.dates.map((d,i)=>i).filter(i=>T.filled[i]);
   let i=idxs.find(j=>T.dates[j]===want);let note='';
