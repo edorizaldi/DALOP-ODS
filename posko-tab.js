@@ -69,7 +69,7 @@
       k.near = best ? { p: best, km: bd } : null;
     });
     const per = {}; UIDS.forEach((u) => { per[u] = { posko: 0, yt: 0, kab: 0, kabAda: 0, kabNol: 0 }; });
-    posko.forEach((p) => { if (per[p.uid]) { per[p.uid].posko++; per[p.uid].yt += p.yt; } });
+    posko.forEach((p) => { if (per[p.uid]) { per[p.uid].posko++; per[p.uid].yt += p.yt; if (!p.yt) per[p.uid].ytNol = (per[p.uid].ytNol || 0) + 1; } });
     kab.forEach((k) => { const o = per[k.uid]; o.kab++; if (k.posko.length) o.kabAda++; else o.kabNol++; });
     A = { kab: [...kab.values()], posko, per, luar, tanpaKab: posko.filter((p) => !p.kab) };
     return A;
@@ -114,9 +114,10 @@
     ].map(([l, v, s], i) => `<div class="pk-k${i === 3 && nol.length ? ' bad' : ''}"><span>${esc(l)}</span><b>${v}</b><small>${esc(s)}</small></div>`).join('');
     // kartu per UID
     $('pk-uid').innerHTML = `<div class="pk-uh"><b>Posko dan kab/kota per UID</b>${uid ? '<button type="button" class="pk-back" data-u="">← Seluruh Sumkal</button>' : '<span>Klik UID untuk memperbesar</span>'}</div>
-      <div class="pk-ur pk-uth"><span></span><span>Posko</span><span>Kab/kota</span><span>Tanpa posko</span></div>` +
-      UIDS.map((u) => { const o = D.per[u]; return `<button type="button" class="pk-u pk-ur${u === uid ? ' on' : ''}" data-u="${u === uid ? '' : u}" data-hu="${u}" aria-pressed="${u === uid}" style="--uc:${UCOL[u]}"><span class="pk-un"><i></i>${esc(UNAME[u])}</span><span>${f0.format(o.posko)}</span><span>${f0.format(o.kab)}</span><span class="${o.kabNol ? 'bad' : 'z'}">${o.kabNol ? f0.format(o.kabNol) : '–'}</span></button>`; }).join('') +
-      `<div class="pk-ur pk-utot"><span class="pk-un">Sumkal</span><span>${f0.format(D.posko.length)}</span><span>${f0.format(D.kab.length)}</span><span class="${D.kab.some((k) => !k.posko.length) ? 'bad' : 'z'}">${f0.format(D.kab.filter((k) => !k.posko.length).length)}</span></div>` +
+      <div class="pk-ur pk-uth"><span>UID</span><span>Kab/kota</span><span>Posko</span><span>Yantek</span><span>Tanpa posko</span></div>` +
+      UIDS.map((u) => { const o = D.per[u]; return `<button type="button" class="pk-u pk-ur${u === uid ? ' on' : ''}" data-u="${u === uid ? '' : u}" data-hu="${u}" aria-pressed="${u === uid}" style="--uc:${UCOL[u]}"><span class="pk-un"><i></i>${esc(UNAME[u])}</span><span>${f0.format(o.kab)}</span><span>${f0.format(o.posko)}</span><span class="${o.yt ? '' : 'z'}" title="${o.ytNol ? f0.format(o.ytNol) + ' posko belum mengisi jumlah yantek' : ''}">${o.yt ? f0.format(o.yt) + (o.ytNol ? '*' : '') : '–'}</span><span class="${o.kabNol ? 'bad' : 'z'}">${o.kabNol ? f0.format(o.kabNol) : '–'}</span></button>`; }).join('') +
+      `<div class="pk-ur pk-utot"><span class="pk-un">Sumkal</span><span>${f0.format(D.kab.length)}</span><span>${f0.format(D.posko.length)}</span><span>${f0.format(D.posko.reduce((a, x) => a + x.yt, 0))}*</span><span class="${D.kab.some((k) => !k.posko.length) ? 'bad' : 'z'}">${f0.format(D.kab.filter((k) => !k.posko.length).length)}</span></div>` +
+      `<p class="pk-ufoot">* sebagian posko belum mengisi jumlah yantek; Sumut dan Kalselteng belum mengisi sama sekali (–).</p>` +
       `<button type="button" class="pk-listlink" id="pk-listlink" aria-controls="pk-tbl-wrap" aria-expanded="${!$('pk-tbl-wrap').hidden}">${$('pk-tbl-wrap').hidden ? 'Lihat daftar kabupaten/kota' : 'Sembunyikan daftar kabupaten/kota'}${uid ? ' ' + esc(UNAME[uid]) : ''} →</button>`;
     $('pk-filter').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.v || '') === flt)));
     drawMap(); drawTable();
