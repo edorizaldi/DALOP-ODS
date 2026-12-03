@@ -379,13 +379,11 @@ const subKey=x=>{const n=NORM(x);if(!n)return '';if(n.startsWith('SESCO'))return
 const PROVS=['ACEH','SUMUT','SUMBAR','RIAU','JAMBI','SUMSEL','BENGKULU','BANGKA','LAMPUNG'];
 const PROVNM={ACEH:'Aceh',SUMUT:'Sumut',SUMBAR:'Sumbar',RIAU:'Riau',JAMBI:'Jambi',SUMSEL:'Sumsel',BENGKULU:'Bengkulu',BANGKA:'Bangka',LAMPUNG:'Lampung'};
 const UPROV={'ACEH':['ACEH'],'SUMUT':['SUMUT'],'SUMBAR':['SUMBAR'],'RIAU DAN KEPULAUAN RIAU':['RIAU'],'S2JB':['SUMSEL','JAMBI','BENGKULU'],'BANGKA BELITUNG':['BANGKA'],'LAMPUNG':['LAMPUNG']};
-// indeks tanggal data transfer: tanggal terpilih bila terisi, selain itu tanggal terakhir yang terisi sebelum/sesudahnya
-function transferIdx(){const T=TRANSFER;if(!T||!T.dates)return{i:null,note:''};const want=isoOf(SELD);const idxs=T.dates.map((d,i)=>i).filter(i=>T.filled[i]);
-  let i=idxs.find(j=>T.dates[j]===want);let note='';
-  if(i==null){const prev=idxs.filter(j=>T.dates[j]<=want);i=prev.length?prev[prev.length-1]:idxs[idxs.length-1];note=i!=null?'terakhir':'';}
-  return{i,note};}
+// indeks tanggal data transfer = tanggal terpilih; bila tanggal itu belum terisi, i = null (nilai dikosongkan)
+function transferIdx(){const T=TRANSFER;if(!T||!T.dates)return{i:null,note:''};const want=isoOf(SELD);const i=T.dates.findIndex((d,j)=>d===want&&T.filled[j]);
+  return{i:i<0?null:i,note:''};}
 // isi pop-up peta lapisan grid (Sumatera): pembangkit dan beban puncak provinsi di wilayah itu
-function provTip(uu){const T=TRANSFER;const ps=UPROV[uu];if(!T||!T.prov||!ps)return '';const{i,note}=transferIdx();if(i==null)return '';
+function provTip(uu){const T=TRANSFER;const ps=UPROV[uu];if(!T||!T.prov||!ps)return '';const{i,note}=transferIdx();if(i==null)return `<span class="tw"><b>Pembangkit dan beban puncak · ${esc(fd(SELD))}</b><br>Belum ada data pada tanggal ini.</span>`;
   const mwv=v=>v==null?'–':Math.round(v).toLocaleString('id-ID');
   const rows=ps.map(k=>{const o=T.prov[k];if(!o)return '';const kit=o.kit[i],bb=o.beban[i],inl=o.inalum&&o.inalum[i];if(kit==null&&bb==null)return '';
     const d=kit!=null&&bb!=null?kit-bb:null;
@@ -429,8 +427,8 @@ function renderSubs(){
   // kondisi subsistem termasuk informasi sistem grid: hanya tampil pada lapisan Sistem grid
   const on=mv.l===1;el.hidden=!on;const fig=el.closest('.ks-mapfig');if(fig)fig.classList.toggle('has-subs',on);if(!on)return;
   const T=TRANSFER;if(!T||!T.dates||!T.dates.length){el.innerHTML='<p class="ks-sub-empty">Kondisi subsistem belum tersedia. Unggah file pemantauan sistem yang memuat sheet Transfer antar sub sistem.</p>';return;}
-  const{i,note}=transferIdx();
-  const dl=i!=null?fdi(T.dates[i]):'–';
+  let{i,note}=transferIdx();
+  const dl=fdi(isoOf(SELD));if(i==null)note='belum ada data';
   const mw=v=>v==null?'–':Math.round(v).toLocaleString('id-ID');
   const ARI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17M7 9v8h8"/></svg>',ARO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>';
   let h=`<div class="ks-sub-h"><b>Kondisi subsistem</b><span>${esc(dl)}${note?` (${note})`:''}</span></div>`;
@@ -440,7 +438,7 @@ function renderSubs(){
     const v=a=>o&&i!=null?a[i]:null;const cad=o?v(o.cad):null;
     const trs=o?o.tr.map(t=>({to:t.to,val:t.v[i]})).filter(t=>t.val!=null):[];
     const trh=trs.length?trs.map(t=>{const nm=esc(SUBNM[t.to]||t.to||'subsistem lain');if(!t.val)return `<div class="ks-sub-tr z">Tidak ada transfer dengan ${nm}</div>`;
-      return t.val<0?`<div class="ks-sub-tr in">${ARI}Terima <b>${mw(-t.val)} MW</b> dari ${nm}</div>`:`<div class="ks-sub-tr out">${ARO}Kirim <b>${mw(t.val)} MW</b> ke ${nm}</div>`;}).join(''):'<div class="ks-sub-tr z">Tidak ada data terima/kirim</div>';
+      return t.val<0?`<div class="ks-sub-tr in">${ARI}Terima <b>${mw(-t.val)} MW</b> dari ${nm}</div>`:`<div class="ks-sub-tr out">${ARO}Kirim <b>${mw(t.val)} MW</b> ke ${nm}</div>`;}).join(''):i==null?'':'<div class="ks-sub-tr z">Tidak ada data terima/kirim</div>';
     h+=`<div class="ks-sub${cad!=null&&cad<0?' neg':''}" title="${esc(x.t+' '+x.nm+' · '+x.ar)}"><div class="ks-sub-row"><b class="ks-sub-n">${esc(x.nm)}${x.t==='Sistem'?'<i>sistem</i>':''}</b><span>${mw(v(o?o.dmp:[]))}</span><span>${mw(v(o?o.bp:[]))}</span><span class="${cad!=null&&cad<0?'neg':''}">${mw(cad)}</span></div>${trh}</div>`;});
   h+='<p class="ks-sub-note">Dalam MW. Sumber: sheet Transfer antar sub sistem (terima = nilai negatif, kirim = nilai positif).</p>';
   el.innerHTML=h;
