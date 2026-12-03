@@ -235,7 +235,7 @@ function renderPop(){
   el.innerHTML=`<header><div><h3>${esc(head.t)}</h3><div class="meta">${esc(head.m)}</div></div><button type="button" class="x" id="ks-mpop-x" aria-label="Tutup">×</button></header>${cnt?`<div class="cnt">${cnt}</div>`:''}<ul>${items}</ul>${hint?`<div class="hint">${hint}</div>`:''}`;
   el.hidden=false;
 }
-function all(){calcMonLast();renderDate();renderFilters();renderMap();renderDetail();renderList();renderMon();renderEval();renderRawan();}
+function all(){calcMonLast();renderDate();renderFilters();renderMap();renderDetail();renderList();renderMon();renderEval();renderRawan();renderSubs();}
 
 document.getElementById('ks-q').addEventListener('input',e=>{st.q=e.target.value;renderList();});
 const tip=document.getElementById('ks-tip');
@@ -361,6 +361,72 @@ document.getElementById('ks-d-next').addEventListener('click',()=>setDay(SELD+1)
 document.getElementById('ks-d-sel').addEventListener('change',e=>{if(e.target.value)setDay(offOf(e.target.value));});
 document.getElementById('ks-d-info').addEventListener('click',e=>{if(e.target.closest('#ks-d-last'))setDay(FILEMAX);});
 
+// ---------- kondisi subsistem (sheet "Transfer antar sub sistem") ----------
+// Per subsistem/sistem: daya mampu pasok, beban puncak, cadangan, dan terima/kirim. Nilai Terima/Kirim negatif = menerima dari
+// subsistem lain, positif = mengirim ke subsistem lain (nama subsistem lain = tulisan setelah "Terima/Kirim ke/dari").
+const SUBS=[
+  {g:'Sumatera',k:'SBU',nm:'SBU',t:'Subsistem',ar:'Aceh, Sumut'},
+  {g:'Sumatera',k:'SBT',nm:'SBT',t:'Subsistem',ar:'Sumbar, Riau, Jambi'},
+  {g:'Sumatera',k:'SBS',nm:'SBS',t:'Subsistem',ar:'Sumsel, Bengkulu, Bangka, Lampung'},
+  {g:'Kalimantan',k:'KSKT',nm:'KSKT',t:'Subsistem',ar:'Kalsel, Kalteng'},
+  {g:'Kalimantan',k:'KALTIMRA',nm:'Kaltimra',t:'Subsistem',ar:'Kaltim, Kaltara'},
+  {g:'Kalimantan',k:'KALBAR',nm:'Kalbar',t:'Sistem',ar:'Sistem Khatulistiwa'},
+];
+const SUBNM={SBU:'SBU',SBT:'SBT',SBS:'SBS',KSKT:'KSKT',KALTIMRA:'Kaltimra',KALBAR:'Kalbar',SESCO:'SESCO (Sarawak)'};
+let TRANSFER=window.__D.kondisi_transfer||null;
+const subKey=x=>{const n=NORM(x);if(!n)return '';if(n.startsWith('SESCO'))return 'SESCO';if(n.startsWith('KALTIM'))return 'KALTIMRA';if(n.startsWith('KSKT')||n.startsWith('KALSEL'))return 'KSKT';if(n.startsWith('KALBAR')||n.startsWith('KHATULISTIWA'))return 'KALBAR';return n;};
+function parseTransfer(rows){
+  let hr=-1;for(let i=0;i<Math.min(rows.length,20);i++){const r=rows[i]||[];if(r.some(c=>NORM(c)==='BEBANSUBSISTEM')||r.filter(c=>cellISO(c)).length>=1&&r.some(c=>/SUB\s*SISTEM/i.test(String(c||'')))){hr=i;break;}}
+  if(hr<0)throw new Error('Sheet Transfer antar sub sistem: baris judul (Beban Sub Sistem + tanggal) tidak ditemukan.');
+  const dcols=[];rows[hr].forEach((c,j)=>{const iso=cellISO(c);if(iso)dcols.push({c:j,iso});});
+  if(!dcols.length)throw new Error('Sheet Transfer antar sub sistem: kolom tanggal tidak ditemukan.');
+  const lc=Math.min(...dcols.map(d=>d.c))-1;const bc=lc-1; // kolom keterangan baris dan kolom nama blok
+  const want=new Set(SUBS.map(x=>x.k));const sub={};let cur=null;
+  for(let i=hr+1;i<rows.length;i++){const r=rows[i]||[];const blk=String(r[bc]==null?'':r[bc]).trim();
+    if(/^TRANSFER$/i.test(blk))break;
+    if(blk){const k=subKey(blk);cur=want.has(k)?(sub[k]=sub[k]||{dmp:[],bp:[],cad:[],tr:[]}):null;}
+    if(!cur)continue;const lab=String(r[lc]==null?'':r[lc]).trim();if(!lab)continue;
+    const vals=dcols.map(d=>num(r[d.c]));
+    const m=/(?:TERIMA|KIRIM)[^A-Z]*(?:TERIMA|KIRIM)?\s*(?:KE|DARI)\s+(.+)$/i.exec(lab.replace(/\(.*?\)/g,'').trim());
+    if(m)cur.tr.push({lab,to:subKey(m[1]),v:vals});
+    else if(/^(DM\s*)?KIT\b/i.test(lab))cur.dmp=vals;
+    else if(/^BEBAN/i.test(lab))cur.bp=vals;
+    else if(/^CADANGAN/i.test(lab))cur.cad=vals;
+  }
+  const notes=[];
+  Object.entries(sub).forEach(([k,o])=>{
+    // tujuan tertulis sama dengan subsistem itu sendiri (salah tulis): cari pasangan yang mencatat transfer ke subsistem ini dengan nilai berlawanan
+    o.tr.forEach(t=>{if(t.to!==k)return;const pair=Object.entries(sub).find(([k2,o2])=>k2!==k&&o2.tr.some(t2=>t2.to===k&&t2.v.some((v,i)=>v!=null&&t.v[i]!=null&&v!==0&&v===-t.v[i])));
+      if(pair){notes.push(`${SUBNM[k]}: baris "${t.lab}" dibaca sebagai transfer dengan ${SUBNM[pair[0]]||pair[0]}.`);t.to=pair[0];}else t.to='';});
+    // cek tanda: cadangan = daya mampu − kirim − beban (kirim positif). Bila hanya tanda kebalikannya yang cocok, tanda dibalik.
+    if(o.tr.length===1){const t=o.tr[0];let ok=0,flip=0;t.v.forEach((v,i)=>{const a=o.dmp[i],b=o.bp[i],c=o.cad[i];if([v,a,b,c].some(x=>x==null)||!v)return;if(Math.abs(a-v-b-c)<=1.5)ok++;else if(Math.abs(a+v-b-c)<=1.5)flip++;});
+      if(flip&&!ok){t.v=t.v.map(v=>v==null?v:-v);notes.push(`${SUBNM[k]}: tanda "${t.lab}" dibalik agar sesuai Cadangan = Daya mampu − Kirim − Beban (di file tertulis positif/negatif sebaliknya).`);}}
+  });
+  const filled=dcols.map((d,i)=>Object.values(sub).some(o=>[o.dmp,o.bp,o.cad,...o.tr.map(t=>t.v)].some(a=>a[i]!=null)));
+  return{dates:dcols.map(d=>d.iso),sub,filled,notes};
+}
+function renderSubs(){
+  const el=document.getElementById('ks-subs');if(!el)return;
+  const T=TRANSFER;if(!T||!T.dates||!T.dates.length){el.innerHTML='<p class="ks-sub-empty">Kondisi subsistem belum tersedia. Unggah file pemantauan sistem yang memuat sheet Transfer antar sub sistem.</p>';return;}
+  const want=isoOf(SELD);const idxs=T.dates.map((d,i)=>i).filter(i=>T.filled[i]);
+  let i=idxs.find(j=>T.dates[j]===want);let note='';
+  if(i==null){const prev=idxs.filter(j=>T.dates[j]<=want);i=prev.length?prev[prev.length-1]:idxs[idxs.length-1];note=i!=null?'terakhir':'';}
+  const dl=i!=null?fdi(T.dates[i]):'–';
+  const mw=v=>v==null?'–':Math.round(v).toLocaleString('id-ID');
+  const ARI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17M7 9v8h8"/></svg>',ARO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>';
+  let h=`<div class="ks-sub-h"><b>Kondisi subsistem</b><span>${esc(dl)}${note?` · ${note}`:''}</span></div>`;let g='';
+  SUBS.forEach(x=>{const o=T.sub[x.k];
+    if(x.g!==g){g=x.g;h+=`<div class="ks-sub-g">${esc(g)}</div>`;}
+    const v=a=>o&&i!=null?a[i]:null;const cad=o?v(o.cad):null;
+    const trs=o?o.tr.map(t=>({to:t.to,val:t.v[i]})).filter(t=>t.val!=null):[];
+    const trh=trs.length?trs.map(t=>{const nm=esc(SUBNM[t.to]||t.to||'subsistem lain');if(!t.val)return `<div class="ks-sub-tr z">Tidak ada transfer dengan ${nm}</div>`;
+      return t.val<0?`<div class="ks-sub-tr in">${ARI}Terima <b>${mw(-t.val)} MW</b> dari ${nm}</div>`:`<div class="ks-sub-tr out">${ARO}Kirim <b>${mw(t.val)} MW</b> ke ${nm}</div>`;}).join(''):'<div class="ks-sub-tr z">Tidak ada data terima/kirim</div>';
+    h+=`<div class="ks-sub${cad!=null&&cad<0?' neg':''}"><div class="ks-sub-n"><b>${esc(x.nm)}</b><span>${esc(x.t)} · ${esc(x.ar)}</span></div>
+      <div class="ks-sub-kv"><div><span>Daya mampu</span><b>${mw(v(o?o.dmp:[]))}</b></div><div><span>Beban puncak</span><b>${mw(v(o?o.bp:[]))}</b></div><div><span>Cadangan</span><b class="${cad!=null&&cad<0?'neg':''}">${mw(cad)}</b></div></div>${trh}</div>`;});
+  h+='<p class="ks-sub-note">MW. Sumber: sheet Transfer antar sub sistem. Terima = nilai negatif, kirim = nilai positif.</p>';
+  el.innerHTML=h;
+}
+
 // ---------- update laporan harian (unggah Excel Database Sistem SUMKAL) ----------
 const NORM=x=>String(x==null?'':x).toUpperCase().replace(/[^A-Z0-9]/g,'');
 const serialISO=v=>{const d=new Date(Math.round((v-25569)*864e5));return d.toISOString().slice(0,10);};
@@ -455,7 +521,7 @@ function upReview(){
   const monLast=p.mon.reduce((a,m)=>m.t>a?m.t:a,'');
   KSu('ks-up-sum').textContent=`${p.file}: ${bl}, ${ng} sistem grid dan ${ni} sistem isolated, data terisi sampai ${lastD}; ${p.mon.length} laporan defisit${monLast?' sampai '+fdi(monLast):''}.`+(p.miss.length?` ${p.miss.length} nama di Monit Defisit tidak cocok dengan NERDA HARIAN: ${p.miss.slice(0,4).join(', ')}${p.miss.length>4?', …':''}.`:'')+' Periksa angkanya, lalu terapkan.';
   const box=(lab,val,cls)=>`<div><span>${esc(lab)}</span><b class="${cls||''}">${esc(val)}</b></div>`;
-  KSu('ks-up-kv').innerHTML=box('Periode',bl)+box('Data terisi s.d.',lastD)+box(`Sistem terisi pada tanggal itu`,`${filled} dari ${ng+ni}`)+box('Normal',String(at(0)),'ok')+box('Siaga',String(at(1)))+box('Defisit',String(at(2)),at(2)?'bad':'')+box('Laporan defisit',String(p.mon.length))+box('Riwayat padam meluas',p.riwayat?String(p.riwayat.length):'tidak diperbarui')+box('Kerawanan sistem',p.rawan?String(p.rawan.length)+' sistem':'tidak diperbarui');
+  KSu('ks-up-kv').innerHTML=box('Periode',bl)+box('Data terisi s.d.',lastD)+box(`Sistem terisi pada tanggal itu`,`${filled} dari ${ng+ni}`)+box('Normal',String(at(0)),'ok')+box('Siaga',String(at(1)))+box('Defisit',String(at(2)),at(2)?'bad':'')+box('Laporan defisit',String(p.mon.length))+box('Riwayat padam meluas',p.riwayat?String(p.riwayat.length):'tidak diperbarui')+box('Kondisi subsistem',p.transfer?(()=>{const f=p.transfer.dates.filter((d,i)=>p.transfer.filled[i]);return f.length?`${Object.keys(p.transfer.sub).length} subsistem · s.d. ${fdi(f[f.length-1])}`:'tanggal belum terisi';})():'tidak diperbarui',p.transfer?'ok':'')+box('Kerawanan sistem',p.rawan?String(p.rawan.length)+' sistem':'tidak diperbarui');
 }
 async function upHandle(file){
   if(!file)return;upErr('');KSu('ks-up-msg').textContent='';
@@ -468,21 +534,26 @@ async function upHandle(file){
     const notes=[];if(!sm)notes.push('Sheet "Monit Defisit" tidak ada; penyebab defisit tidak diperbarui.');
     const side=(name,fn,lab)=>{const sh=findSheet(sheets,name);if(!sh){notes.push(`Sheet "${lab}" tidak ada; bagian ${lab} tidak diperbarui.`);return null;}try{return fn(sh.rows);}catch(e){notes.push((e&&e.message?e.message:e)+` Bagian ${lab} tidak diperbarui.`);return null;}};
     const rw=side('Kerawanan Sistem',parseRawan,'Kerawanan Sistem'),rv=side('Riwayat padam meluas',parseRiwayat,'Riwayat Padam Meluas');
-    upPending={file:file.name,meta:a.meta,day:a.day,mon:b.mon,miss:b.miss,noMonit:!sm,rawan:rw,riwayat:rv};KSu('ks-up-msg').textContent=notes.join(' ');
+    // nama sheet di file bisa "Tranfer antar sub sistem" (tanpa s)
+    const st=sheets.find(x=>/^TRAN?S?FERANTARSUBSISTEM/.test(NORM(x.name)))||sheets.find(x=>/TRAN?S?FER/.test(NORM(x.name)));let tf=null;
+    if(!st)notes.push('Sheet "Transfer antar sub sistem" tidak ada; kondisi subsistem tidak diperbarui.');
+    else{try{tf=parseTransfer(st.rows);tf.sheet=String(st.name).trim();notes.push(...tf.notes);}catch(e){notes.push((e&&e.message?e.message:e)+' Kondisi subsistem tidak diperbarui.');}}
+    upPending={file:file.name,meta:a.meta,day:a.day,mon:b.mon,miss:b.miss,noMonit:!sm,rawan:rw,riwayat:rv,transfer:tf};KSu('ks-up-msg').textContent=notes.join(' ');
   }catch(e){upPending=null;KSu('ks-up-msg').textContent='';upErr('File tidak bisa dibaca: '+(e&&e.message?e.message:e));}
   upReview();
 }
-const dataJs=(meta,day,mon,rawan,riwayat)=>'window.__D=window.__D||{};\nwindow.__D["kondisi_meta"]='+JSON.stringify(meta)+';\nwindow.__D["kondisi_day"]='+JSON.stringify(day)+';\nwindow.__D["kondisi_mon"]='+JSON.stringify(mon)+';\nwindow.__D["kondisi_rawan"]='+JSON.stringify(rawan||[])+';\nwindow.__D["kondisi_riwayat"]='+JSON.stringify(riwayat||[])+';\nwindow.__D["kondisi_map"]='+JSON.stringify(window.__D.kondisi_map)+';\n';
+const dataJs=(meta,day,mon,rawan,riwayat,transfer)=>'window.__D=window.__D||{};\nwindow.__D["kondisi_transfer"]='+JSON.stringify(transfer||null)+';\nwindow.__D["kondisi_meta"]='+JSON.stringify(meta)+';\nwindow.__D["kondisi_day"]='+JSON.stringify(day)+';\nwindow.__D["kondisi_mon"]='+JSON.stringify(mon)+';\nwindow.__D["kondisi_rawan"]='+JSON.stringify(rawan||[])+';\nwindow.__D["kondisi_riwayat"]='+JSON.stringify(riwayat||[])+';\nwindow.__D["kondisi_map"]='+JSON.stringify(window.__D.kondisi_map)+';\n';
 async function upApply(){
   if(!upPending)return;const p=upPending,msg=KSu('ks-up-msg'),btn=KSu('ks-up-apply');
   const mon=p.noMonit?MON:p.mon,rawan=p.rawan||RAWAN,riwayat=p.riwayat||RIWAYAT;
+  if(p.transfer){const{notes,...t}=p.transfer;TRANSFER=t;}window.__D.kondisi_transfer=TRANSFER;
   window.__D.kondisi_meta=p.meta;window.__D.kondisi_day=p.day;window.__D.kondisi_mon=mon;window.__D.kondisi_rawan=rawan;window.__D.kondisi_riwayat=riwayat;
   loadData({meta:p.meta,day:p.day,mon,rawan,riwayat});sel=null;renderAgg();loadUpd(window.__D.kondisi_update||[]);fitLayerDay();
   const last=FILEMAX;const periode=perLabel(last,true);const now=new Date().toISOString();
-  const sumber=`${p.file} (sheet ${['NERDA HARIAN',p.noMonit?'':'Monit Defisit',p.riwayat?'Riwayat Padam Meluas Tereskalasi':'',p.rawan?'Kerawanan Sistem':''].filter(Boolean).join(', ')})`;
+  const sumber=`${p.file} (sheet ${['NERDA HARIAN',p.noMonit?'':'Monit Defisit',p.riwayat?'Riwayat Padam Meluas Tereskalasi':'',p.rawan?'Kerawanan Sistem':'',p.transfer?p.transfer.sheet:''].filter(Boolean).join(', ')})`;
   const A=window.SSAdmin;let saved=false,why='';
   if(A&&A.isAdmin()){btn.disabled=true;msg.textContent='Menyimpan ke repo…';
-    try{await A.put('kondisi_data.js',dataJs(p.meta,p.day,mon,rawan,riwayat),`Update laporan harian kondisi sistem s.d. ${fd(last,1)} dari dashboard`);saved=true;
+    try{await A.put('kondisi_data.js',dataJs(p.meta,p.day,mon,rawan,riwayat,TRANSFER),`Update laporan harian kondisi sistem s.d. ${fd(last,1)} dari dashboard`);saved=true;
       try{const cur=await A.get('info_update.js');const m=cur&&/=\s*(\[[\s\S]*\])\s*;?\s*$/.exec(cur);const arr=m?JSON.parse(m[1]):[];
         const ent={tab:'kondisi',diperbarui:now,periode,sumber:sumber+' (diunggah di dashboard)'};const i=arr.findIndex(x=>x.tab==='kondisi');if(i>=0)arr[i]=ent;else arr.push(ent);
         await A.put('info_update.js','window.__D=window.__D||{};window.__D["info_update"]='+JSON.stringify(arr)+';\n','Update info database kondisi sistem');window.__D.info_update=arr;}catch(e){/* info tanggal update tidak tersimpan; data tetap tersimpan */}
@@ -515,7 +586,7 @@ renderAgg();loadUpd((window.__D&&window.__D.kondisi_update)||[]);fitLayerDay();
   const before=sig();
   await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='kondisi_data.js?t='+Date.now();sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});
   if(sig()===before)return;
-  const d=window.__D;loadData({meta:d.kondisi_meta,day:d.kondisi_day,mon:d.kondisi_mon,rawan:d.kondisi_rawan,riwayat:d.kondisi_riwayat});sel=null;renderAgg();loadUpd(d.kondisi_update||[]);fitLayerDay();
+  const d=window.__D;TRANSFER=d.kondisi_transfer||TRANSFER;loadData({meta:d.kondisi_meta,day:d.kondisi_day,mon:d.kondisi_mon,rawan:d.kondisi_rawan,riwayat:d.kondisi_riwayat});sel=null;renderAgg();loadUpd(d.kondisi_update||[]);fitLayerDay();
   try{const r=await fetch('info_update.js?t='+Date.now(),{cache:'no-store'});const m=r.ok&&/=\s*(\[[\s\S]*\])\s*;?\s*$/.exec(await r.text());const k=m&&JSON.parse(m[1]).find(x=>x.tab==='kondisi');
     if(k&&window.SSDbInfo&&window.SSDbInfo.set)window.SSDbInfo.set('kondisi',k.diperbarui,k.periode,k.sumber.replace(/ \(diunggah di dashboard\)$/,''));}catch(e){}
 }catch(e){}})();

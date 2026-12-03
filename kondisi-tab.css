@@ -314,3 +314,33 @@
 #kondisi .gc.nod{background:color-mix(in srgb,var(--muted) 8%,var(--panel));border-style:dashed}
 #kondisi .gc.nod .k b{color:var(--muted)}
 #kondisi .gc.nod .asof{color:var(--muted);font-weight:600}
+/* kondisi subsistem di kanan peta (sheet Transfer antar sub sistem) */
+@media (min-width:64rem){
+  #kondisi .ks-mapfig{grid-template-columns:minmax(0,1fr) 15.5rem;grid-template-rows:auto auto 1fr;column-gap:14px;align-items:start}
+  #kondisi .ks-mapfig .mapbox{grid-column:1;grid-row:1}
+  #kondisi .ks-mapfig .ks-subs{grid-column:2;grid-row:1 / span 3}
+  #kondisi .ks-mapfig .mlegend,#kondisi .ks-mapfig .ks-aggrow{grid-column:1}
+  #kondisi .ks-gauge{right:calc(15.5rem + 14px)}
+}
+#kondisi .ks-subs{display:grid;gap:6px;align-content:start;min-width:0}
+#kondisi .ks-sub-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px}
+#kondisi .ks-sub-h b{white-space:nowrap}
+#kondisi .ks-sub-h span{font-size:11px;color:var(--muted);text-align:right}
+#kondisi .ks-sub-g{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+#kondisi .ks-sub{border:1px solid var(--line);border-radius:10px;padding:7px 9px;background:var(--panel);display:grid;gap:4px}
+#kondisi .ks-sub.neg{border-color:color-mix(in srgb,var(--bad) 45%,var(--line));background:color-mix(in srgb,var(--bad) 5%,var(--panel))}
+#kondisi .ks-sub-n{display:flex;align-items:baseline;gap:6px;min-width:0}
+#kondisi .ks-sub-n b{font-size:13px}
+#kondisi .ks-sub-n span{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#kondisi .ks-sub-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#kondisi .ks-sub-kv div{display:grid;line-height:1.15}
+#kondisi .ks-sub-kv span{font-size:9.5px;color:var(--muted)}
+#kondisi .ks-sub-kv b{font-size:13.5px;font-variant-numeric:tabular-nums}
+#kondisi .ks-sub-kv b.neg{color:var(--bad)}
+#kondisi .ks-sub-tr{display:flex;align-items:center;gap:4px;font-size:11px;line-height:1.25}
+#kondisi .ks-sub-tr svg{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#kondisi .ks-sub-tr.in svg{color:#2F7BD9}
+#kondisi .ks-sub-tr.out svg{color:#3E9B5C}
+#kondisi .ks-sub-tr.z{color:var(--muted)}
+#kondisi .ks-sub-note,#kondisi .ks-sub-empty{font-size:10.5px;color:var(--muted);margin:0}
+@media (max-width:63.99rem){#kondisi .ks-subs{order:1;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr))}#kondisi .ks-sub-h,#kondisi .ks-sub-g,#kondisi .ks-sub-note{grid-column:1/-1}}
