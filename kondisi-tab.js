@@ -200,7 +200,7 @@ function renderMap(){
   }else{
     const G={};GLAYER.forEach(g=>G[g.n]=D.find(r=>r.s==='GRID'&&r.n===g.n));
     const owner={};GLAYER.forEach(g=>g.units.forEach(u=>owner[u]=g.n));
-    h+=units.map(u=>{const g=G[owner[u]];return `<path class="land${sel===owner[u]?' on':''}" data-g="${esc(owner[u])}" d="${MAP[u].d}" style="fill:color-mix(in srgb,var(${SCOL(g.st)}) 72%,var(--land0))"/>`}).join('')+prov;
+    h+=units.map(u=>{const g=G[owner[u]];return `<path class="land${sel===owner[u]?' on':''}" data-g="${esc(owner[u])}" data-uu="${esc(u)}" d="${MAP[u].d}" style="fill:color-mix(in srgb,var(${SCOL(g.st)}) 72%,var(--land0))"/>`}).join('')+prov;
     GLAYER.forEach(g=>{const r=G[g.n];
       if(g.pin)h+=`<circle class="pin" data-g="${g.n}" cx="${g.pin[0]}" cy="${g.pin[1]}" r="${7*k}" style="fill:var(${SCOL(r.st)})"/>`;
       g.subs.forEach(([t,[x,y]])=>h+=svgText(x,y,[['s',t,0]]));
@@ -251,7 +251,7 @@ mp.addEventListener('mousemove',e=>{const p=e.target.closest('[data-u],[data-g]'
     const T=totals(ISO.filter(r=>r.u===u));
     h=`<b>${esc(uN(u))}</b><br>${s.t} sistem isolated<br>Status: <b>${SLBL(q.st)}</b> (${q.n[0]} normal · ${q.n[1]} siaga · ${q.n[2]} defisit${q.ne?` · ${q.ne} tanpa data`:''})<br>${T.n?`Total DMP ${mw(T.dmp)} MW · BP ${mw(T.bp)} MW<br>Cadangan ${mw(T.cad)} MW`:'Tidak ada data DMP/BP'}`+ISO.filter(r=>r.u===u&&r.st==='DEFISIT').map(whyTip).join('')+(q.n[2]?'<span class="tw">Klik wilayah untuk rincian.</span>':'');}
   else{const r=D.find(x=>x.s==='GRID'&&x.n===p.dataset.g);const g=GLAYER.find(x=>x.n===p.dataset.g);
-    h=`<b>${esc(g.t)}</b>${g.subs.length?' ('+g.subs.map(x=>x[0]).join(', ')+')':''}<br>${r.has?`DMP ${mw(r.dmp)} MW · BP ${mw(r.bp)} MW<br>Cadangan ${mw(r.cad)} MW<br>`:'Tidak ada data DMP/BP<br>'}Status: <b>${SLBL(r.st)}</b>`+(r.st==='DEFISIT'?whyTip(r):'')+eskTip(g);}
+    h=`<b>${esc(g.t)}</b>${g.subs.length?' ('+g.subs.map(x=>x[0]).join(', ')+')':''}<br>${r.has?`DMP ${mw(r.dmp)} MW · BP ${mw(r.bp)} MW<br>Cadangan ${mw(r.cad)} MW<br>`:'Tidak ada data DMP/BP<br>'}Status: <b>${SLBL(r.st)}</b>`+(r.st==='DEFISIT'?whyTip(r):'')+provTip(p.dataset.uu)+eskTip(g);}
   tip.innerHTML=h;tip.hidden=false;tip.style.left=Math.min(e.clientX+14,innerWidth-270)+'px';tip.style.top=(e.clientY+14)+'px';});
 mp.addEventListener('mouseleave',()=>tip.hidden=true);
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(renderMap,150);});
@@ -375,18 +375,35 @@ const SUBS=[
 const SUBNM={SBU:'SBU',SBT:'SBT',SBS:'SBS',KSKT:'KSKT',KALTIMRA:'Kaltimra',KALBAR:'Kalbar',SESCO:'SESCO (Sarawak)'};
 let TRANSFER=window.__D.kondisi_transfer||null;
 const subKey=x=>{const n=NORM(x);if(!n)return '';if(n.startsWith('SESCO'))return 'SESCO';if(n.startsWith('KALTIM'))return 'KALTIMRA';if(n.startsWith('KSKT')||n.startsWith('KALSEL'))return 'KSKT';if(n.startsWith('KALBAR')||n.startsWith('KHATULISTIWA'))return 'KALBAR';return n;};
+// provinsi Sumatera di sheet Transfer antar sub sistem, dan wilayah (unit induk) peta yang memuatnya
+const PROVS=['ACEH','SUMUT','SUMBAR','RIAU','JAMBI','SUMSEL','BENGKULU','BANGKA','LAMPUNG'];
+const PROVNM={ACEH:'Aceh',SUMUT:'Sumut',SUMBAR:'Sumbar',RIAU:'Riau',JAMBI:'Jambi',SUMSEL:'Sumsel',BENGKULU:'Bengkulu',BANGKA:'Bangka',LAMPUNG:'Lampung'};
+const UPROV={'ACEH':['ACEH'],'SUMUT':['SUMUT'],'SUMBAR':['SUMBAR'],'RIAU DAN KEPULAUAN RIAU':['RIAU'],'S2JB':['SUMSEL','JAMBI','BENGKULU'],'BANGKA BELITUNG':['BANGKA'],'LAMPUNG':['LAMPUNG']};
+// indeks tanggal data transfer = tanggal terpilih; bila tanggal itu belum terisi, i = null (nilai dikosongkan)
+function transferIdx(){const T=TRANSFER;if(!T||!T.dates)return{i:null,note:''};const want=isoOf(SELD);const i=T.dates.findIndex((d,j)=>d===want&&T.filled[j]);
+  return{i:i<0?null:i,note:''};}
+// isi pop-up peta lapisan grid (Sumatera): pembangkit dan beban puncak provinsi di wilayah itu
+function provTip(uu){const T=TRANSFER;const ps=UPROV[uu];if(!T||!T.prov||!ps)return '';const{i,note}=transferIdx();if(i==null)return `<span class="tw"><b>Pembangkit dan beban puncak · ${esc(fd(SELD))}</b><br>Belum ada data pada tanggal ini.</span>`;
+  const mwv=v=>v==null?'–':Math.round(v).toLocaleString('id-ID');
+  const rows=ps.map(k=>{const o=T.prov[k];if(!o)return '';const kit=o.kit[i],bb=o.beban[i],inl=o.inalum&&o.inalum[i];if(kit==null&&bb==null)return '';
+    const d=kit!=null&&bb!=null?kit-bb:null;
+    return `<br>${esc(PROVNM[k])}: pembangkit <b>${mwv(kit)} MW</b> · beban puncak <b>${mwv(bb)} MW</b>${d!=null?` (${d>=0?'surplus':'kurang'} ${mwv(Math.abs(d))} MW)`:''}${inl!=null?`<br>&nbsp;&nbsp;Inalum ${mwv(inl)} MW`:''}`;}).join('');
+  return rows?`<span class="tw"><b>Pembangkit dan beban puncak · ${esc(fdi(T.dates[i]))}${note?' ('+note+')':''}</b>${rows}</span>`:'';}
 function parseTransfer(rows){
   let hr=-1;for(let i=0;i<Math.min(rows.length,20);i++){const r=rows[i]||[];if(r.some(c=>NORM(c)==='BEBANSUBSISTEM')||r.filter(c=>cellISO(c)).length>=1&&r.some(c=>/SUB\s*SISTEM/i.test(String(c||'')))){hr=i;break;}}
   if(hr<0)throw new Error('Sheet Transfer antar sub sistem: baris judul (Beban Sub Sistem + tanggal) tidak ditemukan.');
   const dcols=[];rows[hr].forEach((c,j)=>{const iso=cellISO(c);if(iso)dcols.push({c:j,iso});});
   if(!dcols.length)throw new Error('Sheet Transfer antar sub sistem: kolom tanggal tidak ditemukan.');
   const lc=Math.min(...dcols.map(d=>d.c))-1;const bc=lc-1; // kolom keterangan baris dan kolom nama blok
-  const want=new Set(SUBS.map(x=>x.k));const sub={};let cur=null;
+  const want=new Set(SUBS.map(x=>x.k));const sub={},prov={};let cur=null,curP=null;
   for(let i=hr+1;i<rows.length;i++){const r=rows[i]||[];const blk=String(r[bc]==null?'':r[bc]).trim();
     if(/^TRANSFER$/i.test(blk))break;
-    if(blk){const k=subKey(blk);cur=want.has(k)?(sub[k]=sub[k]||{dmp:[],bp:[],cad:[],tr:[]}):null;}
-    if(!cur)continue;const lab=String(r[lc]==null?'':r[lc]).trim();if(!lab)continue;
+    if(blk){const k=subKey(blk);cur=want.has(k)?(sub[k]=sub[k]||{dmp:[],bp:[],cad:[],tr:[]}):null;const pk=NORM(blk);curP=PROVS.includes(pk)?(prov[pk]=prov[pk]||{kit:[],beban:[],inalum:[]}):null;}
+    const lab=String(r[lc]==null?'':r[lc]).trim();if(!lab)continue;
     const vals=dcols.map(d=>num(r[d.c]));
+    // provinsi Sumatera: pembangkit (KIT), beban, dan Inalum (Sumut)
+    if(curP){if(/^KIT\b/i.test(lab))curP.kit=vals;else if(/^BEBAN/i.test(lab))curP.beban=vals;else if(/^INALUM/i.test(lab))curP.inalum=vals;continue;}
+    if(!cur)continue;
     const m=/(?:TERIMA|KIRIM)[^A-Z]*(?:TERIMA|KIRIM)?\s*(?:KE|DARI)\s+(.+)$/i.exec(lab.replace(/\(.*?\)/g,'').trim());
     if(m)cur.tr.push({lab,to:subKey(m[1]),v:vals});
     else if(/^(DM\s*)?KIT\b/i.test(lab))cur.dmp=vals;
@@ -403,17 +420,15 @@ function parseTransfer(rows){
       if(flip&&!ok){t.v=t.v.map(v=>v==null?v:-v);notes.push(`${SUBNM[k]}: tanda "${t.lab}" dibalik agar sesuai Cadangan = Daya mampu − Kirim − Beban (di file tertulis positif/negatif sebaliknya).`);}}
   });
   const filled=dcols.map((d,i)=>Object.values(sub).some(o=>[o.dmp,o.bp,o.cad,...o.tr.map(t=>t.v)].some(a=>a[i]!=null)));
-  return{dates:dcols.map(d=>d.iso),sub,filled,notes};
+  return{dates:dcols.map(d=>d.iso),sub,prov,filled,notes};
 }
 function renderSubs(){
   const el=document.getElementById('ks-subs');if(!el)return;
   // kondisi subsistem termasuk informasi sistem grid: hanya tampil pada lapisan Sistem grid
   const on=mv.l===1;el.hidden=!on;const fig=el.closest('.ks-mapfig');if(fig)fig.classList.toggle('has-subs',on);if(!on)return;
   const T=TRANSFER;if(!T||!T.dates||!T.dates.length){el.innerHTML='<p class="ks-sub-empty">Kondisi subsistem belum tersedia. Unggah file pemantauan sistem yang memuat sheet Transfer antar sub sistem.</p>';return;}
-  const want=isoOf(SELD);const idxs=T.dates.map((d,i)=>i).filter(i=>T.filled[i]);
-  let i=idxs.find(j=>T.dates[j]===want);let note='';
-  if(i==null){const prev=idxs.filter(j=>T.dates[j]<=want);i=prev.length?prev[prev.length-1]:idxs[idxs.length-1];note=i!=null?'terakhir':'';}
-  const dl=i!=null?fdi(T.dates[i]):'–';
+  let{i,note}=transferIdx();
+  const dl=fdi(isoOf(SELD));if(i==null)note='belum ada data';
   const mw=v=>v==null?'–':Math.round(v).toLocaleString('id-ID');
   const ARI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17M7 9v8h8"/></svg>',ARO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>';
   let h=`<div class="ks-sub-h"><b>Kondisi subsistem</b><span>${esc(dl)}${note?` (${note})`:''}</span></div>`;
@@ -423,7 +438,7 @@ function renderSubs(){
     const v=a=>o&&i!=null?a[i]:null;const cad=o?v(o.cad):null;
     const trs=o?o.tr.map(t=>({to:t.to,val:t.v[i]})).filter(t=>t.val!=null):[];
     const trh=trs.length?trs.map(t=>{const nm=esc(SUBNM[t.to]||t.to||'subsistem lain');if(!t.val)return `<div class="ks-sub-tr z">Tidak ada transfer dengan ${nm}</div>`;
-      return t.val<0?`<div class="ks-sub-tr in">${ARI}Terima <b>${mw(-t.val)} MW</b> dari ${nm}</div>`:`<div class="ks-sub-tr out">${ARO}Kirim <b>${mw(t.val)} MW</b> ke ${nm}</div>`;}).join(''):'<div class="ks-sub-tr z">Tidak ada data terima/kirim</div>';
+      return t.val<0?`<div class="ks-sub-tr in">${ARI}Terima <b>${mw(-t.val)} MW</b> dari ${nm}</div>`:`<div class="ks-sub-tr out">${ARO}Kirim <b>${mw(t.val)} MW</b> ke ${nm}</div>`;}).join(''):i==null?'':'<div class="ks-sub-tr z">Tidak ada data terima/kirim</div>';
     h+=`<div class="ks-sub${cad!=null&&cad<0?' neg':''}" title="${esc(x.t+' '+x.nm+' · '+x.ar)}"><div class="ks-sub-row"><b class="ks-sub-n">${esc(x.nm)}${x.t==='Sistem'?'<i>sistem</i>':''}</b><span>${mw(v(o?o.dmp:[]))}</span><span>${mw(v(o?o.bp:[]))}</span><span class="${cad!=null&&cad<0?'neg':''}">${mw(cad)}</span></div>${trh}</div>`;});
   h+='<p class="ks-sub-note">Dalam MW. Sumber: sheet Transfer antar sub sistem (terima = nilai negatif, kirim = nilai positif).</p>';
   el.innerHTML=h;
