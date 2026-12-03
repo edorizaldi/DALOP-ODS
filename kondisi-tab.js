@@ -414,16 +414,16 @@ function renderSubs(){
   const dl=i!=null?fdi(T.dates[i]):'–';
   const mw=v=>v==null?'–':Math.round(v).toLocaleString('id-ID');
   const ARI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 7 7 17M7 9v8h8"/></svg>',ARO='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>';
-  let h=`<div class="ks-sub-h"><b>Kondisi subsistem</b><span>${esc(dl)}${note?` · ${note}`:''}</span></div>`;let g='';
+  let h=`<div class="ks-sub-h"><b>Kondisi subsistem</b><span>${esc(dl)}${note?` (${note})`:''}</span></div>`;
+  h+='<div class="ks-sub-row ks-sub-th"><span></span><span>Daya mampu</span><span>Beban puncak</span><span>Cadangan</span></div>';let g='';
   SUBS.forEach(x=>{const o=T.sub[x.k];
     if(x.g!==g){g=x.g;h+=`<div class="ks-sub-g">${esc(g)}</div>`;}
     const v=a=>o&&i!=null?a[i]:null;const cad=o?v(o.cad):null;
     const trs=o?o.tr.map(t=>({to:t.to,val:t.v[i]})).filter(t=>t.val!=null):[];
     const trh=trs.length?trs.map(t=>{const nm=esc(SUBNM[t.to]||t.to||'subsistem lain');if(!t.val)return `<div class="ks-sub-tr z">Tidak ada transfer dengan ${nm}</div>`;
       return t.val<0?`<div class="ks-sub-tr in">${ARI}Terima <b>${mw(-t.val)} MW</b> dari ${nm}</div>`:`<div class="ks-sub-tr out">${ARO}Kirim <b>${mw(t.val)} MW</b> ke ${nm}</div>`;}).join(''):'<div class="ks-sub-tr z">Tidak ada data terima/kirim</div>';
-    h+=`<div class="ks-sub${cad!=null&&cad<0?' neg':''}"><div class="ks-sub-n"><b>${esc(x.nm)}</b><span>${esc(x.t)} · ${esc(x.ar)}</span></div>
-      <div class="ks-sub-kv"><div><span>Daya mampu</span><b>${mw(v(o?o.dmp:[]))}</b></div><div><span>Beban puncak</span><b>${mw(v(o?o.bp:[]))}</b></div><div><span>Cadangan</span><b class="${cad!=null&&cad<0?'neg':''}">${mw(cad)}</b></div></div>${trh}</div>`;});
-  h+='<p class="ks-sub-note">MW. Sumber: sheet Transfer antar sub sistem. Terima = nilai negatif, kirim = nilai positif.</p>';
+    h+=`<div class="ks-sub${cad!=null&&cad<0?' neg':''}" title="${esc(x.t+' '+x.nm+' · '+x.ar)}"><div class="ks-sub-row"><b class="ks-sub-n">${esc(x.nm)}${x.t==='Sistem'?'<i>sistem</i>':''}</b><span>${mw(v(o?o.dmp:[]))}</span><span>${mw(v(o?o.bp:[]))}</span><span class="${cad!=null&&cad<0?'neg':''}">${mw(cad)}</span></div>${trh}</div>`;});
+  h+='<p class="ks-sub-note">Dalam MW. Sumber: sheet Transfer antar sub sistem (terima = nilai negatif, kirim = nilai positif).</p>';
   el.innerHTML=h;
 }
 
