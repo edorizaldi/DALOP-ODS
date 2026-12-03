@@ -314,3 +314,40 @@
 #kondisi .gc.nod{background:color-mix(in srgb,var(--muted) 8%,var(--panel));border-style:dashed}
 #kondisi .gc.nod .k b{color:var(--muted)}
 #kondisi .gc.nod .asof{color:var(--muted);font-weight:600}
+/* kondisi subsistem di kanan peta (sheet Transfer antar sub sistem) */
+@media (min-width:64rem){
+  #kondisi .ks-mapfig{grid-template-columns:minmax(0,1fr) 16.5rem;grid-template-rows:auto auto 1fr;column-gap:16px;align-items:start}
+  #kondisi .ks-mapfig .mapbox{grid-column:1;grid-row:1}
+  #kondisi .ks-mapfig .ks-subs{grid-column:2;grid-row:1 / span 3}
+  #kondisi .ks-mapfig .mlegend,#kondisi .ks-mapfig .ks-aggrow{grid-column:1}
+  #kondisi .ks-gauge{right:calc(16.5rem + 16px)}
+}
+#kondisi .ks-subs{display:grid;gap:0;align-content:start;min-width:0;font-variant-numeric:tabular-nums}
+#kondisi .ks-sub-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;margin-bottom:4px}
+#kondisi .ks-sub-h b{white-space:nowrap}
+#kondisi .ks-sub-h span{font-size:11px;color:var(--muted);text-align:right}
+#kondisi .ks-sub-row{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,3.6rem);gap:4px;align-items:baseline}
+#kondisi .ks-sub-row>span{text-align:right;font-size:13px;font-weight:600}
+#kondisi .ks-sub-row>span.neg{color:var(--bad)}
+#kondisi .ks-sub-th{padding:0 6px 3px;border-bottom:1px solid var(--line)}
+#kondisi .ks-sub-th>span{font-size:9.5px;font-weight:500;color:var(--muted);line-height:1.15}
+#kondisi .ks-sub-g{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:6px 0 2px}
+#kondisi .ks-sub{padding:5px 6px;border-radius:8px;display:grid;gap:2px}
+#kondisi .ks-sub+.ks-sub{border-top:1px solid var(--line);border-top-left-radius:0;border-top-right-radius:0}
+#kondisi .ks-sub.neg{background:color-mix(in srgb,var(--bad) 7%,transparent)}
+#kondisi .ks-sub-n{font-size:13px;white-space:nowrap}
+#kondisi .ks-sub-n i{font-style:normal;font-weight:500;font-size:10px;color:var(--muted);margin-left:5px}
+#kondisi .ks-sub-tr{display:flex;align-items:center;gap:4px;font-size:11px;line-height:1.25;color:var(--ink)}
+#kondisi .ks-sub-tr svg{width:13px;height:13px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#kondisi .ks-sub-tr.in svg{color:#2F7BD9}
+#kondisi .ks-sub-tr.out svg{color:#3E9B5C}
+#kondisi .ks-sub-tr.z{color:var(--muted)}
+#kondisi .ks-sub-note,#kondisi .ks-sub-empty{font-size:10.5px;color:var(--muted);margin:6px 0 0}
+@media (max-width:63.99rem){#kondisi .ks-subs{order:1;max-width:30rem}}
+/* teks di bawah peta lebih kecil, kolom peta lebih lebar agar peta lebih besar */
+@media (min-width:64rem){#kondisi .ks-hero{grid-template-columns:minmax(0,.66fr) minmax(0,1.74fr)}}
+#kondisi .ks-mapfig .mlegend{font-size:11px;gap:4px 12px;padding:2px 0 0}
+#kondisi .ks-mapfig .mlegend i{width:11px;height:9px;margin-right:4px}
+#kondisi .ks-mapfig .ks-aggrow{gap:2px 12px;padding-top:6px;margin-top:2px}
+#kondisi .ks-mapfig .ks-aggrow b{font-size:15px}
+#kondisi .ks-mapfig .ks-aggrow span{font-size:10px;line-height:1.2}
