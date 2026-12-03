@@ -15,7 +15,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 <link rel="stylesheet" href="slides-tab.css">
 <link rel="stylesheet" href="kondisi-tab.css?v=20261203d">
 <link rel="stylesheet" href="hirarki-tab.css">
-<link rel="stylesheet" href="posko-tab.css?v=20261203">
+<link rel="stylesheet" href="posko-tab.css?v=20261203c">
 <link rel="stylesheet" href="workplan-tab.css">
 <link rel="stylesheet" href="gangguan-ps-tab.css?v=20261116ig">
 <link rel="stylesheet" href="hi-tab.css?v=20261116u">
@@ -1738,12 +1738,14 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
       </div>
       <div class="pk-kpi" id="pk-kpi" aria-live="polite"></div>
     </header>
-    <div class="pk-uid" id="pk-uid" role="group" aria-label="Posko dan kab/kota per UID"></div>
     <p class="ss-note" id="pk-msg"></p>
     <div class="pk-mapcard">
-      <div class="ss-mapbox" id="pk-map" data-source="peta koordinat"></div>
-      <div class="pk-legend" id="pk-legend"></div>
-      <p class="ss-note" id="pk-note"></p>
+      <div class="pk-mapcol">
+        <div class="pk-map" id="pk-map"></div>
+        <div class="pk-legend" id="pk-legend"></div>
+        <p class="ss-note" id="pk-note"></p>
+      </div>
+      <aside class="pk-uid" id="pk-uid" aria-label="Posko dan kab/kota per UID"></aside>
     </div>
     <div class="pk-tblcard" id="pk-tbl-wrap">
       <div class="pk-tblhead">
@@ -3005,7 +3007,7 @@ SSD.calc('up3_yoy', {
 <script src="db-tab.js?v=20261118"></script>
 <script src="bencana-posko.js?v=20261124"></script>
 <script src="bencana-tab.js?v=20261131"></script>
-<script src="posko-tab.js?v=20261203"></script>
+<script src="posko-tab.js?v=20261203b"></script>
 <script src="hi-tab.js?v=20261202"></script>
 
 <script>

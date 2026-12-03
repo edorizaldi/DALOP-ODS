@@ -78,10 +78,18 @@
   // ---------- interaksi ----------
   const set = (o) => dash.setParams(o);
   $('pk-uid').addEventListener('click', (e) => { const b = e.target.closest('button[data-u]'); if (b) set({ pk_uid: b.dataset.u || null }); });
+  // arahkan kursor ke baris UID: sorot UID itu di peta (tampilkan posko-nya)
+  $('pk-uid').addEventListener('mouseover', (e) => { const b = e.target.closest('[data-hu]'); hoverU(b ? b.dataset.hu : ''); });
+  $('pk-uid').addEventListener('mouseleave', () => hoverU(''));
+  const hoverU = (u) => { const svg = $('pk-map').querySelector('svg'); if (!svg) return; svg.querySelectorAll('.ug').forEach((g) => g.classList.toggle('hov', g.dataset.u === u)); svg.classList.toggle('pk-hovering', !!u); };
   $('pk-filter').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) set({ pk_f: b.dataset.v || null }); });
   let q = '';
   $('pk-search').addEventListener('input', (e) => { q = e.target.value.trim().toUpperCase(); drawTable(); });
 
+  // warna UID di peta Sumkal
+  const UCOL = { ACEH: '#3E7CC9', SUMUT: '#E08A3C', SUMBAR: '#3AA17E', RKR: '#8E6CC6', S2JB: '#D0574F', BABEL: '#2FA6B9', LAMPUNG: '#C9A227', KALBAR: '#6A9E3F', KALSELTENG: '#C4628A', KALTIMRA: '#4F6DB0' };
+  // posisi nama UID di peta (lon, lat)
+  const ULAB = { ACEH: [96.9, 4.5], SUMUT: [99.1, 2.4], SUMBAR: [100.4, -0.7], RKR: [101.9, 0.7], S2JB: [103.2, -2.9], BABEL: [106.3, -2.5], LAMPUNG: [105.0, -5.0], KALBAR: [111.2, 0.3], KALSELTENG: [114.0, -2.0], KALTIMRA: [116.4, 1.7] };
   const COL = (n) => (n === 0 ? 'color-mix(in srgb, var(--color-bad) 55%, var(--color-panel))' : n === 1 ? '#cfe8c9' : n <= 3 ? '#9fd19a' : n <= 9 ? '#5fae6a' : '#2f7d45');
   const LEG = [[0, 'Tanpa posko'], [1, '1'], [2, '2–3'], [4, '4–9'], [10, '≥ 10']];
   let cur = null;
@@ -103,8 +111,10 @@
       ['Kab/kota tanpa posko', f0.format(nol.length), nol.length ? `terjauh ${f1.format(Math.max(...nol.map((k) => (k.near ? k.near.km : 0))))} km ke posko terdekat` : 'semua kab/kota punya posko'],
     ].map(([l, v, s], i) => `<div class="pk-k${i === 3 && nol.length ? ' bad' : ''}"><span>${esc(l)}</span><b>${v}</b><small>${esc(s)}</small></div>`).join('');
     // kartu per UID
-    $('pk-uid').innerHTML = `<button type="button" class="pk-u${uid ? '' : ' on'}" data-u=""><b>Semua UID</b><span>${f0.format(D.posko.length)} posko</span><span>${f0.format(D.kab.length)} kab/kota</span></button>` +
-      UIDS.map((u) => { const o = D.per[u]; return `<button type="button" class="pk-u${u === uid ? ' on' : ''}" data-u="${u}" aria-pressed="${u === uid}"><b>${esc(UNAME[u])}</b><span><em>${f0.format(o.posko)}</em> posko</span><span><em>${f0.format(o.kab)}</em> kab/kota${o.kabNol ? ` · <i>${o.kabNol} tanpa posko</i>` : ''}</span></button>`; }).join('');
+    $('pk-uid').innerHTML = `<div class="pk-uh"><b>Posko dan kab/kota per UID</b>${uid ? '<button type="button" class="pk-back" data-u="">← Seluruh Sumkal</button>' : '<span>Klik UID untuk memperbesar</span>'}</div>
+      <div class="pk-ur pk-uth"><span></span><span>Posko</span><span>Kab/kota</span><span>Tanpa posko</span></div>` +
+      UIDS.map((u) => { const o = D.per[u]; return `<button type="button" class="pk-u pk-ur${u === uid ? ' on' : ''}" data-u="${u === uid ? '' : u}" data-hu="${u}" aria-pressed="${u === uid}" style="--uc:${UCOL[u]}"><span class="pk-un"><i></i>${esc(UNAME[u])}</span><span>${f0.format(o.posko)}</span><span>${f0.format(o.kab)}</span><span class="${o.kabNol ? 'bad' : 'z'}">${o.kabNol ? f0.format(o.kabNol) : '–'}</span></button>`; }).join('') +
+      `<div class="pk-ur pk-utot"><span class="pk-un">Sumkal</span><span>${f0.format(D.posko.length)}</span><span>${f0.format(D.kab.length)}</span><span class="${D.kab.some((k) => !k.posko.length) ? 'bad' : 'z'}">${f0.format(D.kab.filter((k) => !k.posko.length).length)}</span></div>`;
     $('pk-filter').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.v || '') === flt)));
     drawMap(); drawTable();
   }
@@ -120,14 +130,56 @@
     return [short(k.n), rows];
   }
 
+  // Peta sendiri (SVG): seluruh Sumkal = warna per UID + nama UID; arahkan kursor ke UID untuk melihat posko dan kab/kota tanpa posko.
+  // UID terpilih = warna kab/kota menurut jumlah posko dan semua titik posko.
+  const merc = ([lon, lat]) => [lon * Math.PI / 180, -Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360))];
+  let tipEl = null;
   function drawMap() {
     const { D, uid } = cur; const box = $('pk-map');
-    const areas = D.kab.filter((k) => !uid || k.uid === uid).map((k) => ({ g: k.g, fill: COL(k.posko.length), op: 0.9, stroke: 'var(--color-panel)', width: 0.5, tip: kabTip(k), onClick: () => { $('pk-search').value = short(k.n); q = short(k.n).toUpperCase(); drawTable(); $('pk-tbl-wrap').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } }));
-    const pts = D.posko.filter((x) => x.kab && (!uid || x.uid === uid)).map((x) => ({ lon: x.lon, lat: x.lat, r: uid ? 3.4 : 2.6, color: '#173E7A', tip: [x.nama, [[null, 'UID', UNAME[x.uid]], [null, 'UP3 / ULP', [x.up3, x.ulp].filter(Boolean).join(' / ') || '–'], [null, 'Yantek', x.yt ? f0.format(x.yt) : '–'], [null, 'Lokasi', [x.kec ? 'Kec. ' + x.kec.n : '', short(x.kab.n)].filter(Boolean).join(', ')]]] }));
-    const mw = box.clientWidth || 900;
-    window.SSMAP(box, { label: 'Peta sebaran posko yantek per kabupaten/kota', focus: uid || undefined, height: Math.round(Math.max(360, Math.min(620, mw * (uid ? 0.62 : 0.5)))), fill: () => 'color-mix(in srgb, var(--color-fg) 4%, var(--color-panel))', areas, points: pts, onRegion: (u) => { if (!uid) set({ pk_uid: u }); } });
-    $('pk-legend').innerHTML = '<b>Jumlah posko per kab/kota</b>' + LEG.map(([n, l]) => `<span><i style="background:${COL(n)}"></i>${l}</span>`).join('') + '<span><i class="dot"></i>Posko yantek</span>';
-    $('pk-note').textContent = `Arahkan kursor ke kab/kota untuk jumlah posko atau posko terdekat; klik kab/kota untuk melihatnya di tabel${uid ? '' : ', klik kartu UID untuk memperbesar'}.` + (D.tanpaKab.length ? ` ${D.tanpaKab.length} titik posko berada di luar batas kab/kota Sumkal dan tidak dihitung.` : '');
+    const W = Math.max(320, box.clientWidth || 900);
+    const show = uid ? D.kab.filter((k) => k.uid === uid) : D.kab;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    show.forEach((k) => { const [a, b] = merc([k.bb[0], k.bb[3]]), [c, d] = merc([k.bb[2], k.bb[1]]); x0 = Math.min(x0, a); y0 = Math.min(y0, b); x1 = Math.max(x1, c); y1 = Math.max(y1, d); });
+    const H = Math.round(Math.max(340, Math.min(640, W * (y1 - y0) / (x1 - x0) + 24)));
+    const pad = 12, k = Math.min((W - 2 * pad) / (x1 - x0), (H - 2 * pad) / (y1 - y0));
+    const ox = (W - k * (x1 - x0)) / 2 - k * x0, oy = (H - k * (y1 - y0)) / 2 - k * y0;
+    const P = (c) => { const [x, y] = merc(c); return [ox + k * x, oy + k * y]; };
+    const d = (g) => g.map((poly) => poly.map((ring) => 'M' + ring.map((c) => P(c).map((v) => v.toFixed(1)).join(',')).join('L') + 'Z').join('')).join('');
+    let h = `<svg class="pk-svg${uid ? ' focus' : ''}" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Peta posko yantek ${uid ? UNAME[uid] : 'Sumatera dan Kalimantan'}">`;
+    if (uid) h += `<g class="ctx">${D.kab.filter((x) => x.uid !== uid).map((x) => `<path d="${d(x.g)}"/>`).join('')}</g>`;
+    (uid ? [uid] : UIDS).forEach((u) => {
+      const ks = show.filter((x) => x.uid === u); if (!ks.length) return;
+      h += `<g class="ug" data-u="${u}" style="--uc:${UCOL[u]}">` + ks.map((x) => `<path class="kb${x.posko.length ? '' : ' nol'}" data-k="${x.id}" d="${d(x.g)}"${uid ? ` style="fill:${COL(x.posko.length)}"` : ''}/>`).join('');
+      h += '<g class="pt">' + D.posko.filter((p) => p.kab && p.uid === u).map((p) => { const [x, y] = P([p.lon, p.lat]); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${uid ? 3.4 : 2.6}" data-p="${p.i}"/>`; }).join('') + '</g>';
+      if (!uid) { const [lx, ly] = P(ULAB[u]); h += `<text class="ul" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}">${esc(UNAME[u])}</text>`; }
+      h += '</g>';
+    });
+    h += '</svg>';
+    box.innerHTML = h + '<div class="pk-tip" hidden></div>';
+    tipEl = box.querySelector('.pk-tip');
+    const svg = box.querySelector('svg');
+    const kabById = new Map(D.kab.map((x) => [x.id, x]));
+    svg.addEventListener('mousemove', (e) => {
+      const c = e.target.closest('circle[data-p]'), pth = e.target.closest('path[data-k]'); let head = '', rows = [];
+      if (c) { const p = D.posko[+c.dataset.p]; head = p.nama; rows = [['UID', UNAME[p.uid]], ['UP3 / ULP', [p.up3, p.ulp].filter(Boolean).join(' / ') || '–'], ['Yantek', p.yt ? f0.format(p.yt) : '–'], ['Lokasi', [p.kec ? 'Kec. ' + p.kec.n : '', short(p.kab.n)].filter(Boolean).join(', ')]]; }
+      else if (pth) { const t = kabTip(kabById.get(pth.dataset.k)); head = t[0]; rows = t[1].map((r) => [r[1], r[2]]); }
+      else { tipEl.hidden = true; return; }
+      tipEl.innerHTML = `<b>${esc(head)}</b>` + rows.map(([a, b]) => `<div><span>${esc(a)}</span>${esc(b)}</div>`).join('');
+      const r = box.getBoundingClientRect(); tipEl.hidden = false;
+      const tw = tipEl.offsetWidth, th = tipEl.offsetHeight; let x = e.clientX - r.left + 14, y = e.clientY - r.top + 14;
+      if (x + tw > r.width) x = e.clientX - r.left - tw - 14; if (y + th > r.height) y = Math.max(0, e.clientY - r.top - th - 14);
+      tipEl.style.left = x + 'px'; tipEl.style.top = y + 'px';
+    });
+    svg.addEventListener('mouseleave', () => { tipEl.hidden = true; });
+    svg.addEventListener('click', (e) => {
+      const g = e.target.closest('.ug'), pth = e.target.closest('path[data-k]');
+      if (!uid && g) { set({ pk_uid: g.dataset.u }); return; }
+      if (uid && pth) { const x = kabById.get(pth.dataset.k); $('pk-search').value = short(x.n); q = short(x.n).toUpperCase(); drawTable(); $('pk-tbl-wrap').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+    });
+    $('pk-legend').innerHTML = uid
+      ? '<b>Jumlah posko per kab/kota</b>' + LEG.map(([n, l]) => `<span><i style="background:${COL(n)}"></i>${l}</span>`).join('') + '<span><i class="dot"></i>Posko yantek</span>'
+      : UIDS.map((u) => `<span><i style="background:${UCOL[u]}"></i>${esc(UNAME[u])}</span>`).join('') + '<span><i class="dot"></i>Posko (saat UID disorot)</span><span><i style="background:var(--color-bad)"></i>Kab/kota tanpa posko</span>';
+    $('pk-note').textContent = (uid ? 'Arahkan kursor ke kab/kota untuk jumlah posko atau posko terdekat; klik kab/kota untuk melihatnya di tabel.' : 'Arahkan kursor ke wilayah UID (atau ke baris UID di kanan) untuk menampilkan lokasi posko dan kab/kota tanpa posko; klik UID untuk memperbesar.') + (D.tanpaKab.length ? ` ${D.tanpaKab.length} titik posko berada di luar batas kab/kota Sumkal dan tidak dihitung.` : '');
   }
 
   function drawTable() {
