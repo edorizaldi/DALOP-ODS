@@ -15,6 +15,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 <link rel="stylesheet" href="slides-tab.css">
 <link rel="stylesheet" href="kondisi-tab.css?v=20261203d">
 <link rel="stylesheet" href="hirarki-tab.css">
+<link rel="stylesheet" href="posko-tab.css?v=20261203e">
 <link rel="stylesheet" href="workplan-tab.css">
 <link rel="stylesheet" href="gangguan-ps-tab.css?v=20261116ig">
 <link rel="stylesheet" href="hi-tab.css?v=20261116u">
@@ -663,6 +664,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
       <li class="ss-mg" data-group="siaga"><button type="button" class="ss-mg-btn" id="mg-siaga-b" aria-haspopup="true" aria-expanded="false" aria-controls="mg-siaga"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4.2M12 16.9v.3"/></svg><span>Siaga</span><svg class="ss-mg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         <div class="ss-mg-pop" id="mg-siaga" role="menu" aria-labelledby="mg-siaga-b" hidden>
           <button type="button" class="ss-tab" id="tab-bencana" data-tab-to="bencana" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.3"/></svg><span class="ss-tab-t"><b>Disaster Dashboard</b><small>Tanggap darurat: penyulang, gardu dan trafo padam per wilayah, cuaca, gempa BMKG</small></span></button>
+          <button type="button" class="ss-tab" id="tab-posko" data-tab-to="posko" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><path d="M9.5 10h5M12 7.5v5"/></svg><span class="ss-tab-t"><b>Pemantauan Posko</b><small>Posko yantek per kabupaten/kota, posko terdekat bila belum ada</small></span></button>
         </div></li>
       <li class="ss-mg" data-group="database"><button type="button" class="ss-mg-btn" id="mg-database-b" aria-haspopup="true" aria-expanded="false" aria-controls="mg-database"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg><span>Database</span><svg class="ss-mg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         <div class="ss-mg-pop" id="mg-database" role="menu" aria-labelledby="mg-database-b" hidden>
@@ -1727,6 +1729,37 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
     </div>
     <p class="ss-note b-credit">Batas wilayah: <a href="https://github.com/cahyadsn/wilayah_boundaries" target="_blank" rel="noopener">cahyadsn/wilayah_boundaries</a> (MIT), disederhanakan. Kode dan nama wilayah: Kepmendagri 2025 melalui <a href="https://github.com/prodhokter/dataset-wilayah-indonesia" target="_blank" rel="noopener">prodhokter/dataset-wilayah-indonesia</a>. Lokasi trafo dari Database Aset Jaringan (koordinat trafo/gardu, alamat gardu, atau lokasi penyulang/GI). Prakiraan cuaca (mode Cuaca): <a href="https://www.windy.com" target="_blank" rel="noopener">Windy.com</a>, model ECMWF, dimuat langsung dari embed Windy.</p>
   </section>
+  <section class="ss-sec" id="posko" data-tab="posko" hidden>
+    <header class="ss-hero pk-hero">
+      <div class="ss-hero-main">
+        <span class="ss-eyebrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>Siaga · posko yantek</span>
+        <h1 class="ss-title">Pemantauan Posko</h1>
+        <p class="ss-take">Jumlah posko yantek di setiap kabupaten/kota Sumatera dan Kalimantan. Kab/kota yang belum punya posko ditandai merah beserta jarak ke posko terdekat.</p>
+      </div>
+      <div class="pk-kpi" id="pk-kpi" aria-live="polite"></div>
+    </header>
+    <p class="ss-note" id="pk-msg"></p>
+    <div class="pk-mapcard">
+      <div class="pk-mapcol">
+        <div class="pk-map" id="pk-map"></div>
+        <div class="pk-legend" id="pk-legend"></div>
+        <p class="ss-note" id="pk-note"></p>
+      </div>
+      <aside class="pk-uid" id="pk-uid" aria-label="Posko dan kab/kota per UID"></aside>
+    </div>
+    <div class="pk-tblcard" id="pk-tbl-wrap" hidden>
+      <div class="pk-tblhead">
+        <h2>Kabupaten/kota</h2><span class="ss-note" id="pk-count"></span>
+        <div class="ss-chips" id="pk-filter" role="group" aria-label="Saring kab/kota"><button type="button" class="ss-chip" data-v="">Semua</button><button type="button" class="ss-chip" data-v="nol">Tanpa posko</button></div>
+        <input type="search" id="pk-search" class="pk-search" placeholder="Cari kab/kota atau UID" aria-label="Cari kab/kota">
+      </div>
+      <div class="pk-tblscroll"><table class="pk-tbl">
+        <thead><tr><th>Kab/kota</th><th>UID</th><th class="num">Posko</th><th class="num">Yantek</th><th class="num">Kecamatan berposko</th><th>Posko terdekat (bila belum ada)</th><th class="num">Jarak</th></tr></thead>
+        <tbody id="pk-tbody"></tbody>
+      </table></div>
+      <p class="ss-note">Sumber: koordinat_posko_yantek_sumkal_final.xlsx (1.532 titik posko) dan batas wilayah Kepmendagri 2025 yang dipakai Disaster Dashboard. Posko dihitung di kab/kota yang memuat titik koordinatnya; jarak = garis lurus dari titik tengah kab/kota ke posko terdekat. Kepulauan Riau dihitung di UID RKR (Kota Batam dilayani PLN Batam). Data SUMUT dan sebagian KALBAR belum mencantumkan nama posko.</p>
+    </div>
+  </section>
 
   <section class="ss-sec" id="lgp" data-tab="lgp" hidden>
     <div class="h-actions"><div class="ss-dbinfo ss-dbinfo-inline" data-dbinfo="lgp" data-source="info_update"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg><span class="ss-dbinfo-t">Memuat info update database…</span></div><span class="h-act-msg" id="lgp-act-msg" role="status"></span><button type="button" class="h-act" id="lgp-btn-update" aria-expanded="false" aria-controls="lgp-upload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>Upload laporan harian</button><button type="button" class="h-act h-act-primary" id="lgp-btn-xlsx"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>Unduh Excel</button></div>
@@ -1951,7 +1984,7 @@ window.SSD = (() => {
 </script>
 <script>
 (() => {
-  const TABS = ['saidi', 'gangguan', 'kc', 'dp', 'workplan', 'penyulang', 'hi', 'hirarki', 'update', 'harian', 'kondisi', 'bencana', 'lgp', 'slides'];
+  const TABS = ['saidi', 'gangguan', 'kc', 'dp', 'workplan', 'penyulang', 'hi', 'hirarki', 'update', 'harian', 'kondisi', 'bencana', 'posko', 'lgp', 'slides'];
   window.SSC = ['var(--x-c0)', 'var(--x-c1)', 'var(--x-c2)', 'var(--x-c3)', 'var(--x-c4)', 'var(--x-c5)', 'var(--x-c6)', 'var(--x-c7)'];
   const ALIAS = { gi: 'penyulang' }; // #gi membuka Database Penyulang & Gardu Induk
   const show = (tab) => {
@@ -2974,6 +3007,7 @@ SSD.calc('up3_yoy', {
 <script src="db-tab.js?v=20261118"></script>
 <script src="bencana-posko.js?v=20261124"></script>
 <script src="bencana-tab.js?v=20261131"></script>
+<script src="posko-tab.js?v=20261203e"></script>
 <script src="hi-tab.js?v=20261202"></script>
 
 <script>
