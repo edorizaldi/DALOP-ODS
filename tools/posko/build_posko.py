@@ -15,8 +15,12 @@ def val(v):
 # penyeragaman nama vendor (permintaan 4 Des 2026): semua penulisan PLN Services / PLN Electricity Services -> "PLN Services"
 PLN_SERVICES = {'PLN ES', 'PT PLN ELECTRICITY SERVICES', 'PT.PLN ELECTRICITY SERVICES', 'PT. PLN ELECTRICITY SERVICES', 'PT PLN ELECTRICITY SERVICES (PLN ES)',
                 'PLN SERVICES', 'PLN SERVICE', 'PLN S', 'PLN SERVICES (DULU NUSA DAYA)'}
+PLN_SERVICES |= {'PT ELECTRICITY SERVICES', 'PT ELECTRIC SERVICES'}
+# penulisan berbeda untuk vendor yang sama
+ALIAS = {'PT MANGUN COY': 'PT Mangun Coy', 'PT GODRAYN': 'PT Godrayns', 'PT GODRAYNS': 'PT Godrayns', 'PT REIHAN PRADA NASSINDO': 'PT Reihan Prada Nassindo'}
 def vendor(v):
-    return 'PLN Services' if v.upper() in PLN_SERVICES else v
+    u = v.upper()
+    return 'PLN Services' if u in PLN_SERVICES else ALIAS.get(u, v)
 cl = lambda v: re.sub(r'\s+', ' ', str(v)).strip() if v not in (None, '') else ''
 A = list(wb['All UID'].iter_rows(values_only=True)); H = A[0]
 ix = {h: i for i, h in enumerate(H)}; iLo, iLa = ix['Longitude baru'], ix['Latitude baru']
