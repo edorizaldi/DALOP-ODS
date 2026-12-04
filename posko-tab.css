@@ -186,3 +186,18 @@
 #posko .pk-3col .pk-kabtbl .pk-best{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #posko .pk-3col .pk-ur,#posko .pk-3col .pk-u.pk-ur{grid-template-columns:minmax(4.8rem,1fr) 2rem 2.4rem 2.9rem 2.8rem}
 #posko .pk-3col .pk-uth span{overflow-wrap:normal;word-break:normal}
+/* urutan: tabel UID | daftar kab/kota (lebar sama) | peta */
+#posko .pk-mapcard.pk-3col{grid-template-columns:minmax(16.5rem,18rem) minmax(16.5rem,18rem) minmax(0,1fr)}
+#posko .pk-3col .pk-kabin .pk-tblhead h2{font-size:13.5px}
+#posko .pk-3col .pk-kabin .pk-search{flex-basis:100%;margin-left:0;font-size:12px;padding:5px 8px}
+#posko .pk-3col .pk-kabin #pk-count{font-size:10.5px}
+#posko .pk-3col .pk-kabtbl{font-size:12px}
+#posko .pk-3col .pk-kabtbl th{font-size:10px;padding:4px 4px}
+#posko .pk-3col .pk-kabtbl td{padding:5px 4px}
+#posko .pk-3col .pk-kabtbl th:nth-child(2),#posko .pk-3col .pk-kabtbl td:nth-child(2){width:2.3rem}
+#posko .pk-3col .pk-kabtbl th:nth-child(3),#posko .pk-3col .pk-kabtbl td:nth-child(3){width:3.4rem}
+#posko .pk-3col .pk-kabtbl th:nth-child(4),#posko .pk-3col .pk-kabtbl td:nth-child(4){width:2.9rem}
+#posko .pk-3col .pk-kabtbl .pk-best{font-size:10.5px}
+@media (max-width:80rem){#posko .pk-mapcard.pk-3col{grid-template-columns:minmax(16rem,18rem) minmax(16rem,18rem) minmax(0,1fr);height:calc(100vh - 132px)}#posko .pk-3col .pk-body{height:auto;flex:1}#posko .pk-3col .pk-kabside{grid-column:auto;min-height:0}#posko .pk-3col .pk-kabin{position:absolute}}
+@media (max-width:60rem){#posko .pk-mapcard.pk-3col{grid-template-columns:1fr;height:auto}#posko .pk-3col .pk-body{height:clamp(420px,70vh,720px);flex:none}#posko .pk-3col .pk-kabin{position:static}#posko .pk-3col .pk-kabscroll{max-height:28rem}}
+#posko .pk-3col .pk-kabtbl td:first-child,#posko .pk-3col .pk-kabtbl th:first-child{padding-left:8px}
