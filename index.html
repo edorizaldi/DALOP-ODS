@@ -1776,7 +1776,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
         <thead><tr><th>Kab/kota</th><th>UID</th><th class="num">Posko</th><th class="num">Gardu</th><th class="num">Gardu dengan posko</th><th>Gardu dengan posko terbanyak</th><th class="num">Gardu tanpa posko</th></tr></thead>
         <tbody id="pk-tbody"></tbody>
       </table></div>
-      <p class="ss-note">Sumber: koordinat_posko_yantek_sumkal_final.xlsx sheet All UID (1.532 titik posko, nama posko, jumlah yantek) dan sheet per UID kolom Nama Vendor Pelaksana dan batas wilayah Kepmendagri 2025 yang dipakai Disaster Dashboard. Posko dan gardu dihitung di kab/kota yang memuat titik koordinatnya. Gardu dengan posko = gardu distribusi yang punya posko dalam 20 km (jarak tempuh lewat jalan, sungai, dan penyeberangan; batas bisa diubah di optimasi posko); gardu dengan posko terbanyak = gardu dengan jumlah posko dalam radius paling banyak. Kepulauan Riau dihitung di UID RKR (Kota Batam dilayani PLN Batam). Data SUMUT dan sebagian KALBAR belum mencantumkan nama posko.</p>
+      <p class="ss-note">Sumber: koordinat_posko_yantek_sumkal_update.xlsx sheet All UID (1.570 titik posko, nama posko, jumlah yantek, Longitude, Latitude), kolom Nama Vendor Pelaksana di sheet tiap UID, dan batas wilayah Kepmendagri 2025 yang dipakai Disaster Dashboard. Posko dan gardu dihitung di kab/kota yang memuat titik koordinatnya. Gardu dengan posko = gardu distribusi yang punya posko dalam 20 km (jarak tempuh lewat jalan, sungai, dan penyeberangan; batas bisa diubah di optimasi posko); gardu dengan posko terbanyak = gardu dengan jumlah posko dalam radius paling banyak. Kepulauan Riau dihitung di UID RKR (Kota Batam dilayani PLN Batam). Data SUMUT dan sebagian KALBAR belum mencantumkan nama posko.</p>
     </div>
       <div class="pk-tblcard pk-optcard" id="pk-opt-wrap" hidden>
       <div class="pk-tblhead">
@@ -3043,7 +3043,7 @@ SSD.calc('up3_yoy', {
 <script src="db-tab.js?v=20261118"></script>
 <script src="bencana-posko.js?v=20261124"></script>
 <script src="bencana-tab.js?v=20261131"></script>
-<script src="posko-tab.js?v=20261204m"></script>
+<script src="posko-tab.js?v=20261204n"></script>
 <script src="hi-tab.js?v=20261202"></script>
 
 <script>
