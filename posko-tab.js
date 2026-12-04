@@ -199,6 +199,7 @@
     const D = build(); if (!D.kab.length || !D.posko.length) { $('pk-msg').textContent = 'Data posko atau batas wilayah belum tersedia.'; return; }
     $('pk-msg').textContent = '';
     const p = dash.params() || {}; const uid = UIDS.includes(p.pk_uid) ? p.pk_uid : '';
+    if (cur && cur.uid !== uid) { selK = -1; kfPin = false; } // ganti UID / kembali ke Sumkal: lepas kab/kota yang disorot
     cur = { D, uid };
     // ringkasan atas
     const K = uid ? D.kab.filter((k) => k.uid === uid) : D.kab; const PS = uid ? D.posko.filter((x) => x.uid === uid) : D.posko;
@@ -311,7 +312,7 @@
   $('pk-panel-t').addEventListener('click', () => { const p = $('pk-panel'); const open = p.classList.toggle('open'); $('pk-panel-t').setAttribute('aria-expanded', String(open)); });
   $('pk-full').addEventListener('click', () => { const b = $('pk-body'); if (document.fullscreenElement) document.exitFullscreen(); else if (b.requestFullscreen) b.requestFullscreen(); });
   document.addEventListener('fullscreenchange', () => { setTimeout(() => map && map.invalidateSize(), 120); });
-  $('pk-home').addEventListener('click', () => { viewKey = ''; fitView(); });
+  $('pk-home').addEventListener('click', () => { if (selK >= 0) { clearKab(cur.uid ? 'uid' : 'all'); return; } viewKey = ''; fitView(); });
 
   // gaya batas kab/kota menurut keadaan (Sumkal / UID terpilih / kab/kota disorot dari tabel / UID disorot)
   const COLH = (n) => (n === 0 ? '#E07A70' : n === 1 ? '#cfe8c9' : n <= 3 ? '#9fd19a' : n <= 9 ? '#5fae6a' : '#2f7d45');
@@ -330,7 +331,7 @@
       const pl = L.polygon(latlngs(k.g), { renderer: RK, smoothFactor: 0.8, ...kabStyle(k) })
         .on('mouseover', () => { hovKab = k; if (!cur.uid && selK < 0) { hoverU(k.uid); setTableUid(k.uid); } })
         .on('mouseout', () => { if (hovKab === k) hovKab = null; })
-        .on('click', () => { if (selK >= 0) return; if (!cur.uid) { set({ pk_uid: k.uid }); return; } if (k.uid === cur.uid) { $('pk-search').value = short(k.n); q = short(k.n).toUpperCase(); showList(true, true); } });
+        .on('click', () => { if (!cur.uid && selK < 0) { set({ pk_uid: k.uid }); return; } { const ki = cur.D.kab.indexOf(k); showList(true, false); focusKab(ki, true); const tr = $('pk-tbody').querySelector(`tr[data-ki="${ki}"]`), sc = tr && tr.closest('.pk-tblscroll'); if (sc) sc.scrollTop += tr.getBoundingClientRect().top - sc.getBoundingClientRect().top - sc.clientHeight / 2; } }); // gulir di dalam tabel saja, halaman tidak ikut bergeser
       kabPoly.set(k, pl); pl.addTo(kabG); });
     labG = L.layerGroup(UIDS.map((u) => L.marker([ULAB[u][1], ULAB[u][0]], { pane: 'pkO', interactive: false, keyboard: false, icon: L.divIcon({ className: 'pk-ulab', html: `<span style="--uc:${UCOL[u]}">${esc(UNAME[u])}</span>`, iconSize: null }) })));
   }
@@ -400,7 +401,7 @@
     if (kf && tblSt && tblSt[selK] && tblSt[selK].best >= 0) lg += sw('transparent', 'Gardu dengan posko terbanyak', 'dot pk-lg-best');
     if (MS.lay.usulan) lg += sw('#7B3FC4', `Usulan posko baru (${OPT.R} km)`, 'dot');
     $('pk-legend').innerHTML = lg;
-    $('pk-note').textContent = `Titik = ${f0.format(G.n)} gardu distribusi (Database Aset, ALL DATA ASET JARINGAN sheet Gardu). Arahkan kursor ke gardu untuk menampilkan posko dalam ${OPT.R} km dan jumlahnya; jarak = jarak tempuh lewat jalan, sungai, dan penyeberangan (OpenStreetMap); ` + (uid ? 'arahkan ke kab/kota untuk jumlah posko atau posko terdekat; klik kab/kota untuk melihatnya di daftar kab/kota.' : 'klik wilayah UID untuk memperbesar.') + ' Peta dasar, lapisan posko dan usulan posko baru bisa diatur di tombol Lapisan.' + (D.tanpaKab.length ? ` ${D.tanpaKab.length} titik posko berada di luar batas kab/kota Sumkal dan tidak dihitung.` : '');
+    $('pk-note').textContent = `Titik = ${f0.format(G.n)} gardu distribusi (Database Aset, ALL DATA ASET JARINGAN sheet Gardu). Arahkan kursor ke gardu untuk menampilkan posko dalam ${OPT.R} km dan jumlahnya; jarak = jarak tempuh lewat jalan, sungai, dan penyeberangan (OpenStreetMap); ` + (uid ? 'arahkan ke kab/kota untuk jumlah posko atau posko terdekat; klik kab/kota untuk memperbesar ke kab/kota itu, lalu kembali lewat tombol di atas peta, tombol beranda, atau Esc.' : 'klik wilayah UID untuk memperbesar.') + ' Peta dasar, lapisan posko dan usulan posko baru bisa diatur di tombol Lapisan.' + (D.tanpaKab.length ? ` ${D.tanpaKab.length} titik posko berada di luar batas kab/kota Sumkal dan tidak dihitung.` : '');
   }
 
   // posko untuk gardu k: jarak tempuh (jalan + sungai + kapal); garis lurus bila data jarak tempuh tidak ada
@@ -462,8 +463,15 @@
   $('pk-tbody').addEventListener('mouseleave', () => { if (!kfPin && selK >= 0) { clearTimeout(kfT); kfT = setTimeout(() => { if (!kfPin) { selK = -1; markRow(); drawMap(); } }, 350); } });
   $('pk-tbody').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-ki]'); if (!tr) return; focusKab(+tr.dataset.ki, true); $('pk-body').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
   function drawMapHead() { const el = $('pk-kfbar'); if (!el) return; const k = selK >= 0 && cur ? cur.D.kab[selK] : null; el.hidden = !k; if (!k) return; const o = tblSt && tblSt[selK];
-    el.innerHTML = `<b>${esc(short(k.n))}</b> · ${esc(UNAME[k.uid])}` + (o ? ` · ${f0.format(k.posko.length)} posko · ${f0.format(o.cov)} gardu dengan posko · <span class="pk-zero">${f0.format(o.unc)}</span> gardu tanpa posko` : '') + ` <button type="button" class="pk-back" id="pk-kfx">${kfPin ? 'Tutup' : 'Klik baris tabel untuk mengunci'}</button>`;
-    const x = $('pk-kfx'); if (kfPin) x.onclick = () => { kfPin = false; selK = -1; markRow(); drawMap(); }; else x.disabled = true; }
+    el.innerHTML = `<b>${esc(short(k.n))}</b> · ${esc(UNAME[k.uid])}` + (o ? ` · ${f0.format(k.posko.length)} posko · ${f0.format(o.cov)} gardu dengan posko · <span class="pk-zero">${f0.format(o.unc)}</span> gardu tanpa posko` : '') + `<div class="pk-kfnav"><button type="button" class="pk-kfb" data-kb="uid">← Peta ${esc(cur.uid ? UNAME[cur.uid] : 'UID ' + UNAME[k.uid])}</button><button type="button" class="pk-kfb" data-kb="all">Peta Sumatera & Kalimantan</button></div>`; }
+  // keluar dari kab/kota yang disorot: kembali ke peta UID atau seluruh Sumkal (juga tombol beranda dan Esc)
+  function clearKab(to) {
+    const k = selK >= 0 && cur ? cur.D.kab[selK] : null; kfPin = false; selK = -1; markRow(); clearTimeout(kfT); viewKey = '';
+    if (to === 'all') { if (cur.uid) set({ pk_uid: null }); else drawMap(); }
+    else if (to === 'uid' && k && cur.uid !== k.uid) set({ pk_uid: k.uid }); else drawMap();
+  }
+  $('pk-kfbar').addEventListener('click', (e) => { const b = e.target.closest('[data-kb]'); if (b) clearKab(b.dataset.kb); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && selK >= 0 && !$('posko').hidden) clearKab(cur.uid ? 'uid' : 'all'); });
 
   // ---------- optimasi posko ----------
   let optTab = 'tambah', oq = '';

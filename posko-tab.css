@@ -128,3 +128,8 @@
 #posko .hxm-lg i.pk-lg-best{background:transparent!important;border:2.4px solid #C81E1E;box-shadow:none}
 #posko .hxm-panel .pk-lgh{font-size:12px;font-weight:600;margin-top:2px}
 #posko #pk-panel .hxm-lg i.pk-lg-a{width:14px;height:10px;border-radius:2px;border:0;box-shadow:none}
+/* tombol kembali dari kab/kota yang disorot */
+#posko .pk-kfnav{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#posko .pk-kfb{font:600 12px var(--font-anthropic-sans,sans-serif);padding:5px 10px;border-radius:8px;border:1px solid #1E3A5F;background:#1E3A5F;color:#fff;cursor:pointer}
+#posko .pk-kfb[data-kb="all"]{background:var(--color-panel);color:#1E3A5F}
+#posko .pk-kfb:hover{filter:brightness(1.12)}
