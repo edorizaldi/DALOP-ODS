@@ -103,25 +103,16 @@
 #posko .pk-legend i.gd{background:rgba(20,50,95,.75);width:7px;height:7px}
 #posko .pk-legend i.gd.nol{background:#E8791A;box-shadow:none}
 #posko .pk-tblhead #pk-tbl-all{margin-left:8px}
-/* peta kecil kab/kota di samping tabel */
-#posko .pk-tblbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,400px);gap:14px;align-items:start}
-#posko .pk-kmap{margin:0;position:sticky;top:8px;border:1px solid var(--color-border-line);border-radius:12px;padding:10px;background:var(--color-panel)}
-#posko .pk-kmap:empty{display:none}
-#posko .pk-kmap figcaption{font-size:13px;line-height:1.45;margin-bottom:6px}
-#posko .pk-kmap svg{display:block;background:color-mix(in srgb,#7FB3E0 14%,transparent);border-radius:8px}
-#posko .pk-kmap .nb path{fill:color-mix(in srgb,var(--color-fg-muted) 12%,var(--color-panel));stroke:var(--color-panel);stroke-width:1}
-#posko .pk-kmap .kab{fill:color-mix(in srgb,#2B6CB0 10%,var(--color-panel));stroke:#1E3A5F;stroke-width:1.6}
-#posko .pk-kmap .gc{stroke:rgba(20,50,95,.55);stroke-width:2.6;stroke-linecap:round;fill:none}
-#posko .pk-kmap .gu{stroke:#E8791A;stroke-width:3.4;stroke-linecap:round;fill:none}
-#posko .pk-kmap .ps circle.in{fill:#F5C518;stroke:#1E3A5F;stroke-width:1.5}
-#posko .pk-kmap .ps circle.out{fill:#fff;stroke:#8A97A8;stroke-width:1.3}
-#posko .pk-kmap .best{fill:none;stroke:#C81E1E;stroke-width:2.2}
-#posko .pk-kleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--color-fg-muted);margin-top:6px}
-#posko .pk-kleg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px;background:rgba(20,50,95,.6)}
-#posko .pk-kleg i.gd.nol{background:#E8791A}
-#posko .pk-kleg i.dot{background:#F5C518;box-shadow:inset 0 0 0 1.5px #1E3A5F}
-#posko .pk-kleg i.dot.out{background:#fff;box-shadow:inset 0 0 0 1.3px #8A97A8}
-#posko .pk-kleg i.best{background:none;box-shadow:inset 0 0 0 2px #C81E1E}
+/* peta utama diperbesar ke kab/kota yang disorot di tabel */
+#posko .pk-svg.kf .kfp{fill:color-mix(in srgb,var(--uc) 16%,var(--color-panel));stroke:#1E3A5F;stroke-width:1.8;cursor:default}
+#posko .pk-ovs .kfp-ps circle.in{fill:#F5C518;stroke:#1E3A5F;stroke-width:1.6}
+#posko .pk-ovs .kfp-ps circle.out{fill:#fff;stroke:#8A97A8;stroke-width:1.3}
+#posko .pk-ovs .kfp-ps .best{fill:none;stroke:#C81E1E;stroke-width:2.4}
+#posko .pk-kfbar{position:absolute;left:8px;top:8px;max-width:calc(100% - 16px);background:color-mix(in srgb,var(--color-panel) 94%,transparent);border:1px solid var(--color-border-line);border-radius:10px;padding:6px 10px;font-size:12.5px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+#posko .pk-kfbar[hidden]{display:none}
+#posko .pk-kfbar .pk-back{margin-left:8px}
+#posko .pk-kfbar .pk-back:disabled{text-decoration:none;color:var(--color-fg-muted);cursor:default}
+#posko .pk-legend i.dot.out{background:#fff;box-shadow:inset 0 0 0 1.3px #8A97A8}
+#posko .pk-legend i.best{background:none;border-radius:50%;box-shadow:inset 0 0 0 2px #C81E1E}
 #posko .pk-tbl tbody tr[data-ki]{cursor:pointer}
 #posko .pk-tbl tbody tr.sel td{background:color-mix(in srgb,#2B6CB0 9%,transparent)}
-@media (max-width:900px){#posko .pk-tblbody{grid-template-columns:1fr}#posko .pk-kmap{position:static;order:-1}}

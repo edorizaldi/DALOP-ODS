@@ -204,9 +204,9 @@
   let tipEl = null;
   // titik gardu digambar di canvas (ratusan ribu titik); indeks layar untuk mendeteksi gardu di bawah kursor
   let scr = null;
-  function drawGardu(box, W, H, P, uid, O) {
+  function drawGardu(box, W, H, P, uid, O, rr) {
     const cv = box.querySelector('.pk-cv'); const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.aspectRatio = `${W} / ${H}`;
-    const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr); const r = uid ? 1.5 : 0.95; const ui = uid ? UIDS.indexOf(uid) : -1;
+    const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr); const r = rr || (uid ? 1.5 : 0.95); const ui = uid ? UIDS.indexOf(uid) : -1;
     const xs = new Float32Array(G.n), ys = new Float32Array(G.n); const grid = new Map();
     const draw = (cover) => { ctx.fillStyle = cover ? (uid ? 'rgba(20,50,95,.45)' : 'rgba(20,50,95,.32)') : 'rgba(232,121,26,.95)'; ctx.beginPath();
       for (let k = 0; k < G.n; k++) { if (ui >= 0 && G.uid[k] !== ui) continue; if ((O.np[k] >= 0) !== cover) continue; const [x, y] = P([G.lon[k], G.lat[k]]); xs[k] = x; ys[k] = y; ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 6.2832);
@@ -222,10 +222,14 @@
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     show.forEach((k) => { const [a, b] = merc([k.bb[0], k.bb[3]]), [c, d] = merc([k.bb[2], k.bb[1]]); x0 = Math.min(x0, a); y0 = Math.min(y0, b); x1 = Math.max(x1, c); y1 = Math.max(y1, d); });
     const H = Math.round(Math.max(340, Math.min(640, W * (y1 - y0) / (x1 - x0) + 24)));
+    // kab/kota disorot dari tabel: tinggi peta tetap, isi diperbesar ke kab/kota itu
+    const kf = selK >= 0 ? D.kab[selK] : null;
+    if (kf) { [x0, y0] = merc([kf.bb[0], kf.bb[3]]); [x1, y1] = merc([kf.bb[2], kf.bb[1]]); const mx = (x1 - x0) * 0.08 + 1e-4, my = (y1 - y0) * 0.08 + 1e-4; x0 -= mx; x1 += mx; y0 -= my; y1 += my; }
     const pad = 12, k = Math.min((W - 2 * pad) / (x1 - x0), (H - 2 * pad) / (y1 - y0));
     const ox = (W - k * (x1 - x0)) / 2 - k * x0, oy = (H - k * (y1 - y0)) / 2 - k * y0;
     const P = (c) => { const [x, y] = merc(c); return [ox + k * x, oy + k * y]; };
     const d = (g) => g.map((poly) => poly.map((ring) => 'M' + ring.map((c) => P(c).map((v) => v.toFixed(1)).join(',')).join('L') + 'Z').join('')).join('');
+    if (kf) return drawKabMap(D, O, box, kf, W, H, P, d);
     let h = `<svg class="pk-svg${uid ? ' focus' : ''}" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Peta posko yantek ${uid ? UNAME[uid] : 'Sumatera dan Kalimantan'}">`;
     if (uid) h += `<g class="ctx">${D.kab.filter((x) => x.uid !== uid).map((x) => `<path d="${d(x.g)}"/>`).join('')}</g>`;
     (uid ? [uid] : UIDS).forEach((u) => {
@@ -277,6 +281,30 @@
     $('pk-note').textContent = `Titik = ${f0.format(G.n)} gardu distribusi (Database Aset, ALL DATA ASET JARINGAN sheet Gardu). Arahkan kursor ke gardu untuk menampilkan posko dalam radius ${OPT.R} km dan jumlahnya; ` + (uid ? 'arahkan ke kab/kota untuk jumlah posko atau posko terdekat; klik kab/kota untuk melihatnya di daftar kab/kota.' : 'klik UID untuk memperbesar.') + (D.tanpaKab.length ? ` ${D.tanpaKab.length} titik posko berada di luar batas kab/kota Sumkal dan tidak dihitung.` : '');
   }
 
+  function drawKabMap(D, O, box, kf, W, H, P, d) {
+    const inv = (x, y) => [x, y]; void inv;
+    const [lonA, latB] = [kf.bb[0] - (kf.bb[2] - kf.bb[0]) * 0.6 - 0.3, kf.bb[3] + (kf.bb[3] - kf.bb[1]) * 0.6 + 0.3], lonB = kf.bb[2] + (kf.bb[2] - kf.bb[0]) * 0.6 + 0.3, latA = kf.bb[1] - (kf.bb[3] - kf.bb[1]) * 0.6 - 0.3;
+    const nb = D.kab.filter((x) => x !== kf && x.bb[2] >= lonA && x.bb[0] <= lonB && x.bb[3] >= latA && x.bb[1] <= latB);
+    let h = `<svg class="pk-svg focus kf" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Peta ${esc(short(kf.n))}"><g class="ctx">${nb.map((x) => `<path data-k="${x.id}" d="${d(x.g)}"/>`).join('')}</g>`;
+    h += `<g class="ug" data-u="${kf.uid}" style="--uc:${UCOL[kf.uid]}"><path class="kb kfp" data-k="${kf.id}" d="${d(kf.g)}"/></g>`;
+    let ps = ''; D.posko.forEach((p) => { if (p.lon < lonA || p.lon > lonB || p.lat < latA || p.lat > latB) return; const [x, y] = P([p.lon, p.lat]); const inn = p.kab === kf; ps += `<circle class="${inn ? 'in' : 'out'}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${inn ? 5 : 3.6}"/>`; });
+    const o = tblSt && tblSt[selK]; let best = ''; if (o && o.best >= 0) { const [x, y] = P([G.lon[o.best], G.lat[o.best]]); best = `<circle class="best" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8"/>`; }
+    h += '</svg>';
+    box.innerHTML = h + `<canvas class="pk-cv" aria-hidden="true"></canvas><svg class="pk-ovs" viewBox="0 0 ${W} ${H}" width="100%" aria-hidden="true"><g class="kfp-ps">${best}${ps}</g><g class="ov"></g></svg><div class="pk-tip" hidden></div><div class="pk-kfbar" id="pk-kfbar" hidden></div>`;
+    drawGardu(box, W, H, P, kf.uid, O, 2);
+    tipEl = box.querySelector('.pk-tip'); drawMapHead();
+    const svg = box.querySelector('svg'); const kabById = new Map(D.kab.map((x) => [x.id, x]));
+    svg.addEventListener('mousemove', (e) => { const r = svg.getBoundingClientRect(); const mx = (e.clientX - r.left) * W / r.width, my = (e.clientY - r.top) * H / r.height; const gk = pickGardu(mx, my, 7); const pth = e.target.closest('path[data-k]'); let head = '', rows = [];
+      if (gk >= 0) { const gi = gInfo(gk); head = gi.nama || gi.kode || 'Gardu'; rows = [['Kode', gi.kode || '–'], ['Penyulang', gi.peny || '–'], [`Posko ≤ ${OPT.R} km`, O.pc[gk] ? f0.format(O.pc[gk]) + ' posko' : 'belum terjangkau posko']]; }
+      else if (pth) { const t = kabTip(kabById.get(pth.dataset.k)); head = t[0]; rows = t[1].map((x) => [x[1], x[2]]); }
+      if (!head) { tipEl.hidden = true; return; }
+      tipEl.innerHTML = `<b>${esc(head)}</b>` + rows.map(([a, b]) => `<div><span>${esc(a)}</span>${esc(b)}</div>`).join('');
+      const bx = box.getBoundingClientRect(); tipEl.hidden = false; const tw = tipEl.offsetWidth, th = tipEl.offsetHeight; let x = e.clientX - bx.left + 14, y = e.clientY - bx.top + 14;
+      if (x + tw > bx.width) x = e.clientX - bx.left - tw - 14; if (y + th > bx.height) y = Math.max(0, e.clientY - bx.top - th - 14); tipEl.style.left = x + 'px'; tipEl.style.top = y + 'px'; });
+    svg.addEventListener('mouseleave', () => { tipEl.hidden = true; });
+    $('pk-legend').innerHTML = `<span><i class="gd"></i>Gardu dengan posko ≤ ${OPT.R} km</span><span><i class="gd nol"></i>Gardu tanpa posko</span><span><i class="dot"></i>Posko di kab/kota ini</span><span><i class="dot out"></i>Posko sekitar</span>` + (best ? '<span><i class="best"></i>Gardu dengan posko terbanyak</span>' : '');
+  }
+
   // kab/kota tiap gardu (titik dalam batas kab/kota; hanya kab/kota di UID gardu itu yang dicek), dihitung sekali
   let gKab = null;
   function gardKab(D) {
@@ -307,34 +335,18 @@
         <td class="num"><b>${f0.format(o.cov)}</b>${o.n ? ` <span class="pk-muted">(${f1.format(o.cov / o.n * 100)}%)</span>` : ''}</td>
         <td>${bg ? `${esc(bg.nama || bg.kode)} <span class="pk-muted">· ${esc(bg.peny)}</span> · <b>${f0.format(O.pc[o.best])} posko</b>` : '<span class="pk-muted">–</span>'}</td>
         <td class="num">${o.unc ? `<b class="pk-zero">${f0.format(o.unc)}</b>` : '–'}</td></tr>`; }).join('') || '<tr><td colspan="7" class="pk-muted">Tidak ada kab/kota yang cocok.</td></tr>';
-    tblSt = st; const keep = K.some((k) => idx.get(k) === selK); const want = keep ? selK : (K.length ? idx.get(K[0]) : -1); if (want !== selK) selK = -2; drawKab(want);
+    tblSt = st; markRow(); drawMapHead();
   }
-  // peta kecil kab/kota: ikut baris tabel yang disorot (default baris teratas)
-  let tblSt = null, selK = -1;
-  $('pk-tbody').addEventListener('mouseover', (e) => { const tr = e.target.closest('tr[data-ki]'); if (tr) drawKab(+tr.dataset.ki); });
-  $('pk-tbody').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-ki]'); if (tr) drawKab(+tr.dataset.ki); });
-  function drawKab(ki) {
-    const box = $('pk-kmap'); if (!cur || !box) return;
-    $('pk-tbody').querySelectorAll('tr.sel').forEach((r) => r.classList.remove('sel'));
-    if (ki < 0) { selK = -1; box.innerHTML = ''; return; }
-    const tr = $('pk-tbody').querySelector(`tr[data-ki="${ki}"]`); if (tr) tr.classList.add('sel');
-    if (ki === selK && box.firstChild) return; selK = ki;
-    const { D } = cur; const O = optim(D); const k = D.kab[ki]; const o = tblSt[ki]; const gs = gByK[ki] || [];
-    const W = 420, H = 380, pad = 14; const [a, b] = merc([k.bb[0], k.bb[3]]), [c, d0] = merc([k.bb[2], k.bb[1]]);
-    const sc = Math.min((W - 2 * pad) / Math.max(c - a, 1e-6), (H - 2 * pad) / Math.max(d0 - b, 1e-6));
-    const ox = (W - sc * (c - a)) / 2 - sc * a, oy = (H - sc * (d0 - b)) / 2 - sc * b;
-    const P = (q2) => { const [x, y] = merc(q2); return [ox + sc * x, oy + sc * y]; };
-    const d = (g) => g.map((poly) => poly.map((ring) => 'M' + ring.map((q2) => P(q2).map((v) => v.toFixed(1)).join(',')).join('L') + 'Z').join('')).join('');
-    const lonA = -ox / sc * 180 / Math.PI, lonB = (W - ox) / sc * 180 / Math.PI, lat = (y) => (2 * Math.atan(Math.exp(-y)) - Math.PI / 2) * 180 / Math.PI; const latA = lat((H - oy) / sc), latB = lat(-oy / sc);
-    const nb = D.kab.filter((x) => x !== k && x.bb[2] >= lonA && x.bb[0] <= lonB && x.bb[3] >= latA && x.bb[1] <= latB);
-    const dots = (cover) => { let s2 = ''; for (const j of gs) { if ((O.np[j] >= 0) !== cover) continue; const [x, y] = P([G.lon[j], G.lat[j]]); s2 += `M${x.toFixed(1)} ${y.toFixed(1)}h0`; } return s2; };
-    let ps = ''; D.posko.forEach((p) => { if (p.lon < lonA || p.lon > lonB || p.lat < latA || p.lat > latB) return; const [x, y] = P([p.lon, p.lat]); const inn = p.kab === k; ps += `<circle class="${inn ? 'in' : 'out'}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${inn ? 4.2 : 3.2}"><title>${esc(p.nama)}</title></circle>`; });
-    let best = ''; if (o.best >= 0) { const [x, y] = P([G.lon[o.best], G.lat[o.best]]); const gi = gInfo(o.best); best = `<circle class="best" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7"><title>${esc((gi.nama || gi.kode) + ' · ' + O.pc[o.best] + ' posko')}</title></circle>`; }
-    box.innerHTML = `<figcaption><b>${esc(short(k.n))}</b> <span class="pk-muted">· ${esc(UNAME[k.uid])}</span><br><span class="pk-muted">${f0.format(k.posko.length)} posko · ${f0.format(o.cov)} gardu dengan posko · </span><span class="pk-zero">${f0.format(o.unc)}</span><span class="pk-muted"> gardu tanpa posko</span></figcaption>
-      <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Peta ${esc(short(k.n))}"><g class="nb">${nb.map((x) => `<path d="${d(x.g)}"/>`).join('')}</g><path class="kab" d="${d(k.g)}"/>
-      <path class="gc" d="${dots(true)}"/><path class="gu" d="${dots(false)}"/>${best}<g class="ps">${ps}</g></svg>
-      <div class="pk-kleg"><span><i class="gd"></i>Gardu dengan posko ≤ ${OPT.R} km</span><span><i class="gd nol"></i>Gardu tanpa posko</span><span><i class="dot"></i>Posko di kab/kota ini</span><span><i class="dot out"></i>Posko sekitar</span>${o.best >= 0 ? '<span><i class="best"></i>Gardu dengan posko terbanyak</span>' : ''}</div>`;
-  }
+  // kab/kota disorot di tabel -> peta utama memperbesar ke kab/kota itu (klik baris = kunci, tetap saat kursor keluar tabel)
+  let tblSt = null, selK = -1, kfPin = false, kfT;
+  const markRow = () => { $('pk-tbody').querySelectorAll('tr.sel').forEach((r) => r.classList.remove('sel')); const tr = selK >= 0 && $('pk-tbody').querySelector(`tr[data-ki="${selK}"]`); if (tr) tr.classList.add('sel'); };
+  const focusKab = (ki, pin) => { if (pin !== undefined) kfPin = pin; if (ki === selK) { markRow(); drawMapHead(); return; } clearTimeout(kfT); selK = ki; markRow(); kfT = setTimeout(drawMap, 70); };
+  $('pk-tbody').addEventListener('mouseover', (e) => { const tr = e.target.closest('tr[data-ki]'); if (tr && !kfPin) focusKab(+tr.dataset.ki); });
+  $('pk-tbody').addEventListener('mouseleave', () => { if (!kfPin && selK >= 0) { clearTimeout(kfT); kfT = setTimeout(() => { if (!kfPin) { selK = -1; markRow(); drawMap(); } }, 350); } });
+  $('pk-tbody').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-ki]'); if (!tr) return; focusKab(+tr.dataset.ki, true); $('pk-map').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  function drawMapHead() { const el = $('pk-kfbar'); if (!el) return; const k = selK >= 0 && cur ? cur.D.kab[selK] : null; el.hidden = !k; if (!k) return; const o = tblSt && tblSt[selK];
+    el.innerHTML = `<b>${esc(short(k.n))}</b> · ${esc(UNAME[k.uid])}` + (o ? ` · ${f0.format(k.posko.length)} posko · ${f0.format(o.cov)} gardu dengan posko · <span class="pk-zero">${f0.format(o.unc)}</span> gardu tanpa posko` : '') + ` <button type="button" class="pk-back" id="pk-kfx">${kfPin ? 'Tutup' : 'Klik baris tabel untuk mengunci'}</button>`;
+    const x = $('pk-kfx'); if (kfPin) x.onclick = () => { kfPin = false; selK = -1; markRow(); drawMap(); }; else x.disabled = true; }
 
   // ---------- optimasi posko ----------
   let optTab = 'tambah', oq = '';
