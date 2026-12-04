@@ -133,3 +133,22 @@
 #posko .pk-kfb{font:600 12px var(--font-anthropic-sans,sans-serif);padding:5px 10px;border-radius:8px;border:1px solid #1E3A5F;background:#1E3A5F;color:#fff;cursor:pointer}
 #posko .pk-kfb[data-kb="all"]{background:var(--color-panel);color:#1E3A5F}
 #posko .pk-kfb:hover{filter:brightness(1.12)}
+/* tata letak: daftar kab/kota di samping kanan peta, tabel UID di bawah peta */
+#posko .pk-mapcard{grid-template-columns:minmax(0,1fr) minmax(22rem,30rem);align-items:stretch}
+#posko .pk-kabside{position:relative;min-height:26rem}
+#posko .pk-kabin{position:absolute;inset:0;display:flex;flex-direction:column;min-height:0}
+#posko .pk-kabin .pk-tblhead{gap:6px 10px}
+#posko .pk-kabin .pk-tblhead h2{font-size:15px}
+#posko .pk-kabin .pk-search{flex:1 1 10rem;min-width:8rem;margin-left:auto}
+#posko .pk-kabin #pk-count{flex-basis:100%;font-size:11.5px}
+#posko .pk-kabscroll{flex:1;min-height:0;max-height:none}
+#posko .pk-kabtbl td{padding:5px 6px}
+#posko .pk-kabtbl th{padding:5px 6px}
+#posko .pk-kabtbl .pk-best{display:block;font-size:11px;color:var(--color-fg-muted);margin-top:1px}
+#posko .pk-kabtbl .pk-best b{color:var(--color-fg)}
+#posko .pk-kabtbl td.num small{display:block;font-size:10.5px}
+#posko .pk-uidcard .pk-uid{max-width:44rem}
+@media (max-width:60rem){#posko .pk-mapcard{grid-template-columns:1fr}#posko .pk-kabside{min-height:0}#posko .pk-kabin{position:static}#posko .pk-kabscroll{max-height:28rem}}
+#posko .pk-uidcard{display:grid;grid-template-columns:minmax(0,44rem) minmax(0,1fr);gap:8px 28px;align-items:start}
+#posko .pk-uidcard .pk-src{margin-top:34px}
+@media (max-width:60rem){#posko .pk-uidcard{grid-template-columns:1fr}#posko .pk-uidcard .pk-src{margin-top:0}}

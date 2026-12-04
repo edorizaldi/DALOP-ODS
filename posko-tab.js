@@ -176,9 +176,9 @@
   // ---------- interaksi ----------
   const set = (o) => dash.setParams(o);
   // daftar kab/kota: tersembunyi sampai link di bawah panel UID diklik
-  const showList = (on, scroll) => { const w = $('pk-tbl-wrap'); w.hidden = !on; const l = $('pk-listlink'); if (l) { l.setAttribute('aria-expanded', String(on)); l.firstChild.textContent = (on ? 'Sembunyikan' : 'Lihat') + ' daftar kabupaten/kota' + (cur && cur.uid ? ' ' + UNAME[cur.uid] : '') + ' →'; } if (on) { drawTable(); if (scroll) w.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
+  const showList = () => {}; // daftar kab/kota selalu tampil di samping peta
   const showOpt = (on, scroll) => { const w = $('pk-opt-wrap'); w.hidden = !on; const l = $('pk-optlink'); if (l) { l.setAttribute('aria-expanded', String(on)); l.firstChild.textContent = (on ? 'Sembunyikan' : 'Lihat') + ' optimasi posko' + (cur && cur.uid ? ' ' + UNAME[cur.uid] : '') + ' →'; } if (on) { drawOpt(); if (scroll) w.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
-  $('pk-uid').addEventListener('click', (e) => { if (e.target.closest('#pk-optlink')) { showOpt($('pk-opt-wrap').hidden, true); return; } if (e.target.closest('#pk-listlink')) { showList($('pk-tbl-wrap').hidden, true); return; } const b = e.target.closest('button[data-u]'); if (b) set({ pk_uid: b.dataset.u || null }); });
+  $('pk-uid').addEventListener('click', (e) => { if (e.target.closest('#pk-optlink')) { showOpt($('pk-opt-wrap').hidden, true); return; } const b = e.target.closest('button[data-u]'); if (b) set({ pk_uid: b.dataset.u || null }); });
   // arahkan kursor ke baris UID: sorot UID itu di peta (tampilkan posko-nya)
   $('pk-uid').addEventListener('mouseover', (e) => { const b = e.target.closest('[data-hu]'); hoverU(b ? b.dataset.hu : ''); if (b) setTableUid(b.dataset.hu); });
   $('pk-uid').addEventListener('mouseleave', () => hoverU(''));
@@ -216,7 +216,6 @@
       UIDS.map((u) => { const o = D.per[u]; return `<button type="button" class="pk-u pk-ur${u === uid ? ' on' : ''}" data-u="${u === uid ? '' : u}" data-hu="${u}" aria-pressed="${u === uid}" style="--uc:${UCOL[u]}"><span class="pk-un"><i></i>${esc(UNAME[u])}</span><span>${f0.format(o.kab)}</span><span>${f0.format(o.posko)}</span><span class="${o.yt ? '' : 'z'}" title="${o.ytNol ? f0.format(o.ytNol) + ' posko belum mengisi jumlah yantek' : ''}">${o.yt ? f0.format(o.yt) + (o.ytNol ? '*' : '') : '–'}</span><span class="${o.kabNol ? 'bad' : 'z'}">${o.kabNol ? f0.format(o.kabNol) : '–'}</span></button>`; }).join('') +
       `<div class="pk-ur pk-utot"><span class="pk-un">Sumkal</span><span>${f0.format(D.kab.length)}</span><span>${f0.format(D.posko.length)}</span><span>${f0.format(D.posko.reduce((a, x) => a + x.yt, 0))}*</span><span class="${D.kab.some((k) => !k.posko.length) ? 'bad' : 'z'}">${f0.format(D.kab.filter((k) => !k.posko.length).length)}</span></div>` +
       (D.posko.some((x) => !x.yt) ? `<p class="pk-ufoot">* ${f0.format(D.posko.filter((x) => !x.yt).length)} posko belum mengisi jumlah yantek.</p>` : '') +
-      `<button type="button" class="pk-listlink" id="pk-listlink" aria-controls="pk-tbl-wrap" aria-expanded="${!$('pk-tbl-wrap').hidden}">${$('pk-tbl-wrap').hidden ? 'Lihat daftar kabupaten/kota' : 'Sembunyikan daftar kabupaten/kota'}${uid ? ' ' + esc(UNAME[uid]) : ''} →</button>` +
       `<button type="button" class="pk-listlink" id="pk-optlink" aria-controls="pk-opt-wrap" aria-expanded="${!$('pk-opt-wrap').hidden}">${$('pk-opt-wrap').hidden ? 'Lihat optimasi posko' : 'Sembunyikan optimasi posko'}${uid ? ' ' + esc(UNAME[uid]) : ''} →</button>`;
     drawMap(); drawTable(); drawOpt();
   }
@@ -438,7 +437,7 @@
   const setTableUid = (u) => { if (!u || u === hovTU || (cur && cur.uid)) return; hovTU = u; drawTable(); };
   $('pk-tbl-all').addEventListener('click', () => { hovTU = ''; drawTable(); });
   function drawTable() {
-    if (!cur || $('pk-tbl-wrap').hidden) return; const { D } = cur; const tu = cur.uid || hovTU; const O = optim(D); const KG = gardKab(D);
+    if (!cur) return; const { D } = cur; const tu = cur.uid || hovTU; const O = optim(D); const KG = gardKab(D);
     const idx = new Map(D.kab.map((k, i) => [k, i]));
     const st = D.kab.map(() => ({ n: 0, cov: 0, unc: 0, best: -1 }));
     for (let j = 0; j < G.n; j++) { const ki = KG[j]; if (ki < 0) continue; const o = st[ki]; o.n++; if (O.np[j] >= 0) o.cov++; else o.unc++; if (O.pc[j] && (o.best < 0 || O.pc[j] > O.pc[o.best] || (O.pc[j] === O.pc[o.best] && O.nd[j] < O.nd[o.best]))) o.best = j; }
@@ -447,12 +446,14 @@
     K.sort((a, b) => st[idx.get(b)].unc - st[idx.get(a)].unc || st[idx.get(b)].n - st[idx.get(a)].n);
     $('pk-tbl-h').textContent = 'Kabupaten/kota' + (tu ? ' · ' + UNAME[tu] : ' · Sumkal');
     $('pk-tbl-all').hidden = !hovTU || !!cur.uid;
-    $('pk-count').textContent = `${f0.format(K.length)} kab/kota` + (cur.uid ? '' : ' · arahkan kursor ke wilayah UID di peta untuk mengganti isi tabel');
+    $('pk-count').textContent = `${f0.format(K.length)} kab/kota · urut dari gardu tanpa posko terbanyak` + (cur.uid ? '' : '; arahkan kursor ke wilayah UID di peta untuk mengganti isi tabel');
     $('pk-tbody').innerHTML = K.map((k) => { const o = st[idx.get(k)]; const n = k.posko.length; const bg = o.best >= 0 ? gInfo(o.best) : null;
-      return `<tr class="${o.unc ? 'nol' : ''}" data-ki="${idx.get(k)}"><td><b>${esc(short(k.n))}</b></td><td>${esc(UNAME[k.uid])}</td><td class="num">${n ? f0.format(n) : '<span class="pk-zero">0</span>'}</td><td class="num">${f0.format(o.n)}</td>
-        <td class="num"><b>${f0.format(o.cov)}</b>${o.n ? ` <span class="pk-muted">(${f1.format(o.cov / o.n * 100)}%)</span>` : ''}</td>
-        <td>${bg ? `${esc(bg.nama || bg.kode)} <span class="pk-muted">· ${esc(bg.peny)}</span> · <b>${f0.format(O.pc[o.best])} posko</b>` : '<span class="pk-muted">–</span>'}</td>
-        <td class="num">${o.unc ? `<b class="pk-zero">${f0.format(o.unc)}</b>` : '–'}</td></tr>`; }).join('') || '<tr><td colspan="7" class="pk-muted">Tidak ada kab/kota yang cocok.</td></tr>';
+      // tabel ringkas di samping peta: nama kab/kota (+ UID bila seluruh Sumkal) dan gardu dengan posko terbanyak sebagai baris kedua
+      return `<tr class="${o.unc ? 'nol' : ''}" data-ki="${idx.get(k)}"><td><b>${esc(short(k.n))}</b>${tu ? '' : ` <span class="pk-muted">· ${esc(UNAME[k.uid])}</span>`}
+        <small class="pk-best">${bg ? `Terbanyak: ${esc(bg.nama || bg.kode)} · ${esc(bg.peny)} · <b>${f0.format(O.pc[o.best])} posko</b>` : 'Belum ada gardu dengan posko'}</small></td>
+        <td class="num">${n ? f0.format(n) : '<span class="pk-zero">0</span>'}</td>
+        <td class="num"><b>${f0.format(o.cov)}</b>${o.n ? `<small class="pk-muted">${f1.format(o.cov / o.n * 100)}% dari ${f0.format(o.n)}</small>` : ''}</td>
+        <td class="num">${o.unc ? `<b class="pk-zero">${f0.format(o.unc)}</b>` : '–'}</td></tr>`; }).join('') || '<tr><td colspan="4" class="pk-muted">Tidak ada kab/kota yang cocok.</td></tr>';
     tblSt = st; markRow(); drawMapHead();
   }
   // kab/kota disorot di tabel -> peta utama memperbesar ke kab/kota itu (klik baris = kunci, tetap saat kursor keluar tabel)
@@ -461,7 +462,7 @@
   const focusKab = (ki, pin) => { if (pin !== undefined) kfPin = pin; if (ki === selK) { markRow(); drawMapHead(); return; } clearTimeout(kfT); selK = ki; markRow(); kfT = setTimeout(() => drawMap(), 70); };
   $('pk-tbody').addEventListener('mouseover', (e) => { const tr = e.target.closest('tr[data-ki]'); if (tr && !kfPin) focusKab(+tr.dataset.ki); });
   $('pk-tbody').addEventListener('mouseleave', () => { if (!kfPin && selK >= 0) { clearTimeout(kfT); kfT = setTimeout(() => { if (!kfPin) { selK = -1; markRow(); drawMap(); } }, 350); } });
-  $('pk-tbody').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-ki]'); if (!tr) return; focusKab(+tr.dataset.ki, true); $('pk-body').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  $('pk-tbody').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-ki]'); if (!tr) return; focusKab(+tr.dataset.ki, true); const r = $('pk-body').getBoundingClientRect(); if (r.bottom < 80 || r.top > innerHeight - 80) $('pk-body').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
   function drawMapHead() { const el = $('pk-kfbar'); if (!el) return; const k = selK >= 0 && cur ? cur.D.kab[selK] : null; el.hidden = !k; if (!k) return; const o = tblSt && tblSt[selK];
     el.innerHTML = `<b>${esc(short(k.n))}</b> · ${esc(UNAME[k.uid])}` + (o ? ` · ${f0.format(k.posko.length)} posko · ${f0.format(o.cov)} gardu dengan posko · <span class="pk-zero">${f0.format(o.unc)}</span> gardu tanpa posko` : '') + `<div class="pk-kfnav"><button type="button" class="pk-kfb" data-kb="uid">← Peta ${esc(cur.uid ? UNAME[cur.uid] : 'UID ' + UNAME[k.uid])}</button><button type="button" class="pk-kfb" data-kb="all">Peta Sumatera & Kalimantan</button></div>`; }
   // keluar dari kab/kota yang disorot: kembali ke peta UID atau seluruh Sumkal (juga tombol beranda dan Esc)
