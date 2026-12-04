@@ -368,7 +368,7 @@
   function drawMap(layersOnly) {
     if (!cur) return;
     if (!needLeaflet()) { if (lfState === 3) $('pk-msg').textContent = 'Pustaka peta (Leaflet) tidak dapat dimuat. Periksa koneksi internet lalu muat ulang halaman.'; return; }
-    initMap(); map.invalidateSize(); if (!map.getSize().x) { viewKey = ''; return; }
+    fitCard(); initMap(); map.invalidateSize(); if (!map.getSize().x) { viewKey = ''; return; }
     const { D, uid } = cur; const O = optim(D); kabLayers(D);
     if (MS.lay.batas) { if (!map.hasLayer(kabG)) kabG.addTo(map); } else if (map.hasLayer(kabG)) map.removeLayer(kabG);
     const showLab = MS.lay.batas && !uid && selK < 0; if (showLab) { if (!map.hasLayer(labG)) labG.addTo(map); } else if (map.hasLayer(labG)) map.removeLayer(labG);
@@ -518,7 +518,16 @@
   }
 
   SSD.onData(render);
-  let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (map) map.invalidateSize(); }, 200); });
+  // tinggi kartu peta = sisa layar di bawah kepala halaman (posisi saat halaman di paling atas), agar peta tidak terpotong di tampilan awal
+  function fitCard() {
+    const c = document.querySelector('#posko .pk-mapcard'); if (!c || $('posko').hidden) return;
+    if (innerWidth <= 1280 && matchMedia('(max-width:60rem)').matches) { c.style.height = ''; return; }
+    const top = c.getBoundingClientRect().top + scrollY; const h = Math.max(420, Math.round(innerHeight - top - 14));
+    if (c.style.height !== h + 'px') { c.style.height = h + 'px'; if (map) map.invalidateSize(); }
+  }
+  // kepala halaman bisa berubah tinggi setelah angka KPI terisi: ukur ulang kartu peta
+  if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(fitCard)).observe(document.querySelector('#posko .pk-hero'));
+  let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { fitCard(); if (map) map.invalidateSize(); }, 200); });
   new MutationObserver(() => { if (!$('posko').hidden) render(); }).observe($('posko'), { attributes: true, attributeFilter: ['hidden'] });
   render();
 })();
