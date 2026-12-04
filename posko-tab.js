@@ -1,5 +1,5 @@
 // Tab Siaga · Pemantauan Posko: sebaran posko yantek terhadap kabupaten/kota (dan kecamatan) Sumatera–Kalimantan.
-// Data: posko_yantek.js ([uid, up3, ulp, nama, jumlah yantek, lon, lat] dari koordinat_posko_yantek_sumkal_final.xlsx),
+// Data: posko_yantek.js ([uid, up3, ulp, nama, jumlah yantek, lon, lat, vendor] dari koordinat_posko_yantek_sumkal_final.xlsx sheet All UID; vendor dari sheet per UID),
 // wilayah_kab.js dan wilayah_kec.js (batas wilayah Kepmendagri 2025, sama dengan Disaster Dashboard).
 // - Posko ditempatkan ke kecamatan yang memuat titiknya (kode kab = 4 digit awal kode kecamatan); bila titik di luar semua
 //   batas (mis. di pantai/laut), dipakai kab/kota dengan batas terdekat.
@@ -17,13 +17,14 @@
   const short = (n) => String(n || '').replace(/^Kabupaten\s+/i, 'Kab. ');
 
   // ---------- muat data saat tab dibuka ----------
+  const DATA_V = '20261204b';
   const LAZY = ['posko_yantek', 'wilayah_kab', 'wilayah_kec', 'posko_jalan_kal', 'posko_jalan_sum', ...UIDS.map((u) => 'hx_geo_' + u)];
   const loading = new Set();
   const need = () => {
     let ready = true;
     LAZY.forEach((id) => {
       if (window.__D && id in window.__D) return; ready = false; if (loading.has(id)) return; loading.add(id);
-      const s = document.createElement('script'); s.src = id + '.js';
+      const s = document.createElement('script'); s.src = id + '.js?v=' + DATA_V; // naikkan DATA_V bila berkas data posko/jarak diganti
       s.onload = () => { loading.delete(id); render(); };
       s.onerror = () => { loading.delete(id); window.__D[id] = []; render(); };
       document.head.appendChild(s);
@@ -47,7 +48,7 @@
     KB.forEach((k) => { const uid = PROV_UID[+k.id.slice(0, 2)]; if (!uid) return; kab.set(k.id, { id: k.id, n: k.n, uid, c: k.c, g: k.g, bb: bbox(k.g), posko: [], yt: 0, kec: new Map(), nKec: 0 }); });
     const kec = KC.filter((c) => kab.has(c.id.slice(0, 4))).map((c) => ({ id: c.id, n: c.n, g: c.g, bb: bbox(c.g) }));
     kec.forEach((c) => { kab.get(c.id.slice(0, 4)).nKec++; });
-    const posko = P.map(([uid, up3, ulp, nama, yt, lon, lat], i) => ({ i, uid, up3, ulp, nama: nama || (ulp ? 'ULP ' + ulp : 'Posko ' + (UNAME[uid] || uid)), anon: !nama, yt: +yt || 0, lon, lat }));
+    const posko = P.map(([uid, up3, ulp, nama, yt, lon, lat, vendor], i) => ({ i, uid, up3, ulp, nama: nama || (ulp ? 'ULP ' + ulp : 'Posko ' + (UNAME[uid] || uid)), anon: !nama, yt: +yt || 0, lon, lat, vendor: vendor || '' }));
     let luar = 0;
     posko.forEach((p) => {
       const hit = kec.find((c) => p.lon >= c.bb[0] && p.lon <= c.bb[2] && p.lat >= c.bb[1] && p.lat <= c.bb[3] && inGeom(p.lon, p.lat, c.g));
@@ -204,7 +205,7 @@
       <div class="pk-ur pk-uth"><span>UID</span><span>Kab/kota</span><span>Posko</span><span>Yantek</span><span>Tanpa posko</span></div>` +
       UIDS.map((u) => { const o = D.per[u]; return `<button type="button" class="pk-u pk-ur${u === uid ? ' on' : ''}" data-u="${u === uid ? '' : u}" data-hu="${u}" aria-pressed="${u === uid}" style="--uc:${UCOL[u]}"><span class="pk-un"><i></i>${esc(UNAME[u])}</span><span>${f0.format(o.kab)}</span><span>${f0.format(o.posko)}</span><span class="${o.yt ? '' : 'z'}" title="${o.ytNol ? f0.format(o.ytNol) + ' posko belum mengisi jumlah yantek' : ''}">${o.yt ? f0.format(o.yt) + (o.ytNol ? '*' : '') : '–'}</span><span class="${o.kabNol ? 'bad' : 'z'}">${o.kabNol ? f0.format(o.kabNol) : '–'}</span></button>`; }).join('') +
       `<div class="pk-ur pk-utot"><span class="pk-un">Sumkal</span><span>${f0.format(D.kab.length)}</span><span>${f0.format(D.posko.length)}</span><span>${f0.format(D.posko.reduce((a, x) => a + x.yt, 0))}*</span><span class="${D.kab.some((k) => !k.posko.length) ? 'bad' : 'z'}">${f0.format(D.kab.filter((k) => !k.posko.length).length)}</span></div>` +
-      `<p class="pk-ufoot">* sebagian posko belum mengisi jumlah yantek; Sumut dan Kalselteng belum mengisi sama sekali (–).</p>` +
+      (D.posko.some((x) => !x.yt) ? `<p class="pk-ufoot">* ${f0.format(D.posko.filter((x) => !x.yt).length)} posko belum mengisi jumlah yantek.</p>` : '') +
       `<button type="button" class="pk-listlink" id="pk-listlink" aria-controls="pk-tbl-wrap" aria-expanded="${!$('pk-tbl-wrap').hidden}">${$('pk-tbl-wrap').hidden ? 'Lihat daftar kabupaten/kota' : 'Sembunyikan daftar kabupaten/kota'}${uid ? ' ' + esc(UNAME[uid]) : ''} →</button>` +
       `<button type="button" class="pk-listlink" id="pk-optlink" aria-controls="pk-opt-wrap" aria-expanded="${!$('pk-opt-wrap').hidden}">${$('pk-opt-wrap').hidden ? 'Lihat optimasi posko' : 'Sembunyikan optimasi posko'}${uid ? ' ' + esc(UNAME[uid]) : ''} →</button>`;
     drawMap(); drawTable(); drawOpt();
@@ -346,6 +347,7 @@
     if (x + tw > bx.clientWidth) x = p.x - tw - 14; if (y + th > bx.clientHeight) y = Math.max(0, p.y - th - 14);
     tipEl.style.left = x + 'px'; tipEl.style.top = y + 'px';
   }
+  const pTip = (p) => [['UID', UNAME[p.uid]], ['UP3 · ULP', `${p.up3 || '–'} · ${p.ulp || '–'}`], ['Yantek', p.yt ? f0.format(p.yt) + ' orang' : 'belum diisi'], ['Vendor pelaksana', p.vendor || 'belum diisi'], ['Kab/kota', p.kab ? short(p.kab.n) : 'di luar batas kab/kota'], ['Kecamatan', p.kec ? p.kec.n : '–'], ['Gardu dilayani', f0.format(optim(cur.D).load[p.i]) + ` gardu (≤ ${OPT.R} km tempuh)`]];
   const markTip = (m, head, rows) => m.on('mouseover', () => { hovMark = [head, rows]; }).on('mouseout', () => { hovMark = null; });
   function fitView() {
     if (!map || !cur) return; const { D, uid } = cur; const kf = selK >= 0 ? D.kab[selK] : null;
@@ -365,7 +367,7 @@
     restyle();
     // semua posko (lapisan opsional)
     if (psL) { map.removeLayer(psL); psL = null; }
-    if (MS.lay.posko) { psL = L.layerGroup(); D.posko.forEach((p) => { if (uid && p.uid !== uid && selK < 0) return; markTip(L.circleMarker([p.lat, p.lon], { renderer: RO, radius: 4, color: '#14325F', weight: 1, fillColor: '#F2C230', fillOpacity: 1 }), p.nama, [['UID', UNAME[p.uid]], ['UP3 · ULP', `${p.up3 || '–'} · ${p.ulp || '–'}`], ['Yantek', p.yt ? f0.format(p.yt) : 'belum diisi'], ['Kab/kota', p.kab ? short(p.kab.n) : 'di luar batas kab/kota']]).addTo(psL); }); psL.addTo(map); }
+    if (MS.lay.posko) { psL = L.layerGroup(); D.posko.forEach((p) => { if (uid && p.uid !== uid && selK < 0) return; markTip(L.circleMarker([p.lat, p.lon], { renderer: RO, radius: 4, color: '#14325F', weight: 1, fillColor: '#F2C230', fillOpacity: 1 }), p.nama, pTip(p)).addTo(psL); }); psL.addTo(map); }
     // usulan posko baru (lapisan opsional)
     if (tbL) { map.removeLayer(tbL); tbL = null; }
     if (MS.lay.usulan) { tbL = L.layerGroup(); O.tambah.forEach((t) => { if (uid && t.uid !== uid && selK < 0) return; markTip(L.circleMarker([t.lat, t.lon], { renderer: RO, radius: Math.min(11, 4 + Math.sqrt(t.gardu) / 3), color: '#fff', weight: 1.5, fillColor: '#7B3FC4', fillOpacity: 0.9 }), `Usulan posko baru #${t.no}`, [['UID', UNAME[t.uid]], ['Kab/kota', t.kab ? short(t.kab.n) : '–'], ['Menjangkau', f0.format(t.gardu) + ' gardu belum terjangkau'], ['Posko terdekat', t.p ? `${t.p.nama} (± ${f1.format(t.km)} km garis lurus)` : '–']]).addTo(tbL); }); tbL.addTo(map); }
@@ -374,7 +376,7 @@
     if (kf) {
       const w = kf.bb[2] - kf.bb[0], h = kf.bb[3] - kf.bb[1]; const lonA = kf.bb[0] - w * 0.6 - 0.3, lonB = kf.bb[2] + w * 0.6 + 0.3, latA = kf.bb[1] - h * 0.6 - 0.3, latB = kf.bb[3] + h * 0.6 + 0.3;
       D.posko.forEach((p) => { if (p.lon < lonA || p.lon > lonB || p.lat < latA || p.lat > latB) return; const inn = p.kab === kf;
-        markTip(L.circleMarker([p.lat, p.lon], { renderer: RO, radius: inn ? 6 : 4.5, color: inn ? '#1E3A5F' : '#8A97A8', weight: inn ? 1.6 : 1.3, fillColor: inn ? '#F5C518' : '#fff', fillOpacity: 1 }), p.nama, [['UID', UNAME[p.uid]], ['Kab/kota', p.kab ? short(p.kab.n) : '–'], ['Yantek', p.yt ? f0.format(p.yt) : 'belum diisi']]).addTo(kfL); });
+        markTip(L.circleMarker([p.lat, p.lon], { renderer: RO, radius: inn ? 6 : 4.5, color: inn ? '#1E3A5F' : '#8A97A8', weight: inn ? 1.6 : 1.3, fillColor: inn ? '#F5C518' : '#fff', fillOpacity: 1 }), p.nama, pTip(p)).addTo(kfL); });
       const o = tblSt && tblSt[selK]; if (o && o.best >= 0) L.circleMarker([G.lat[o.best], G.lon[o.best]], { renderer: RO, interactive: false, radius: 10, color: '#C81E1E', weight: 2.6, fill: false }).addTo(kfL);
     }
     if (!layersOnly) { fitView(); drawGardu(); }
