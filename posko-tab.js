@@ -284,8 +284,9 @@
     const byU = UIDS.map((u) => D.kab.map((k, i) => [k, i]).filter(([k]) => k.uid === u));
     for (let j = 0; j < G.n; j++) { const lo = G.lon[j], la = G.lat[j]; const L = byU[G.uid[j]];
       for (const [k, i] of L) { if (lo < k.bb[0] || lo > k.bb[2] || la < k.bb[1] || la > k.bb[3]) continue; if (inGeom(lo, la, k.g)) { out[j] = i; break; } } }
-    gKab = out; return out;
+    gKab = out; gByK = D.kab.map(() => []); for (let j = 0; j < G.n; j++) if (out[j] >= 0) gByK[out[j]].push(j); return out;
   }
+  let gByK = null;
   // tabel kab/kota mengikuti UID yang disorot di peta (atau UID terpilih)
   let hovTU = '';
   const setTableUid = (u) => { if (!u || u === hovTU || (cur && cur.uid)) return; hovTU = u; drawTable(); };
@@ -302,10 +303,37 @@
     $('pk-tbl-all').hidden = !hovTU || !!cur.uid;
     $('pk-count').textContent = `${f0.format(K.length)} kab/kota` + (cur.uid ? '' : ' · arahkan kursor ke wilayah UID di peta untuk mengganti isi tabel');
     $('pk-tbody').innerHTML = K.map((k) => { const o = st[idx.get(k)]; const n = k.posko.length; const bg = o.best >= 0 ? gInfo(o.best) : null;
-      return `<tr class="${o.unc ? 'nol' : ''}"><td><b>${esc(short(k.n))}</b></td><td>${esc(UNAME[k.uid])}</td><td class="num">${n ? f0.format(n) : '<span class="pk-zero">0</span>'}</td><td class="num">${f0.format(o.n)}</td>
+      return `<tr class="${o.unc ? 'nol' : ''}" data-ki="${idx.get(k)}"><td><b>${esc(short(k.n))}</b></td><td>${esc(UNAME[k.uid])}</td><td class="num">${n ? f0.format(n) : '<span class="pk-zero">0</span>'}</td><td class="num">${f0.format(o.n)}</td>
         <td class="num"><b>${f0.format(o.cov)}</b>${o.n ? ` <span class="pk-muted">(${f1.format(o.cov / o.n * 100)}%)</span>` : ''}</td>
         <td>${bg ? `${esc(bg.nama || bg.kode)} <span class="pk-muted">· ${esc(bg.peny)}</span> · <b>${f0.format(O.pc[o.best])} posko</b>` : '<span class="pk-muted">–</span>'}</td>
         <td class="num">${o.unc ? `<b class="pk-zero">${f0.format(o.unc)}</b>` : '–'}</td></tr>`; }).join('') || '<tr><td colspan="7" class="pk-muted">Tidak ada kab/kota yang cocok.</td></tr>';
+    tblSt = st; const keep = K.some((k) => idx.get(k) === selK); const want = keep ? selK : (K.length ? idx.get(K[0]) : -1); if (want !== selK) selK = -2; drawKab(want);
+  }
+  // peta kecil kab/kota: ikut baris tabel yang disorot (default baris teratas)
+  let tblSt = null, selK = -1;
+  $('pk-tbody').addEventListener('mouseover', (e) => { const tr = e.target.closest('tr[data-ki]'); if (tr) drawKab(+tr.dataset.ki); });
+  $('pk-tbody').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-ki]'); if (tr) drawKab(+tr.dataset.ki); });
+  function drawKab(ki) {
+    const box = $('pk-kmap'); if (!cur || !box) return;
+    $('pk-tbody').querySelectorAll('tr.sel').forEach((r) => r.classList.remove('sel'));
+    if (ki < 0) { selK = -1; box.innerHTML = ''; return; }
+    const tr = $('pk-tbody').querySelector(`tr[data-ki="${ki}"]`); if (tr) tr.classList.add('sel');
+    if (ki === selK && box.firstChild) return; selK = ki;
+    const { D } = cur; const O = optim(D); const k = D.kab[ki]; const o = tblSt[ki]; const gs = gByK[ki] || [];
+    const W = 420, H = 380, pad = 14; const [a, b] = merc([k.bb[0], k.bb[3]]), [c, d0] = merc([k.bb[2], k.bb[1]]);
+    const sc = Math.min((W - 2 * pad) / Math.max(c - a, 1e-6), (H - 2 * pad) / Math.max(d0 - b, 1e-6));
+    const ox = (W - sc * (c - a)) / 2 - sc * a, oy = (H - sc * (d0 - b)) / 2 - sc * b;
+    const P = (q2) => { const [x, y] = merc(q2); return [ox + sc * x, oy + sc * y]; };
+    const d = (g) => g.map((poly) => poly.map((ring) => 'M' + ring.map((q2) => P(q2).map((v) => v.toFixed(1)).join(',')).join('L') + 'Z').join('')).join('');
+    const lonA = -ox / sc * 180 / Math.PI, lonB = (W - ox) / sc * 180 / Math.PI, lat = (y) => (2 * Math.atan(Math.exp(-y)) - Math.PI / 2) * 180 / Math.PI; const latA = lat((H - oy) / sc), latB = lat(-oy / sc);
+    const nb = D.kab.filter((x) => x !== k && x.bb[2] >= lonA && x.bb[0] <= lonB && x.bb[3] >= latA && x.bb[1] <= latB);
+    const dots = (cover) => { let s2 = ''; for (const j of gs) { if ((O.np[j] >= 0) !== cover) continue; const [x, y] = P([G.lon[j], G.lat[j]]); s2 += `M${x.toFixed(1)} ${y.toFixed(1)}h0`; } return s2; };
+    let ps = ''; D.posko.forEach((p) => { if (p.lon < lonA || p.lon > lonB || p.lat < latA || p.lat > latB) return; const [x, y] = P([p.lon, p.lat]); const inn = p.kab === k; ps += `<circle class="${inn ? 'in' : 'out'}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${inn ? 4.2 : 3.2}"><title>${esc(p.nama)}</title></circle>`; });
+    let best = ''; if (o.best >= 0) { const [x, y] = P([G.lon[o.best], G.lat[o.best]]); const gi = gInfo(o.best); best = `<circle class="best" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7"><title>${esc((gi.nama || gi.kode) + ' · ' + O.pc[o.best] + ' posko')}</title></circle>`; }
+    box.innerHTML = `<figcaption><b>${esc(short(k.n))}</b> <span class="pk-muted">· ${esc(UNAME[k.uid])}</span><br><span class="pk-muted">${f0.format(k.posko.length)} posko · ${f0.format(o.cov)} gardu dengan posko · </span><span class="pk-zero">${f0.format(o.unc)}</span><span class="pk-muted"> gardu tanpa posko</span></figcaption>
+      <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Peta ${esc(short(k.n))}"><g class="nb">${nb.map((x) => `<path d="${d(x.g)}"/>`).join('')}</g><path class="kab" d="${d(k.g)}"/>
+      <path class="gc" d="${dots(true)}"/><path class="gu" d="${dots(false)}"/>${best}<g class="ps">${ps}</g></svg>
+      <div class="pk-kleg"><span><i class="gd"></i>Gardu dengan posko ≤ ${OPT.R} km</span><span><i class="gd nol"></i>Gardu tanpa posko</span><span><i class="dot"></i>Posko di kab/kota ini</span><span><i class="dot out"></i>Posko sekitar</span>${o.best >= 0 ? '<span><i class="best"></i>Gardu dengan posko terbanyak</span>' : ''}</div>`;
   }
 
   // ---------- optimasi posko ----------
