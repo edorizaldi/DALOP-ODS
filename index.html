@@ -15,7 +15,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 <link rel="stylesheet" href="slides-tab.css">
 <link rel="stylesheet" href="kondisi-tab.css?v=20261203d">
 <link rel="stylesheet" href="hirarki-tab.css">
-<link rel="stylesheet" href="posko-tab.css?v=20261204">
+<link rel="stylesheet" href="posko-tab.css?v=20261204b">
 <link rel="stylesheet" href="workplan-tab.css">
 <link rel="stylesheet" href="gangguan-ps-tab.css?v=20261116ig">
 <link rel="stylesheet" href="hi-tab.css?v=20261116u">
@@ -1762,19 +1762,19 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
       <div class="pk-tblcard pk-optcard" id="pk-opt-wrap" hidden>
       <div class="pk-tblhead">
         <h2>Optimasi posko</h2>
-        <label class="pk-sel">Radius gardu <select id="pk-opt-r"><option value="20" selected>20 km</option><option value="30">30 km</option><option value="40">40 km</option><option value="50">50 km</option></select></label>
+        <label class="pk-sel">Radius posko <select id="pk-opt-r"><option value="20" selected>20 km</option><option value="30">30 km</option><option value="40">40 km</option><option value="50">50 km</option></select></label>
         <label class="pk-sel">Posko berdekatan <select id="pk-opt-th"><option value="2">&lt; 2 km</option><option value="3" selected>&lt; 3 km</option><option value="5">&lt; 5 km</option></select></label>
       </div>
-      <p class="ss-note pk-optrule">Setiap posko masuk ke gardu terdekat bila jaraknya tidak lebih dari radius gardu; lebih dari itu, posko tidak masuk gardu mana pun. <b>Posko bisa dihilangkan</b> = posko yang tidak masuk gardu mana pun. <b>Usulan penambahan posko</b> = gardu tanpa posko. <b>Posko perlu relokasi</b> = posko yang berdekatan dengan posko lain di gardu yang sama; usulan tujuannya gardu tanpa posko terdekat di UID yang sama.</p>
+      <p class="ss-note pk-optrule">Setiap gardu distribusi masuk ke posko terdekat bila jaraknya tidak lebih dari radius; lebih dari itu gardu belum terjangkau posko. <b>Posko bisa dihilangkan</b> = posko yang tidak mendapat gardu (semua gardu di sekitarnya lebih dekat ke posko lain, atau tidak ada gardu dalam radius). <b>Usulan penambahan posko</b> = lokasi baru yang menjangkau gardu belum terjangkau terbanyak, dipilih bertahap (minimal 10 gardu per lokasi). <b>Posko perlu relokasi</b> = posko yang berdekatan dengan posko lain; yang gardunya lebih sedikit diusulkan pindah ke lokasi usulan terdekat di UID yang sama.</p>
       <div class="pk-kpi pk-optsum" id="pk-opt-sum"></div>
       <div class="pk-tblscroll pk-optuid"><table class="pk-tbl"><tbody id="pk-opt-uid"></tbody></table></div>
       <div class="pk-tblhead pk-opttabs">
         <div class="ss-chips" id="pk-opt-tabs" role="group" aria-label="Kategori optimasi"><button type="button" class="ss-chip" data-ot="tambah">Usulan penambahan <em></em></button><button type="button" class="ss-chip" data-ot="hapus">Bisa dihilangkan <em></em></button><button type="button" class="ss-chip" data-ot="relok">Perlu relokasi <em></em></button></div>
         <span class="ss-note" id="pk-opt-count"></span>
-        <input type="search" id="pk-opt-q" class="pk-search" placeholder="Cari gardu, posko atau UID" aria-label="Cari di daftar optimasi">
+        <input type="search" id="pk-opt-q" class="pk-search" placeholder="Cari posko, kab/kota atau UID" aria-label="Cari di daftar optimasi">
       </div>
       <div class="pk-tblscroll"><table class="pk-tbl"><thead id="pk-opt-thead"></thead><tbody id="pk-opt-tbody"></tbody></table></div>
-      <p class="ss-note">Gardu: GI dan sumber pasokan berkoordinat di Database Aset (Hirarki Aset, gi_identitas); titik kembar (&lt; 0,5 km) digabung. Jarak = garis lurus. Hasil ini usulan awal untuk dikaji, bukan keputusan: posko jauh dari gardu bisa saja tetap diperlukan untuk menjangkau jaringan di pedalaman atau pulau.</p>
+      <p class="ss-note">Gardu: koordinat gardu distribusi di Database Aset (unggahan ALL DATA ASET JARINGAN sheet Gardu); gardu bertanda koordinat keliru tidak dipakai. Jarak = garis lurus. Hasil ini usulan awal untuk dikaji, bukan keputusan: posko jauh dari gardu bisa saja tetap diperlukan untuk menjangkau jaringan di pedalaman atau pulau.</p>
     </div>
   </section>
 
@@ -3024,7 +3024,7 @@ SSD.calc('up3_yoy', {
 <script src="db-tab.js?v=20261118"></script>
 <script src="bencana-posko.js?v=20261124"></script>
 <script src="bencana-tab.js?v=20261131"></script>
-<script src="posko-tab.js?v=20261204"></script>
+<script src="posko-tab.js?v=20261204c"></script>
 <script src="hi-tab.js?v=20261202"></script>
 
 <script>

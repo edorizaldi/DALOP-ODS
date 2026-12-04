@@ -97,3 +97,8 @@
 #posko .pk-optuid .pk-un i{width:10px;height:10px;border-radius:3px;background:var(--uc)}
 #posko .pk-warn{color:#C46A12;font-weight:700}
 #posko .pk-opttabs .ss-chip em{font-style:normal;font-weight:700;margin-left:4px}
+#posko .pk-map{position:relative}
+#posko .pk-cv,#posko .pk-ovs{position:absolute;left:0;top:0;width:100%;pointer-events:none}
+#posko .pk-cv{height:auto;aspect-ratio:auto}
+#posko .pk-legend i.gd{background:rgba(20,50,95,.75);width:7px;height:7px}
+#posko .pk-legend i.gd.nol{background:#E8791A;box-shadow:none}
