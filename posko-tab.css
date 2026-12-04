@@ -152,3 +152,19 @@
 #posko .pk-uidcard{display:grid;grid-template-columns:minmax(0,44rem) minmax(0,1fr);gap:8px 28px;align-items:start}
 #posko .pk-uidcard .pk-src{margin-top:34px}
 @media (max-width:60rem){#posko .pk-uidcard{grid-template-columns:1fr}#posko .pk-uidcard .pk-src{margin-top:0}}
+/* tiga kolom: tabel UID (kiri) | peta | daftar kab/kota (kanan) */
+#posko .pk-mapcard.pk-3col{grid-template-columns:minmax(17rem,21rem) minmax(0,1fr) minmax(21rem,27rem);gap:14px}
+#posko .pk-3col .pk-uid{min-width:0}
+#posko .pk-3col .pk-uid table{font-size:12.5px}
+#posko .pk-src2{margin-top:4px}
+@media (max-width:80rem){#posko .pk-mapcard.pk-3col{grid-template-columns:minmax(16rem,19rem) minmax(0,1fr)}#posko .pk-3col .pk-kabside{grid-column:1 / -1;min-height:0}#posko .pk-3col .pk-kabin{position:static}#posko .pk-3col .pk-kabscroll{max-height:30rem}}
+@media (max-width:60rem){#posko .pk-mapcard.pk-3col{grid-template-columns:1fr}}
+#posko .pk-mapcard.pk-3col{grid-template-columns:minmax(15.5rem,18rem) minmax(0,1fr) minmax(21rem,25rem)}
+#posko .pk-3col .pk-kabtbl th.num{white-space:normal;width:4.6rem}
+#posko .pk-3col .pk-uid .pk-uh span{display:none}
+#posko .pk-mapcard.pk-3col{grid-template-columns:minmax(17.5rem,19rem) minmax(0,1fr) minmax(21rem,25rem)}
+#posko .pk-3col .pk-ur,#posko .pk-3col .pk-u.pk-ur{grid-template-columns:minmax(4.6rem,1fr) 2.3rem 2.6rem 3rem 2.4rem;gap:4px;padding:6px 6px;font-size:12px}
+#posko .pk-3col .pk-un{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#posko .pk-3col .pk-uth{font-size:10px;line-height:1.15;align-items:end}
+#posko .pk-3col .pk-uth span{white-space:normal;overflow-wrap:anywhere}
+#posko .pk-3col .pk-uh{flex-wrap:wrap}
