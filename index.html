@@ -15,7 +15,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 <link rel="stylesheet" href="slides-tab.css">
 <link rel="stylesheet" href="kondisi-tab.css?v=20261203d">
 <link rel="stylesheet" href="hirarki-tab.css">
-<link rel="stylesheet" href="posko-tab.css?v=20261205g">
+<link rel="stylesheet" href="posko-tab.css?v=20261205j">
 <link rel="stylesheet" href="workplan-tab.css">
 <link rel="stylesheet" href="gangguan-ps-tab.css?v=20261116ig">
 <link rel="stylesheet" href="hi-tab.css?v=20261116u">
@@ -1764,8 +1764,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
           <div class="pk-tip" id="pk-tip" hidden></div>
           <div class="hxm-coord" id="pk-coord" aria-hidden="true"></div>
         </div>
-        <p class="ss-note" id="pk-note"></p>
-        <p class="ss-note pk-src2">Sumber: koordinat_posko_yantek_sumkal_update.xlsx sheet All UID (1.570 titik posko, nama posko, jumlah yantek, Longitude, Latitude), kolom Nama Vendor Pelaksana di sheet tiap UID, dan batas wilayah Kepmendagri 2025 yang dipakai Disaster Dashboard. Posko dan gardu dihitung di kab/kota yang memuat titik koordinatnya. Gardu dengan posko = gardu distribusi yang punya posko dalam 20 km (jarak tempuh lewat jalan, sungai, dan penyeberangan; batas bisa diubah di optimasi posko); gardu dengan posko terbanyak = gardu dengan jumlah posko dalam radius paling banyak. Kepulauan Riau dihitung di UID RKR (Kota Batam dilayani PLN Batam).</p>
+        <p class="ss-note" id="pk-note" hidden></p>
       </div>
       <section class="pk-kabside" id="pk-tbl-wrap" aria-label="Daftar kabupaten/kota">
         <div class="pk-kabin">
@@ -3046,7 +3045,7 @@ SSD.calc('up3_yoy', {
 <script src="db-tab.js?v=20261118"></script>
 <script src="bencana-posko.js?v=20261124"></script>
 <script src="bencana-tab.js?v=20261131"></script>
-<script src="posko-tab.js?v=20261205c"></script>
+<script src="posko-tab.js?v=20261205e"></script>
 <script src="hi-tab.js?v=20261202"></script>
 
 <script>

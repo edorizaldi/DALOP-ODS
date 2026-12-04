@@ -450,7 +450,7 @@
     $('pk-tbody').innerHTML = K.map((k) => { const o = st[idx.get(k)]; const n = k.posko.length; const bg = o.best >= 0 ? gInfo(o.best) : null;
       // tabel ringkas di samping peta: nama kab/kota (+ UID bila seluruh Sumkal) dan gardu dengan posko terbanyak sebagai baris kedua
       return `<tr class="${o.unc ? 'nol' : ''}" data-ki="${idx.get(k)}"><td><b>${esc(short(k.n))}</b>${tu ? '' : ` <span class="pk-muted">· ${esc(UNAME[k.uid])}</span>`}
-        <small class="pk-best">${bg ? `Terbanyak: ${esc(bg.nama || bg.kode)} · ${esc(bg.peny)} · <b>${f0.format(O.pc[o.best])} posko</b>` : 'Belum ada gardu dengan posko'}</small></td>
+        <small class="pk-best" title="${bg ? esc(`Gardu dengan posko terbanyak: ${bg.nama || bg.kode} · ${bg.peny} · ${O.pc[o.best]} posko`) : ''}">${bg ? `Terbanyak <b>${f0.format(O.pc[o.best])} posko</b>: ${esc(bg.nama || bg.kode)} · ${esc(bg.peny)}` : 'Belum ada gardu dengan posko'}</small></td>
         <td class="num">${n ? f0.format(n) : '<span class="pk-zero">0</span>'}</td>
         <td class="num"><b>${f0.format(o.cov)}</b>${o.n ? `<small class="pk-muted">${f1.format(o.cov / o.n * 100)}% dari ${f0.format(o.n)}</small>` : ''}</td>
         <td class="num">${o.unc ? `<b class="pk-zero">${f0.format(o.unc)}</b>` : '–'}</td></tr>`; }).join('') || '<tr><td colspan="4" class="pk-muted">Tidak ada kab/kota yang cocok.</td></tr>';

@@ -168,3 +168,21 @@
 #posko .pk-3col .pk-uth{font-size:10px;line-height:1.15;align-items:end}
 #posko .pk-3col .pk-uth span{white-space:normal;overflow-wrap:anywhere}
 #posko .pk-3col .pk-uh{flex-wrap:wrap}
+/* satu layar: tabel UID | peta | daftar kab/kota setinggi layar (dikurangi kepala halaman) */
+#posko .pk-mapcard.pk-3col{grid-template-columns:minmax(15rem,16.5rem) minmax(0,1fr) minmax(19rem,22rem);gap:10px;padding:10px;height:calc(100vh - 132px);min-height:34rem;align-items:stretch}
+#posko .pk-3col .pk-mapcol{display:flex;flex-direction:column;min-height:0}
+#posko .pk-3col .pk-body{flex:1;height:auto;min-height:0}
+#posko .pk-3col .pk-uid{overflow:auto;min-height:0}
+#posko .pk-3col .pk-kabside{min-height:0}
+#posko #pk-note[hidden]{display:none}
+@media (max-width:80rem){#posko .pk-mapcard.pk-3col{height:auto}#posko .pk-3col .pk-body{height:clamp(420px,70vh,720px);flex:none}}
+#posko .pk-mapcard.pk-3col{grid-template-columns:minmax(16rem,17rem) minmax(0,1fr) minmax(19rem,22rem)}
+#posko .pk-3col .pk-ur,#posko .pk-3col .pk-u.pk-ur{grid-template-columns:minmax(5.2rem,1fr) 2rem 2.4rem 2.9rem 2rem;gap:3px;padding:5px 5px;font-size:12px}
+#posko .pk-3col .pk-kabtbl{table-layout:fixed}
+#posko .pk-3col .pk-kabtbl th:nth-child(2),#posko .pk-3col .pk-kabtbl td:nth-child(2){width:2.6rem}
+#posko .pk-3col .pk-kabtbl th:nth-child(3),#posko .pk-3col .pk-kabtbl td:nth-child(3){width:4.6rem}
+#posko .pk-3col .pk-kabtbl th:nth-child(4),#posko .pk-3col .pk-kabtbl td:nth-child(4){width:3.4rem}
+#posko .pk-3col .pk-kabtbl th{font-size:11px;line-height:1.2}
+#posko .pk-3col .pk-kabtbl .pk-best{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#posko .pk-3col .pk-ur,#posko .pk-3col .pk-u.pk-ur{grid-template-columns:minmax(4.8rem,1fr) 2rem 2.4rem 2.9rem 2.8rem}
+#posko .pk-3col .pk-uth span{overflow-wrap:normal;word-break:normal}
