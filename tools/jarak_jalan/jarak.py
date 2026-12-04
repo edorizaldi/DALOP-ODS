@@ -1,0 +1,83 @@
+# Jarak tempuh posko -> gardu (Dijkstra), usulan posko baru, tulis posko_jalan_<reg>.js
+import numpy as np, json, sys, time, base64, os
+from scipy.spatial import cKDTree
+from scipy.sparse import csr_matrix
+from scipy.sparse.csgraph import dijkstra, connected_components
+REG=sys.argv[1]; REPO=os.environ.get('REPO','.')
+# Bangka-Belitung ada di ekstrak Geofabrik Kalimantan, bukan Sumatera
+UIDR={'kal':['KALBAR','KALSELTENG','KALTIMRA','BABEL'],'sum':['ACEH','SUMUT','SUMBAR','RKR','S2JB','LAMPUNG']}[REG]
+V0=40.0; ACC=V0/20.0; PEN_DERMAGA=7.5/60*V0; LIM=50.0; RS=[20,30,40,50]; K=5
+def js(p,key):
+    s=open(os.path.join(REPO,p)).read(); i=s.index('=',s.index(key)); return json.loads(s[i+1:].rstrip().rstrip(';'))
+glo=[];gla=[];gu=[];cnt=[]
+for ui,u in enumerate(UIDR):
+    c=0
+    for f in js(f'hx_geo_{u}.js',f'"hx_geo_{u}"')['f']:
+        fl=f[6] or []
+        for i in range(0,len(fl),3):
+            if not fl[i] or not fl[i+1] or fl[i+2]==-2: continue
+            glo.append(fl[i]/1e5); gla.append(fl[i+1]/1e5); gu.append(ui); c+=1
+    cnt.append(c)
+plo=np.array(glo); pla=np.array(gla); gu=np.array(gu); nG=len(plo)
+PY=js('posko_yantek.js','"posko_yantek"'); pk=np.array([(i,p[5],p[6]) for i,p in enumerate(PY) if p[0] in UIDR]); nP=len(pk)
+print(REG,'gardu',dict(zip(UIDR,cnt)),'posko',nP)
+g=np.load(f'graph_{REG}.npz'); lon,lat,kind=g['lon'],g['lat'],g['kind']; A,B,W,M=g['A'],g['B'],g['W'],g['M']
+N0=len(lon)
+nc,lab=connected_components(csr_matrix((np.ones(len(A),np.int8),(A,B)),shape=(N0,N0)),directed=False); big=np.bincount(lab)[lab]>=300
+def xy(lo,la): return np.c_[lo*111.32*np.cos(np.radians(la)), la*110.57]
+road=np.where((kind==0)&big)[0]; wat=np.where((kind==1)&big)[0]
+Tr=cKDTree(xy(lon[road],lat[road])); Tw=cKDTree(xy(lon[wat],lat[wat]))
+qlo=np.concatenate([plo,pk[:,1]]); qla=np.concatenate([pla,pk[:,2]]); Q=xy(qlo,qla); dr,jr=Tr.query(Q); dw,jw=Tw.query(Q)
+ext=N0+np.arange(len(qlo)); use=(dw<3)&(dw<dr)
+A2=np.concatenate([A,ext,ext[use]]).astype(np.int32); B2=np.concatenate([B,road[jr],wat[jw[use]]]).astype(np.int32)
+W2=np.concatenate([W,dr*ACC,dw[use]*ACC+PEN_DERMAGA]); M2=np.concatenate([M,np.full(len(ext),4),np.full(int(use.sum()),5)]).astype(np.int8)
+print('jarak ke jalan: >2 km %d gardu, >5 km %d; akses sungai %d'%((dr[:nG]>2).sum(),(dr[:nG]>5).sum(),use[:nG].sum()))
+N=N0+len(qlo)
+def graph(mask): return csr_matrix((W2[mask].astype(np.float64)+1e-6,(A2[mask],B2[mask])),shape=(N,N))
+Gall=graph(np.ones(len(A2),bool)); Groad=graph(np.isin(M2,[0,4]))
+src=ext[nG:]; gidx=ext[:nG]
+def run(Gm,srcs,lim,cols,bs=4):
+    out=np.full((len(srcs),len(cols)),np.inf,np.float32); t=time.time()
+    for s in range(0,len(srcs),bs): out[s:s+bs]=dijkstra(Gm,directed=False,indices=srcs[s:s+bs],limit=lim)[:,cols]
+    print(' dijkstra',len(srcs),'%.0fs'%(time.time()-t)); return out
+Dm=run(Gall,src,LIM,gidx); nm=Dm.min(0)
+Dr=run(Groad,src,LIM,gidx); viaw=(nm+0.05<Dr.min(0))&(nm<=LIM); del Dr
+order=np.argsort(Dm,axis=0)[:K]; dK=np.take_along_axis(Dm,order,0); okK=np.isfinite(dK)&(dK<=LIM)
+pid=pk[:,0].astype(int)
+P5=np.where(okK,pid[order],65535).T.astype('<u2'); D5=np.where(okK,np.round(dK*10),0).T.astype('<u2')
+C=np.minimum(np.stack([(Dm<=R).sum(0) for R in RS],1),255).astype(np.uint8)
+F=(viaw.astype(np.uint8)|((dr[:nG]>2).astype(np.uint8)*2))
+r=np.pi/180
+Sm=np.full(nG,np.inf)
+for s in range(0,nP,64):
+    y=pk[s:s+64,2][:,None]; x=pk[s:s+64,1][:,None]
+    Sm=np.minimum(Sm,(2*6371*np.arcsin(np.sqrt(np.sin((y-pla)*r/2)**2+np.cos(pla*r)*np.cos(y*r)*np.sin((x-plo)*r/2)**2))).min(0))
+for R in RS: print(R,'km: jarak tempuh %.1f%% | garis lurus %.1f%%'%((nm<=R).mean()*100,(Sm<=R).mean()*100),' '.join('%s %.1f/%.1f'%(u,(nm[gu==i]<=R).mean()*100,(Sm[gu==i]<=R).mean()*100) for i,u in enumerate(UIDR)))
+print('rute terdekat lewat air:',viaw.sum())
+del Dm
+TAM={}; SISA={}
+for R in RS:
+    un=np.where(~(nm<=R))[0]; cell={}
+    for k in un: cell.setdefault((round(pla[k]/0.05),round(plo[k]/0.05)),[]).append(k)
+    ca=np.array([np.mean(pla[v]) for v in cell.values()]); cl=np.array([np.mean(plo[v]) for v in cell.values()])
+    d1,j1=Tr.query(xy(cl,ca)); srcs=road[j1]; acc=d1*ACC; cov=[]; t=time.time()
+    cols=gidx[un]
+    for s in range(0,len(srcs),4):
+        Dc=dijkstra(Gall,directed=False,indices=srcs[s:s+4],limit=R)[:,cols]
+        for i in range(Dc.shape[0]): cov.append(set(np.where(Dc[i]+acc[s+i]<=R)[0]))
+    done=set(); tam=[]
+    while cov:
+        best=max(range(len(cov)),key=lambda i:len(cov[i]-done)); m=cov[best]-done
+        if len(m)<10: break
+        done|=m; u=np.bincount(gu[un[list(m)]],minlength=len(UIDR)).argmax()
+        tam.append([round(float(ca[best]),5),round(float(cl[best]),5),UIDR[u],len(m)])
+    left=np.setdiff1d(np.arange(len(un)),list(done)); TAM[str(R)]=tam
+    SISA[str(R)]={u:int((gu[un[left]]==i).sum()) for i,u in enumerate(UIDR)}
+    print(R,'km: kandidat',len(cl),'usulan',len(tam),'menutup',len(done),'sisa',len(left),'%.0fs'%(time.time()-t))
+b64=lambda a: base64.b64encode(np.ascontiguousarray(a).tobytes()).decode()
+off=np.cumsum([0]+cnt); out={'v':2,'reg':REG,'osm':f'{"Sumatera" if REG=="sum" else "Kalimantan"} OpenStreetMap 3 Des 2026','R':RS,'K':K,
+ 'asumsi':{'jalan':40,'track':20,'sungai_utama':25,'sungai_lain':10,'kanal':8,'kapal':20,'dermaga_menit':15,'penyeberangan_menit':30,'akses':20},'g':{},'tambah':TAM,'sisa':SISA}
+for i,u in enumerate(UIDR):
+    a,b=off[i],off[i+1]; out['g'][u]={'n':int(b-a),'p':b64(P5[a:b]),'d':b64(D5[a:b]),'c':b64(C[a:b]),'f':b64(F[a:b])}
+s=f'window.__D=window.__D||{{}};window.__D["posko_jalan_{REG}"]='+json.dumps(out,separators=(',',':'))+';\n'
+open(os.path.join(REPO,f'posko_jalan_{REG}.js'),'w').write(s); print('bytes',len(s))

@@ -1,14 +1,15 @@
-# Jarak tempuh gardu–posko (Kalimantan)
+# Jarak tempuh gardu–posko (jalan + sungai + penyeberangan)
 
-Menghasilkan `posko_jalan.js` dari peta OpenStreetMap (Geofabrik `kalimantan-latest.osm.pbf`).
-Jalankan dari root repo setelah menyalin file pbf sebagai `kal.pbf`:
+Menghasilkan `posko_jalan_kal.js` (Kalbar, Kalselteng, Kaltimra, Babel) dan `posko_jalan_sum.js`
+(Aceh, Sumut, Sumbar, Riau & Kepri, S2JB, Lampung) dari peta OpenStreetMap Geofabrik:
+`asia/indonesia/kalimantan-latest.osm.pbf` (simpan sebagai `kal.pbf`; ekstrak ini juga memuat Bangka-Belitung)
+dan `asia/indonesia/sumatra-latest.osm.pbf` (simpan sebagai `sum.pbf`).
 
     pip install osmium scipy numpy
-    python3 tools/jarak_jalan/ext.py    # ambil jalan, sungai, penyeberangan -> ways.pkl
-    python3 tools/jarak_jalan/build.py  # graf + titik pindah dermaga -> graph.npz
-    python3 tools/jarak_jalan/pts.py    # gardu (hx_geo_KAL*) dan posko (posko_yantek.js) -> pts.npz
-    python3 tools/jarak_jalan/run.py    # Dijkstra dari tiap posko (batas 50 km setara jalan)
-    python3 tools/jarak_jalan/out.py    # 5 posko terdekat per gardu, jumlah posko per radius, usulan posko baru -> posko_jalan.js
+    python3 ext.py kal && python3 build.py kal      # graf jalan + sungai + penyeberangan
+    REPO=/path/ke/repo python3 jarak.py kal         # Dijkstra dari tiap posko, usulan posko baru -> posko_jalan_kal.js
+    (sama untuk sum)
 
-Ulangi pts.py sampai out.py bila data posko atau gardu berubah. File antara (pkl, npz, npy) jangan di-commit.
-Asumsi kecepatan ada di build.py (SPD, PEN_*) dan dicatat di posko_jalan.js (`asumsi`).
+Jalankan ulang jarak.py bila data posko (posko_yantek.js) atau gardu (hx_geo_*.js) berubah.
+Asumsi kecepatan: build.py (SPD, PEN_*), daftar sungai utama: ext.py (MAJOR). File antara (npz) jangan di-commit.
+Memori: Sumatera butuh sekitar 5 GB RAM dan 15 menit.

@@ -17,7 +17,7 @@
   const short = (n) => String(n || '').replace(/^Kabupaten\s+/i, 'Kab. ');
 
   // ---------- muat data saat tab dibuka ----------
-  const LAZY = ['posko_yantek', 'wilayah_kab', 'wilayah_kec', 'posko_jalan', ...UIDS.map((u) => 'hx_geo_' + u)];
+  const LAZY = ['posko_yantek', 'wilayah_kab', 'wilayah_kec', 'posko_jalan_kal', 'posko_jalan_sum', ...UIDS.map((u) => 'hx_geo_' + u)];
   const loading = new Set();
   const need = () => {
     let ready = true;
@@ -94,7 +94,15 @@
   }
   const gInfo = (k) => { const r = G.ref[k], f = G.feeders[Math.floor(r / 65536)], j = r % 65536; return { kode: f.gk[j] || '', nama: f.gn[j] || '', peny: f.nama || f.kode }; };
   // data jarak tempuh (jalan + sungai + kapal) per gardu: K posko terdekat (indeks posko, km setara jalan x10)
-  const jalan = () => { const J = window.__D.posko_jalan; return J && J.g ? J : null; };
+  // dua berkas (Kalimantan, Sumatera); isi per UID disimpan biner (base64): p/d Uint16 (posko, km x10; 65535 = tidak ada), c Uint8 (jumlah posko per radius), f Uint8 (1 = lewat sungai/kapal, 2 = > 2 km dari jalan)
+  let JJ = null;
+  const b64 = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return T === Uint8Array ? u : new T(u.buffer); };
+  const jalan = () => {
+    if (JJ) return JJ.g ? JJ : null; const parts = ['posko_jalan_kal', 'posko_jalan_sum'].map((k) => window.__D[k]).filter((x) => x && x.g);
+    if (!parts.length) return null; JJ = { R: parts[0].R, K: parts[0].K, g: {}, tambah: {}, sisa: {} };
+    parts.forEach((x) => { Object.entries(x.g).forEach(([u, o]) => { const p = Int32Array.from(b64(o.p, Uint16Array), (v) => (v === 65535 ? -1 : v)); JJ.g[u] = { n: o.n, p, d: b64(o.d, Uint16Array), c: b64(o.c, Uint8Array), f: b64(o.f, Uint8Array) }; });
+      x.R.forEach((R) => { (JJ.tambah[R] = JJ.tambah[R] || []).push(...(x.tambah[R] || [])); JJ.sisa[R] = Object.assign(JJ.sisa[R] || {}, x.sisa[R] || {}); }); });
+    return JJ; };
   const jTop = (k) => { const J = jalan(); const jg = J && J.g[UIDS[G.uid[k]]]; if (!jg || G.li[k] >= jg.n) return null; const o = G.li[k] * J.K, r = [];
     for (let i = 0; i < J.K; i++) { const p = jg.p[o + i]; if (p < 0) break; r.push([p, jg.d[o + i] / 10]); } return r; };
   const menit = (km) => Math.round(km / 40 * 60);
@@ -110,7 +118,7 @@
     const pLat = Float64Array.from(D.posko.map((p) => p.lat)), pLon = Float64Array.from(D.posko.map((p) => p.lon)); const pg = gridOf(pLat, pLon, D.posko.length);
     const np = new Int32Array(n).fill(-1), nd = new Float32Array(n);
     const pc = new Uint16Array(n); // jumlah posko dalam radius R per gardu
-    // Kalimantan: jarak tempuh lewat jalan + sungai + penyeberangan (posko_jalan.js, dihitung dari OpenStreetMap); UID lain: garis lurus
+    // jarak tempuh lewat jalan + sungai + penyeberangan (posko_jalan_kal/sum.js, dari OpenStreetMap); garis lurus hanya bila data jarak tempuh tidak ada
     const J = jalan(), ri = J ? J.R.indexOf(R) : -1; const viaAir = new Uint8Array(n); const isJ = new Uint8Array(n);
     for (let k = 0; k < n; k++) {
       const jg = ri >= 0 && J.g[UIDS[g.uid[k]]];
@@ -118,7 +126,7 @@
       let b = -1, bd = Infinity, c = 0; within(pg, pLat, pLon, g.lat[k], g.lon[k], R, (i, d) => { c++; if (d < bd) { bd = d; b = i; } }); np[k] = b; nd[k] = b < 0 ? NaN : bd; pc[k] = Math.min(c, 65535); }
     const load = new Int32Array(D.posko.length); for (let k = 0; k < n; k++) if (np[k] >= 0) load[np[k]]++;
     // usulan lokasi posko baru: pilih bertahap dari gardu belum terjangkau
-    const un = []; for (let k = 0; k < n; k++) if (np[k] < 0 && !isJ[k]) un.push(k); // gardu Kalimantan: usulan dihitung dengan jarak tempuh (lihat bawah)
+    const un = []; for (let k = 0; k < n; k++) if (np[k] < 0 && !isJ[k]) un.push(k); // gardu dengan data jarak tempuh: usulan dihitung terpisah (lihat bawah)
     const uLat = Float64Array.from(un.map((k) => g.lat[k])), uLon = Float64Array.from(un.map((k) => g.lon[k])); const ug = gridOf(uLat, uLon, un.length);
     const cand = new Map(); un.forEach((k, i) => { const c = Math.round(g.lat[k] / 0.05) * 100000 + Math.round(g.lon[k] / 0.05); const o = cand.get(c) || { la: 0, lo: 0, n: 0 }; o.la += uLat[i]; o.lo += uLon[i]; o.n++; cand.set(c, o); });
     const C = [...cand.values()].map((o) => ({ la: o.la / o.n, lo: o.lo / o.n }));
@@ -132,7 +140,7 @@
       const kab = D.kab.find((kb) => best.lo >= kb.bb[0] && best.lo <= kb.bb[2] && best.la >= kb.bb[1] && best.la <= kb.bb[3] && inGeom(best.lo, best.la, kb.g));
       tambah.push({ no: tambah.length + 1, lat: best.la, lon: best.lo, uid: UIDS[ui], gardu: gn, kab, p: D.posko[bp], km: bpd });
     }
-    // usulan Kalimantan (jarak tempuh) dari posko_jalan.js
+    // usulan dengan jarak tempuh dari posko_jalan_kal/sum.js
     if (ri >= 0) (J.tambah[R] || []).forEach(([la, lo, u, gn]) => {
       let bp = -1, bpd = Infinity; D.posko.forEach((p, i) => { const d = hv(la, lo, p.lat, p.lon); if (d < bpd) { bpd = d; bp = i; } });
       const kab = D.kab.find((kb) => lo >= kb.bb[0] && lo <= kb.bb[2] && la >= kb.bb[1] && la <= kb.bb[3] && inGeom(lo, la, kb.g));
@@ -231,7 +239,7 @@
   }
   const pickGardu = (x, y, rad) => { if (!scr) return -1; let b = -1, bd = rad * rad; const cx = x >> 3, cy = y >> 3;
     for (let i = cx - 1; i <= cx + 1; i++) for (let j = cy - 1; j <= cy + 1; j++) { const a = scr.grid.get(i * 4096 + j); if (!a) continue; for (const k of a) { const d = (scr.xs[k] - x) ** 2 + (scr.ys[k] - y) ** 2; if (d < bd) { bd = d; b = k; } } } return b; };
-  // posko untuk gardu k: Kalimantan = jarak tempuh (jalan + sungai + kapal), lainnya = garis lurus
+  // posko untuk gardu k: jarak tempuh (jalan + sungai + kapal); garis lurus bila data jarak tempuh tidak ada
   function gPosko(k, D, O) {
     const t = jTop(k);
     if (t) { const ids = t.filter(([, d]) => d <= OPT.R); return { jalan: true, ids, n: O.pc[k], near: t[0] || null, air: !!(O.viaAir[k] & 1), jauh: !!(O.viaAir[k] & 2) }; }
@@ -246,7 +254,7 @@
     if (x.ids.length) rows.push(['Posko', x.ids.slice(0, 5).map(fmt).join(', ') + (x.n > 5 ? `, +${x.n - 5} lainnya` : '')]);
     else if (x.near) rows.push(['Posko terdekat', fmt(x.near)]);
     else if (x.jalan) rows.push(['Posko terdekat', 'lebih dari 50 km tempuh']);
-    if (x.jalan) rows.push(['Jarak', x.air ? 'jalan + perahu/kapal (rute tercepat melewati sungai atau penyeberangan)' : 'lewat jalan']);
+    if (x.jalan && x.near) rows.push(['Jarak', x.air ? 'jalan + perahu/kapal (rute tercepat melewati sungai atau penyeberangan)' : 'lewat jalan']);
     if (x.jauh) rows.push(['Catatan', 'gardu lebih dari 2 km dari jalan di OpenStreetMap']);
     return [gi.nama || gi.kode || 'Gardu', rows, x];
   }
@@ -311,7 +319,7 @@
     $('pk-legend').innerHTML = uid
       ? '<b>Jumlah posko per kab/kota</b>' + LEG.map(([n, l]) => `<span><i style="background:${COL(n)}"></i>${l}</span>`).join('') + GLEG
       : UIDS.map((u) => `<span><i style="background:${UCOL[u]}"></i>${esc(UNAME[u])}</span>`).join('') + GLEG + '<span><i style="background:var(--color-bad)"></i>Kab/kota tanpa posko (saat UID disorot)</span>';
-    $('pk-note').textContent = `Titik = ${f0.format(G.n)} gardu distribusi (Database Aset, ALL DATA ASET JARINGAN sheet Gardu). Arahkan kursor ke gardu untuk menampilkan posko dalam ${OPT.R} km dan jumlahnya; Kalimantan memakai jarak tempuh lewat jalan, sungai, dan penyeberangan (OpenStreetMap), UID Sumatera masih garis lurus; ` + (uid ? 'arahkan ke kab/kota untuk jumlah posko atau posko terdekat; klik kab/kota untuk melihatnya di daftar kab/kota.' : 'klik UID untuk memperbesar.') + (D.tanpaKab.length ? ` ${D.tanpaKab.length} titik posko berada di luar batas kab/kota Sumkal dan tidak dihitung.` : '');
+    $('pk-note').textContent = `Titik = ${f0.format(G.n)} gardu distribusi (Database Aset, ALL DATA ASET JARINGAN sheet Gardu). Arahkan kursor ke gardu untuk menampilkan posko dalam ${OPT.R} km dan jumlahnya; jarak = jarak tempuh lewat jalan, sungai, dan penyeberangan (OpenStreetMap); ` + (uid ? 'arahkan ke kab/kota untuk jumlah posko atau posko terdekat; klik kab/kota untuk melihatnya di daftar kab/kota.' : 'klik UID untuk memperbesar.') + (D.tanpaKab.length ? ` ${D.tanpaKab.length} titik posko berada di luar batas kab/kota Sumkal dan tidak dihitung.` : '');
   }
 
   function drawKabMap(D, O, box, kf, W, H, P, d) {
