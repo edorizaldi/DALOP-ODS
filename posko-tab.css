@@ -72,3 +72,28 @@
 #posko .pk-tblcard[hidden]{display:none}
 #posko .pk-uth>span:first-child{text-align:left}
 #posko .pk-ufoot{margin:4px 0 0;font-size:10.5px;color:var(--color-fg-muted)}
+/* gardu dan posko saat gardu disorot */
+#posko .pk-svg .gd circle{fill:#14325F;stroke:#fff;stroke-width:1;cursor:pointer}
+#posko .pk-svg .gd circle.nol{fill:#fff;stroke:#D9822B;stroke-width:1.8}
+#posko .pk-svg .gd circle:hover{stroke-width:2.4}
+#posko .pk-svg .ov{pointer-events:none}
+#posko .pk-svg .ov .rad{fill:color-mix(in srgb,#14325F 8%,transparent);stroke:#14325F;stroke-width:1;stroke-dasharray:4 3}
+#posko .pk-svg .ov line{stroke:#14325F;stroke-width:1;opacity:.6}
+#posko .pk-svg .ov .ps{fill:#F2C230;stroke:#14325F;stroke-width:1.2}
+#posko .pk-svg .ov .gsel{fill:none;stroke:#14325F;stroke-width:2}
+#posko .pk-svg.gd-hov .ul{opacity:.25}
+#posko .pk-legend i.gd{width:9px;height:9px;border-radius:50%;background:#14325F}
+#posko .pk-legend i.gd.nol{background:#fff;box-shadow:inset 0 0 0 2px #D9822B}
+#posko .pk-legend i.dot{background:#F2C230;box-shadow:inset 0 0 0 1.5px #14325F}
+/* optimasi */
+#posko .pk-optcard{margin-top:14px}
+#posko .pk-sel{font-size:12.5px;color:var(--color-fg-muted);display:inline-flex;align-items:center;gap:6px}
+#posko .pk-sel select{font:inherit;font-size:13px;padding:4px 6px;border-radius:7px;border:1px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg)}
+#posko .pk-optrule{margin:2px 0 10px}
+#posko .pk-optsum{grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:10px}
+@media (max-width:56rem){#posko .pk-optsum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#posko .pk-k.warn b{color:#C46A12}
+#posko .pk-optuid{max-height:none;margin-bottom:12px}
+#posko .pk-optuid .pk-un i{width:10px;height:10px;border-radius:3px;background:var(--uc)}
+#posko .pk-warn{color:#C46A12;font-weight:700}
+#posko .pk-opttabs .ss-chip em{font-style:normal;font-weight:700;margin-left:4px}
