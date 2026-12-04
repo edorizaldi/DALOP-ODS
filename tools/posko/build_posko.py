@@ -12,6 +12,11 @@ def val(v):
         if not m: return None
         x = m.group(1); return x[1:-1].replace('""', '"') if x.startswith('"') else float(x)
     return v
+# penyeragaman nama vendor (permintaan 4 Des 2026): semua penulisan PLN Services / PLN Electricity Services -> "PLN Services"
+PLN_SERVICES = {'PLN ES', 'PT PLN ELECTRICITY SERVICES', 'PT.PLN ELECTRICITY SERVICES', 'PT. PLN ELECTRICITY SERVICES', 'PT PLN ELECTRICITY SERVICES (PLN ES)',
+                'PLN SERVICES', 'PLN SERVICE', 'PLN S', 'PLN SERVICES (DULU NUSA DAYA)'}
+def vendor(v):
+    return 'PLN Services' if v.upper() in PLN_SERVICES else v
 cl = lambda v: re.sub(r'\s+', ' ', str(v)).strip() if v not in (None, '') else ''
 A = list(wb['All UID'].iter_rows(values_only=True)); H = A[0]
 ix = {h: i for i, h in enumerate(H)}; iLo, iLa = ix['Longitude baru'], ix['Latitude baru']
@@ -23,7 +28,7 @@ res = []; skip = 0
 for r in A[1:]:
     lo, la = val(r[iLo]), val(r[iLa])
     if lo in (None, '') or la in (None, ''): skip += 1; continue
-    row = sh[r[0]][r[1] - 1]; ven = cl(val(row[vcol[r[0]]])) if len(row) > vcol[r[0]] else ''
+    row = sh[r[0]][r[1] - 1]; ven = vendor(cl(val(row[vcol[r[0]]]))) if len(row) > vcol[r[0]] else ''
     up3 = re.sub(r'^UP3\s+', '', cl(r[ix['UP3 / Unit Pelaksana']]), flags=re.I); ulp = re.sub(r'^ULP\s+', '', cl(r[ix['ULP']]), flags=re.I)
     yt = r[ix['Jumlah Yantek']]; yt = int(yt) if isinstance(yt, (int, float)) else 0
     res.append([r[0], up3, ulp, cl(r[ix['Kantor Jaga / Posko']]), yt, round(float(lo), 7), round(float(la), 7), ven])
