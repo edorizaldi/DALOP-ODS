@@ -177,7 +177,7 @@
   const set = (o) => dash.setParams(o);
   // daftar kab/kota: tersembunyi sampai link di bawah panel UID diklik
   const showList = () => {}; // daftar kab/kota selalu tampil di samping peta
-  const showOpt = (on, scroll) => { const w = $('pk-opt-wrap'); w.hidden = !on; const l = $('pk-optlink'); if (l) { l.setAttribute('aria-expanded', String(on)); l.firstChild.textContent = (on ? 'Sembunyikan' : 'Lihat') + ' optimasi posko' + (cur && cur.uid ? ' ' + UNAME[cur.uid] : '') + ' →'; } if (on) { drawOpt(); if (scroll) w.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
+  const showOpt = (on, scroll) => { const w = $('pk-opt-wrap'); w.hidden = !on; const l = $('pk-optlink'); if (l) { l.setAttribute('aria-expanded', String(on)); l.firstChild.textContent = (on ? 'Sembunyikan' : 'Lihat') + ' optimasi posko' + (cur && cur.uid ? ' ' + UNAME[cur.uid] : '') + ' →'; } if (on) { drawOpt(); setTimeout(() => { if (omap) omap.invalidateSize(); }, 60); if (scroll) w.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
   $('pk-uid').addEventListener('click', (e) => { if (e.target.closest('#pk-optlink')) { showOpt($('pk-opt-wrap').hidden, true); return; } const b = e.target.closest('button[data-u]'); if (b) set({ pk_uid: b.dataset.u || null }); });
   // arahkan kursor ke baris UID: sorot UID itu di peta (tampilkan posko-nya)
   $('pk-uid').addEventListener('mouseover', (e) => { const b = e.target.closest('[data-hu]'); hoverU(b ? b.dataset.hu : ''); if (b) setTableUid(b.dataset.hu); });
@@ -476,6 +476,64 @@
 
   // ---------- optimasi posko ----------
   let optTab = 'tambah', oq = '';
+  // ---------- peta optimasi: usulan penambahan = titik berkedip; relokasi = animasi pindah dari lokasi lama ke lokasi usulan ----------
+  let oItems = [], omap = null, oBase = null, oLayer = null, oMoves = [], oAnim = 0, oKey = '', oMarks = [];
+  function drawOptMap() {
+    if (!window.L || !window.L.map || $('pk-opt-wrap').hidden) return;
+    if (!omap) {
+      omap = L.map($('pk-opt-map'), { zoomSnap: 0.25, zoomDelta: 0.5, minZoom: 4, maxZoom: 16 }).setView([-0.8, 107], 5);
+      L.control.scale({ position: 'bottomleft', imperial: false }).addTo(omap);
+      omap.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+      oLayer = L.layerGroup().addTo(omap);
+    }
+    const b0 = BASE[MS.base] || BASE.abu; if (!oBase || oBase._pkB !== MS.base) { if (oBase) omap.removeLayer(oBase); oBase = L.tileLayer(b0.u, { attribution: b0.a, maxZoom: 18, maxNativeZoom: b0.max, crossOrigin: true }).addTo(omap); oBase._pkB = MS.base; }
+    omap.invalidateSize(); oLayer.clearLayers(); oMoves = []; oMarks = [];
+    const pts = []; const tip = (h, rows) => `<b>${esc(h)}</b>` + rows.filter(Boolean).map((r) => `<br>${esc(r)}`).join('');
+    if (optTab === 'tambah') {
+      oItems.forEach((t) => { const a = [t.lat, t.lon]; pts.push(a);
+        const mk = L.marker(a, { icon: L.divIcon({ className: 'pk-blink', html: '<i></i><b></b>', iconSize: [22, 22] }), keyboard: false })
+          .bindTooltip(tip(`Usulan posko baru #${t.no}`, [UNAME[t.uid] + (t.kab ? ' · ' + short(t.kab.n) : ''), `menjangkau ${f0.format(t.gardu)} gardu belum terjangkau`, t.from ? `diisi relokasi ${t.from.nama}` : 'posko baru']), { direction: 'top', offset: [0, -8] }).addTo(oLayer);
+        oMarks.push(mk); });
+    } else {
+      oItems.forEach((x) => { const a = [x.p.lat, x.p.lon]; pts.push(a);
+        if (x.to) {
+          const b = [x.to.t.lat, x.to.t.lon]; pts.push(b);
+          L.polyline([a, b], { className: 'pk-mvline', color: '#7B3FC4', weight: 2, opacity: 0.85, dashArray: '6 6', interactive: false }).addTo(oLayer);
+          L.marker(b, { icon: L.divIcon({ className: 'pk-mvdest', html: '<i></i>', iconSize: [16, 16] }), keyboard: false })
+            .bindTooltip(tip(`Tujuan: usulan posko baru #${x.to.t.no}`, [x.to.t.kab ? short(x.to.t.kab.n) : '', `menjangkau ${f0.format(x.to.t.gardu)} gardu`, `${f1.format(x.to.km)} km dari ${x.p.nama}`]), { direction: 'top', offset: [0, -6] }).addTo(oLayer);
+        }
+        const o = L.circleMarker(a, { radius: 5, color: '#14325F', weight: 1.5, fillColor: x.to ? '#fff' : '#9aa5b1', fillOpacity: 1 })
+          .bindTooltip(tip(x.p.nama, [UNAME[x.p.uid] + (x.p.kab ? ' · ' + short(x.p.kab.n) : ''), x.q ? `berdekatan dengan ${x.q.nama} (${f1.format(x.km)} km)` : 'tidak ada gardu terdekat', x.to ? `usulan tujuan #${x.to.t.no} (${f1.format(x.to.km)} km)` : 'belum ada lokasi usulan dalam 50 km']), { direction: 'top', offset: [0, -4] }).addTo(oLayer);
+        oMarks.push(o);
+        if (x.to) { const mv = L.marker(a, { icon: L.divIcon({ className: 'pk-mvdot', html: '<i></i>', iconSize: [14, 14] }), interactive: false, keyboard: false, zIndexOffset: 500 }).addTo(oLayer); oMoves.push({ mv, a, b: [x.to.t.lat, x.to.t.lon] }); }
+      });
+    }
+    const key = [optTab, cur.uid, oq, OPT.R, OPT.TH].join('|');
+    if (key !== oKey) { oKey = key; if (pts.length) omap.fitBounds(L.latLngBounds(pts), { padding: [24, 24], maxZoom: 10 }); }
+    $('pk-opt-leg').innerHTML = optTab === 'tambah'
+      ? '<span><i class="lg-blink"></i>Usulan lokasi posko baru (berkedip)</span>'
+      : '<span><i class="lg-from"></i>Lokasi posko saat ini</span><span><i class="lg-mv"></i>Arah relokasi (bergerak)</span><span><i class="lg-to"></i>Lokasi tujuan</span><span><i class="lg-none"></i>Belum ada tujuan</span>';
+    if (oMoves.length && !oAnim) oAnim = requestAnimationFrame(animOpt);
+  }
+  function animOpt(ts) {
+    if (!oMoves.length || $('pk-opt-wrap').hidden || $('posko').hidden) { oAnim = 0; return; }
+    const T = 2400, P = 700, ph = (ts % (T + P)) / T, f = Math.min(1, ph), e = f < 0.5 ? 2 * f * f : 1 - (-2 * f + 2) ** 2 / 2;
+    oMoves.forEach(({ mv, a, b }) => mv.setLatLng([a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e]));
+    oAnim = requestAnimationFrame(animOpt);
+  }
+  // baris tabel -> sorot di peta optimasi
+  $('pk-opt-tbody').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-oi]'); if (!tr || !omap) return; const x = oItems[+tr.dataset.oi]; if (!x) return;
+    const a = x.p ? [x.p.lat, x.p.lon] : [x.lat, x.lon]; const pts = x.to ? [a, [x.to.t.lat, x.to.t.lon]] : [a];
+    omap.fitBounds(L.latLngBounds(pts), { padding: [60, 60], maxZoom: 11 }); const mk = oMarks[+tr.dataset.oi]; if (mk) setTimeout(() => mk.openTooltip(), 350);
+    $('pk-opt-tbody').querySelectorAll('tr.sel').forEach((r) => r.classList.remove('sel')); tr.classList.add('sel'); });
+  // pop-up penjelasan saat kursor di atas pilihan kategori / combo box
+  const pop = document.createElement('div'); pop.className = 'pk-pop'; pop.hidden = true; document.body.appendChild(pop);
+  const showPop = (el) => { const t = el.getAttribute('data-pop'); if (!t) return; pop.innerHTML = t; pop.hidden = false; const r = el.getBoundingClientRect(); const w = pop.offsetWidth;
+    pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; pop.style.top = (r.bottom + 8 + scrollY) + 'px'; };
+  $('pk-opt-wrap').addEventListener('mouseover', (e) => { const el = e.target.closest('[data-pop]'); if (el) showPop(el); });
+  $('pk-opt-wrap').addEventListener('mouseout', (e) => { const el = e.target.closest('[data-pop]'); if (el && !el.contains(e.relatedTarget)) pop.hidden = true; });
+  $('pk-opt-wrap').addEventListener('focusin', (e) => { const el = e.target.closest('[data-pop]'); if (el) showPop(el); });
+  $('pk-opt-wrap').addEventListener('focusout', () => { pop.hidden = true; });
   $('pk-opt-wrap').addEventListener('change', (e) => { if (e.target.id === 'pk-opt-r') { OPT.R = +e.target.value; render(); } if (e.target.id === 'pk-opt-th') { OPT.TH = +e.target.value; render(); } });
   $('pk-opt-wrap').addEventListener('click', (e) => { const b = e.target.closest('button[data-ot]'); if (b) { optTab = b.dataset.ot; drawOpt(); } });
   $('pk-opt-q').addEventListener('input', (e) => { oq = e.target.value.trim().toUpperCase(); drawOpt(); });
@@ -501,18 +559,18 @@
     const tuj = (x) => (x.to ? `No. ${x.to.t.no} · ${ll(x.to.t.lat, x.to.t.lon)}${x.to.t.kab ? ' · ' + esc(short(x.to.t.kab.n)) : ''} <span class="pk-muted">(menjangkau ${f0.format(x.to.t.gardu)} gardu)</span>` : `<span class="pk-muted">tidak ada lokasi usulan tersisa dalam ${OPT.MAXTUJ} km di UID ini</span>`);
     // urutan: posko yang sudah punya usulan tujuan lebih dulu (tujuan terdekat di atas), lalu yang belum
     const byTuj = (rest) => (a, b) => (!!b.to - !!a.to) || (a.to && b.to ? a.to.km - b.to.km : rest(a, b));
-    let head = '', rows = [];
+    let head = '', rows = []; oItems = [];
     if (optTab === 'tambah') {
       head = '<th>No.</th><th>Usulan lokasi (lat, lon)</th><th>UID</th><th>Kab/kota</th><th class="num">Gardu terjangkau</th><th>Posko terdekat saat ini</th><th class="num">Jarak</th><th>Diisi dari relokasi posko</th>';
-      rows = T.filter((t) => m(UNAME[t.uid] + ' ' + (t.kab ? t.kab.n : '') + ' ' + (t.p ? t.p.nama : '') + ' ' + (t.from ? t.from.nama : ''))).map((t) => `<tr><td>${t.no}</td><td><b>${ll(t.lat, t.lon)}</b></td><td>${esc(UNAME[t.uid])}</td><td>${esc(t.kab ? short(t.kab.n) : '–')}</td><td class="num"><b>${f0.format(t.gardu)}</b></td><td>${t.p ? esc(t.p.nama) : '–'}</td><td class="num">${f1.format(t.km)} km</td><td>${t.from ? esc(t.from.nama) : '<span class="pk-muted">posko baru</span>'}</td></tr>`);
+      oItems = T.filter((t) => m(UNAME[t.uid] + ' ' + (t.kab ? t.kab.n : '') + ' ' + (t.p ? t.p.nama : '') + ' ' + (t.from ? t.from.nama : ''))); rows = oItems.map((t, oi) => `<tr data-oi="${oi}"><td>${t.no}</td><td><b>${ll(t.lat, t.lon)}</b></td><td>${esc(UNAME[t.uid])}</td><td>${esc(t.kab ? short(t.kab.n) : '–')}</td><td class="num"><b>${f0.format(t.gardu)}</b></td><td>${t.p ? esc(t.p.nama) : '–'}</td><td class="num">${f1.format(t.km)} km</td><td>${t.from ? esc(t.from.nama) : '<span class="pk-muted">posko baru</span>'}</td></tr>`);
     } else if (optTab === 'hapus') {
       head = '<th>Posko</th><th>UID</th><th>UP3 / ULP</th><th>Lokasi</th><th class="num">Gardu terdekat</th><th>Usulan tujuan (lokasi usulan)</th><th class="num">Jarak</th>';
-      rows = H.filter((h) => m(h.p.nama + ' ' + UNAME[h.p.uid] + ' ' + h.p.up3 + ' ' + h.p.ulp + ' ' + loc(h.p))).sort(byTuj((a, b) => (isFinite(b.km) ? b.km : 1e9) - (isFinite(a.km) ? a.km : 1e9))).map((h) => `<tr><td><b>${esc(h.p.nama)}</b></td><td>${esc(UNAME[h.p.uid])}</td><td>${esc([h.p.up3, h.p.ulp].filter(Boolean).join(' / ') || '–')}</td><td>${esc(loc(h.p) || '–')}</td><td class="num">${isFinite(h.km) ? `${f1.format(h.km)} km <span class="pk-muted">(gardunya lebih dekat ke posko lain)</span>` : `<span class="pk-muted">tidak ada gardu ≤ ${OPT.R} km</span>`}</td><td>${tuj(h)}</td><td class="num">${h.to ? `<b>${f1.format(h.to.km)}</b> km` : ''}</td></tr>`);
+      oItems = H.filter((h) => m(h.p.nama + ' ' + UNAME[h.p.uid] + ' ' + h.p.up3 + ' ' + h.p.ulp + ' ' + loc(h.p))).sort(byTuj((a, b) => (isFinite(b.km) ? b.km : 1e9) - (isFinite(a.km) ? a.km : 1e9))); rows = oItems.map((h, oi) => `<tr data-oi="${oi}"><td><b>${esc(h.p.nama)}</b></td><td>${esc(UNAME[h.p.uid])}</td><td>${esc([h.p.up3, h.p.ulp].filter(Boolean).join(' / ') || '–')}</td><td>${esc(loc(h.p) || '–')}</td><td class="num">${isFinite(h.km) ? `${f1.format(h.km)} km <span class="pk-muted">(gardunya lebih dekat ke posko lain)</span>` : `<span class="pk-muted">tidak ada gardu ≤ ${OPT.R} km</span>`}</td><td>${tuj(h)}</td><td class="num">${h.to ? `<b>${f1.format(h.to.km)}</b> km` : ''}</td></tr>`);
     } else {
       head = '<th>Posko diusulkan relokasi</th><th>UID</th><th class="num">Gardu</th><th>Posko berdekatan</th><th class="num">Jarak</th><th>Usulan tujuan (lokasi usulan)</th><th class="num">Jarak</th>';
-      rows = RL.filter((r) => m(r.p.nama + ' ' + r.q.nama + ' ' + UNAME[r.p.uid])).sort(byTuj((a, b) => a.km - b.km)).map((r) => `<tr><td><b>${esc(r.p.nama)}</b> <span class="pk-muted">${esc(loc(r.p))}</span></td><td>${esc(UNAME[r.p.uid])}</td><td class="num">${f0.format(r.gl)}</td><td>${esc(r.q.nama)}</td><td class="num">${f1.format(r.km)} km</td><td>${tuj(r)}</td><td class="num">${r.to ? `<b>${f1.format(r.to.km)}</b> km` : ''}</td></tr>`);
+      oItems = RL.filter((r) => m(r.p.nama + ' ' + r.q.nama + ' ' + UNAME[r.p.uid])).sort(byTuj((a, b) => a.km - b.km)); rows = oItems.map((r, oi) => `<tr data-oi="${oi}"><td><b>${esc(r.p.nama)}</b> <span class="pk-muted">${esc(loc(r.p))}</span></td><td>${esc(UNAME[r.p.uid])}</td><td class="num">${f0.format(r.gl)}</td><td>${esc(r.q.nama)}</td><td class="num">${f1.format(r.km)} km</td><td>${tuj(r)}</td><td class="num">${r.to ? `<b>${f1.format(r.to.km)}</b> km` : ''}</td></tr>`);
     }
-    $('pk-opt-thead').innerHTML = `<tr>${head}</tr>`;
+    $('pk-opt-thead').innerHTML = `<tr>${head}</tr>`; drawOptMap();
     $('pk-opt-tbody').innerHTML = rows.join('') || `<tr><td colspan="8" class="pk-muted">Tidak ada data.</td></tr>`;
     $('pk-opt-count').textContent = `${f0.format(rows.length)} baris` + (optTab === 'tambah' && O.sisa ? ` · ${f0.format(O.sisa)} gardu belum terjangkau tersebar (< 10 gardu per lokasi), tidak diusulkan` : '');
   }
