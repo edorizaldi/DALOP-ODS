@@ -1756,7 +1756,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
         <thead><tr><th>Kab/kota</th><th>UID</th><th class="num">Posko</th><th class="num">Gardu</th><th class="num">Gardu dengan posko</th><th>Gardu dengan posko terbanyak</th><th class="num">Gardu tanpa posko</th></tr></thead>
         <tbody id="pk-tbody"></tbody>
       </table></div>
-      <p class="ss-note">Sumber: koordinat_posko_yantek_sumkal_final.xlsx (1.532 titik posko) dan batas wilayah Kepmendagri 2025 yang dipakai Disaster Dashboard. Posko dan gardu dihitung di kab/kota yang memuat titik koordinatnya. Gardu dengan posko = gardu distribusi yang punya posko dalam radius 20 km (radius bisa diubah di optimasi posko); gardu dengan posko terbanyak = gardu dengan jumlah posko dalam radius paling banyak. Kepulauan Riau dihitung di UID RKR (Kota Batam dilayani PLN Batam). Data SUMUT dan sebagian KALBAR belum mencantumkan nama posko.</p>
+      <p class="ss-note">Sumber: koordinat_posko_yantek_sumkal_final.xlsx (1.532 titik posko) dan batas wilayah Kepmendagri 2025 yang dipakai Disaster Dashboard. Posko dan gardu dihitung di kab/kota yang memuat titik koordinatnya. Gardu dengan posko = gardu distribusi yang punya posko dalam 20 km (Kalimantan: jarak tempuh lewat jalan/sungai; Sumatera: garis lurus; batas bisa diubah di optimasi posko); gardu dengan posko terbanyak = gardu dengan jumlah posko dalam radius paling banyak. Kepulauan Riau dihitung di UID RKR (Kota Batam dilayani PLN Batam). Data SUMUT dan sebagian KALBAR belum mencantumkan nama posko.</p>
     </div>
       <div class="pk-tblcard pk-optcard" id="pk-opt-wrap" hidden>
       <div class="pk-tblhead">
@@ -1764,7 +1764,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
         <label class="pk-sel">Radius posko <select id="pk-opt-r"><option value="20" selected>20 km</option><option value="30">30 km</option><option value="40">40 km</option><option value="50">50 km</option></select></label>
         <label class="pk-sel">Posko berdekatan <select id="pk-opt-th"><option value="2">&lt; 2 km</option><option value="3" selected>&lt; 3 km</option><option value="5">&lt; 5 km</option></select></label>
       </div>
-      <p class="ss-note pk-optrule">Setiap gardu distribusi masuk ke posko terdekat bila jaraknya tidak lebih dari radius; lebih dari itu gardu belum terjangkau posko. <b>Posko bisa dihilangkan</b> = posko yang tidak mendapat gardu (semua gardu di sekitarnya lebih dekat ke posko lain, atau tidak ada gardu dalam radius). <b>Usulan penambahan posko</b> = lokasi baru yang menjangkau gardu belum terjangkau terbanyak, dipilih bertahap (minimal 10 gardu per lokasi). <b>Posko perlu relokasi</b> = posko yang berdekatan dengan posko lain; yang gardunya lebih sedikit diusulkan pindah ke lokasi usulan terdekat di UID yang sama.</p>
+      <p class="ss-note pk-optrule">Setiap gardu distribusi masuk ke posko terdekat bila jaraknya tidak lebih dari radius; lebih dari itu gardu belum terjangkau posko. <b>Jarak</b>: UID Kalimantan (Kalbar, Kalselteng, Kaltimra) memakai jarak tempuh dari peta jalan OpenStreetMap (Kalimantan, 3 Des 2026), termasuk perahu di sungai dan kapal penyeberangan, dinyatakan dalam km setara jalan (waktu tempuh × 40 km/jam). Asumsi kecepatan: jalan 40 km/jam, jalan tanah (track) 20 km/jam, sungai utama (Kapuas, Mahakam, Barito, Kahayan, Katingan, dll.) 25 km/jam dengan speedboat, sungai lain 10 km/jam dengan perahu kecil, kanal/handil 8 km/jam, kapal penyeberangan 20 km/jam; tambahan 15 menit untuk naik-turun perahu di dermaga dan 30 menit untuk penyeberangan; titik di luar jalan dihitung 20 km/jam ke jalan terdekat. UID Sumatera masih garis lurus. Usulan posko baru di Kalimantan juga dipilih dengan jarak tempuh. <b>Posko bisa dihilangkan</b> = posko yang tidak mendapat gardu (semua gardu di sekitarnya lebih dekat ke posko lain, atau tidak ada gardu dalam radius). <b>Usulan penambahan posko</b> = lokasi baru yang menjangkau gardu belum terjangkau terbanyak, dipilih bertahap (minimal 10 gardu per lokasi). <b>Posko perlu relokasi</b> = posko yang berdekatan dengan posko lain; yang gardunya lebih sedikit diusulkan pindah ke lokasi usulan terdekat di UID yang sama.</p>
       <div class="pk-kpi pk-optsum" id="pk-opt-sum"></div>
       <div class="pk-tblscroll pk-optuid"><table class="pk-tbl"><tbody id="pk-opt-uid"></tbody></table></div>
       <div class="pk-tblhead pk-opttabs">
@@ -3023,7 +3023,7 @@ SSD.calc('up3_yoy', {
 <script src="db-tab.js?v=20261118"></script>
 <script src="bencana-posko.js?v=20261124"></script>
 <script src="bencana-tab.js?v=20261131"></script>
-<script src="posko-tab.js?v=20261204f"></script>
+<script src="posko-tab.js?v=20261204g"></script>
 <script src="hi-tab.js?v=20261202"></script>
 
 <script>
