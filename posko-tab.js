@@ -104,7 +104,8 @@
     const g = gardu(), n = g.n, R = OPT.R;
     const pLat = Float64Array.from(D.posko.map((p) => p.lat)), pLon = Float64Array.from(D.posko.map((p) => p.lon)); const pg = gridOf(pLat, pLon, D.posko.length);
     const np = new Int32Array(n).fill(-1), nd = new Float32Array(n);
-    for (let k = 0; k < n; k++) { let b = -1, bd = Infinity; within(pg, pLat, pLon, g.lat[k], g.lon[k], R, (i, d) => { if (d < bd) { bd = d; b = i; } }); np[k] = b; nd[k] = b < 0 ? NaN : bd; }
+    const pc = new Uint16Array(n); // jumlah posko dalam radius R per gardu
+    for (let k = 0; k < n; k++) { let b = -1, bd = Infinity, c = 0; within(pg, pLat, pLon, g.lat[k], g.lon[k], R, (i, d) => { c++; if (d < bd) { bd = d; b = i; } }); np[k] = b; nd[k] = b < 0 ? NaN : bd; pc[k] = Math.min(c, 65535); }
     const load = new Int32Array(D.posko.length); for (let k = 0; k < n; k++) if (np[k] >= 0) load[np[k]]++;
     // usulan lokasi posko baru: pilih bertahap dari gardu belum terjangkau
     const un = []; for (let k = 0; k < n; k++) if (np[k] < 0) un.push(k);
@@ -135,7 +136,7 @@
     const per = {}; UIDS.forEach((u) => { per[u] = { gardu: 0, jangkau: 0, belum: 0, tambah: 0, posko: 0, hapus: 0, relok: 0 }; });
     for (let k = 0; k < n; k++) { const o = per[UIDS[g.uid[k]]]; o.gardu++; if (np[k] >= 0) o.jangkau++; else o.belum++; }
     tambah.forEach((t) => per[t.uid].tambah++); D.posko.forEach((p) => per[p.uid] && per[p.uid].posko++); hapus.forEach((h) => per[h.p.uid] && per[h.p.uid].hapus++); relok.forEach((r) => per[r.p.uid] && per[r.p.uid].relok++);
-    const Rz = { np, nd, load, tambah, sisa, hapus, relok, per, pg, pLat, pLon }; optCache.set(key, Rz); return Rz;
+    const Rz = { np, nd, pc, load, tambah, sisa, hapus, relok, per, pg, pLat, pLon }; optCache.set(key, Rz); return Rz;
   }
 
   // ---------- interaksi ----------
@@ -145,10 +146,9 @@
   const showOpt = (on, scroll) => { const w = $('pk-opt-wrap'); w.hidden = !on; const l = $('pk-optlink'); if (l) { l.setAttribute('aria-expanded', String(on)); l.firstChild.textContent = (on ? 'Sembunyikan' : 'Lihat') + ' optimasi posko' + (cur && cur.uid ? ' ' + UNAME[cur.uid] : '') + ' →'; } if (on) { drawOpt(); if (scroll) w.scrollIntoView({ behavior: 'smooth', block: 'start' }); } };
   $('pk-uid').addEventListener('click', (e) => { if (e.target.closest('#pk-optlink')) { showOpt($('pk-opt-wrap').hidden, true); return; } if (e.target.closest('#pk-listlink')) { showList($('pk-tbl-wrap').hidden, true); return; } const b = e.target.closest('button[data-u]'); if (b) set({ pk_uid: b.dataset.u || null }); });
   // arahkan kursor ke baris UID: sorot UID itu di peta (tampilkan posko-nya)
-  $('pk-uid').addEventListener('mouseover', (e) => { const b = e.target.closest('[data-hu]'); hoverU(b ? b.dataset.hu : ''); });
+  $('pk-uid').addEventListener('mouseover', (e) => { const b = e.target.closest('[data-hu]'); hoverU(b ? b.dataset.hu : ''); if (b) setTableUid(b.dataset.hu); });
   $('pk-uid').addEventListener('mouseleave', () => hoverU(''));
   const hoverU = (u) => { const svg = $('pk-map').querySelector('svg'); if (!svg) return; svg.querySelectorAll('.ug').forEach((g) => g.classList.toggle('hov', g.dataset.u === u)); svg.classList.toggle('pk-hovering', !!u); };
-  $('pk-filter').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) set({ pk_f: b.dataset.v || null }); });
   let q = '';
   $('pk-search').addEventListener('input', (e) => { q = e.target.value.trim().toUpperCase(); drawTable(); });
 
@@ -165,8 +165,8 @@
     if (!need()) { const n = UIDS.filter((u) => window.__D && ('hx_geo_' + u) in window.__D).length; $('pk-msg').textContent = `Memuat data posko, batas wilayah dan koordinat gardu (${n}/${UIDS.length} UID)…`; return; }
     const D = build(); if (!D.kab.length || !D.posko.length) { $('pk-msg').textContent = 'Data posko atau batas wilayah belum tersedia.'; return; }
     $('pk-msg').textContent = '';
-    const p = dash.params() || {}; const uid = UIDS.includes(p.pk_uid) ? p.pk_uid : ''; const flt = p.pk_f === 'nol' ? 'nol' : '';
-    cur = { D, uid, flt };
+    const p = dash.params() || {}; const uid = UIDS.includes(p.pk_uid) ? p.pk_uid : '';
+    cur = { D, uid };
     // ringkasan atas
     const K = uid ? D.kab.filter((k) => k.uid === uid) : D.kab; const PS = uid ? D.posko.filter((x) => x.uid === uid) : D.posko;
     const nol = K.filter((k) => !k.posko.length);
@@ -184,7 +184,6 @@
       `<p class="pk-ufoot">* sebagian posko belum mengisi jumlah yantek; Sumut dan Kalselteng belum mengisi sama sekali (–).</p>` +
       `<button type="button" class="pk-listlink" id="pk-listlink" aria-controls="pk-tbl-wrap" aria-expanded="${!$('pk-tbl-wrap').hidden}">${$('pk-tbl-wrap').hidden ? 'Lihat daftar kabupaten/kota' : 'Sembunyikan daftar kabupaten/kota'}${uid ? ' ' + esc(UNAME[uid]) : ''} →</button>` +
       `<button type="button" class="pk-listlink" id="pk-optlink" aria-controls="pk-opt-wrap" aria-expanded="${!$('pk-opt-wrap').hidden}">${$('pk-opt-wrap').hidden ? 'Lihat optimasi posko' : 'Sembunyikan optimasi posko'}${uid ? ' ' + esc(UNAME[uid]) : ''} →</button>`;
-    $('pk-filter').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.v || '') === flt)));
     drawMap(); drawTable(); drawOpt();
   }
 
@@ -250,6 +249,7 @@
       o += `<circle class="gsel" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${uid ? 5 : 4}"/>`; ov.innerHTML = o; };
     const sx = (e) => { const r = svg.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
     svg.addEventListener('mousemove', (e) => {
+      const ugH = e.target.closest('.ug'); if (ugH) setTableUid(ugH.dataset.u);
       const [mx, my] = sx(e); const gk = pickGardu(mx, my, uid ? 7 : 5); const pth = e.target.closest('path[data-k]'); let head = '', rows = [];
       if (gk >= 0) { showG(gk); const gi = gInfo(gk); const ids = []; within(O.pg, O.pLat, O.pLon, G.lat[gk], G.lon[gk], OPT.R, (i, d) => ids.push([i, d])); ids.sort((a2, b2) => a2[1] - b2[1]);
         head = gi.nama || gi.kode || 'Gardu'; rows = [['Kode', gi.kode || '–'], ['Penyulang', gi.peny || '–'], ['UID', UNAME[UIDS[G.uid[gk]]]], [`Posko ≤ ${OPT.R} km`, ids.length ? f0.format(ids.length) + ' posko' : 'belum terjangkau posko']];
@@ -277,15 +277,35 @@
     $('pk-note').textContent = `Titik = ${f0.format(G.n)} gardu distribusi (Database Aset, ALL DATA ASET JARINGAN sheet Gardu). Arahkan kursor ke gardu untuk menampilkan posko dalam radius ${OPT.R} km dan jumlahnya; ` + (uid ? 'arahkan ke kab/kota untuk jumlah posko atau posko terdekat; klik kab/kota untuk melihatnya di daftar kab/kota.' : 'klik UID untuk memperbesar.') + (D.tanpaKab.length ? ` ${D.tanpaKab.length} titik posko berada di luar batas kab/kota Sumkal dan tidak dihitung.` : '');
   }
 
+  // kab/kota tiap gardu (titik dalam batas kab/kota; hanya kab/kota di UID gardu itu yang dicek), dihitung sekali
+  let gKab = null;
+  function gardKab(D) {
+    if (gKab) return gKab; const out = new Int16Array(G.n).fill(-1);
+    const byU = UIDS.map((u) => D.kab.map((k, i) => [k, i]).filter(([k]) => k.uid === u));
+    for (let j = 0; j < G.n; j++) { const lo = G.lon[j], la = G.lat[j]; const L = byU[G.uid[j]];
+      for (const [k, i] of L) { if (lo < k.bb[0] || lo > k.bb[2] || la < k.bb[1] || la > k.bb[3]) continue; if (inGeom(lo, la, k.g)) { out[j] = i; break; } } }
+    gKab = out; return out;
+  }
+  // tabel kab/kota mengikuti UID yang disorot di peta (atau UID terpilih)
+  let hovTU = '';
+  const setTableUid = (u) => { if (!u || u === hovTU || (cur && cur.uid)) return; hovTU = u; drawTable(); };
+  $('pk-tbl-all').addEventListener('click', () => { hovTU = ''; drawTable(); });
   function drawTable() {
-    if (!cur || $('pk-tbl-wrap').hidden) return; const { D, uid, flt } = cur;
-    let K = D.kab.filter((k) => (!uid || k.uid === uid) && (flt !== 'nol' || !k.posko.length));
+    if (!cur || $('pk-tbl-wrap').hidden) return; const { D } = cur; const tu = cur.uid || hovTU; const O = optim(D); const KG = gardKab(D);
+    const idx = new Map(D.kab.map((k, i) => [k, i]));
+    const st = D.kab.map(() => ({ n: 0, cov: 0, unc: 0, best: -1 }));
+    for (let j = 0; j < G.n; j++) { const ki = KG[j]; if (ki < 0) continue; const o = st[ki]; o.n++; if (O.np[j] >= 0) o.cov++; else o.unc++; if (O.pc[j] && (o.best < 0 || O.pc[j] > O.pc[o.best] || (O.pc[j] === O.pc[o.best] && O.nd[j] < O.nd[o.best]))) o.best = j; }
+    let K = D.kab.filter((k) => !tu || k.uid === tu);
     if (q) K = K.filter((k) => (short(k.n) + ' ' + k.n + ' ' + UNAME[k.uid]).toUpperCase().includes(q));
-    K.sort((a, b) => (a.posko.length ? 1 : 0) - (b.posko.length ? 1 : 0) || (b.near ? b.near.km : 0) - (a.near ? a.near.km : 0) || b.posko.length - a.posko.length || a.n.localeCompare(b.n));
-    $('pk-count').textContent = `${f0.format(K.length)} kab/kota`;
-    $('pk-tbody').innerHTML = K.map((k) => { const n = k.posko.length;
-      return `<tr class="${n ? '' : 'nol'}"><td><b>${esc(short(k.n))}</b></td><td>${esc(UNAME[k.uid])}</td><td class="num">${n ? f0.format(n) : '<span class="pk-zero">0</span>'}</td><td class="num">${n && k.yt ? f0.format(k.yt) : '–'}</td><td class="num">${n ? `${f0.format(k.kec.size)} / ${f0.format(k.nKec)}` : `0 / ${f0.format(k.nKec)}`}</td>
-        <td>${n ? '<span class="pk-muted">–</span>' : k.near ? `${esc(k.near.p.nama)} <span class="pk-muted">(${esc(short(k.near.p.kab ? k.near.p.kab.n : ''))})</span>` : '–'}</td><td class="num">${!n && k.near ? `<b>${f1.format(k.near.km)}</b> km` : ''}</td></tr>`; }).join('') || '<tr><td colspan="7" class="pk-muted">Tidak ada kab/kota yang cocok.</td></tr>';
+    K.sort((a, b) => st[idx.get(b)].unc - st[idx.get(a)].unc || st[idx.get(b)].n - st[idx.get(a)].n);
+    $('pk-tbl-h').textContent = 'Kabupaten/kota' + (tu ? ' · ' + UNAME[tu] : ' · Sumkal');
+    $('pk-tbl-all').hidden = !hovTU || !!cur.uid;
+    $('pk-count').textContent = `${f0.format(K.length)} kab/kota` + (cur.uid ? '' : ' · arahkan kursor ke wilayah UID di peta untuk mengganti isi tabel');
+    $('pk-tbody').innerHTML = K.map((k) => { const o = st[idx.get(k)]; const n = k.posko.length; const bg = o.best >= 0 ? gInfo(o.best) : null;
+      return `<tr class="${o.unc ? 'nol' : ''}"><td><b>${esc(short(k.n))}</b></td><td>${esc(UNAME[k.uid])}</td><td class="num">${n ? f0.format(n) : '<span class="pk-zero">0</span>'}</td><td class="num">${f0.format(o.n)}</td>
+        <td class="num"><b>${f0.format(o.cov)}</b>${o.n ? ` <span class="pk-muted">(${f1.format(o.cov / o.n * 100)}%)</span>` : ''}</td>
+        <td>${bg ? `${esc(bg.nama || bg.kode)} <span class="pk-muted">· ${esc(bg.peny)}</span> · <b>${f0.format(O.pc[o.best])} posko</b>` : '<span class="pk-muted">–</span>'}</td>
+        <td class="num">${o.unc ? `<b class="pk-zero">${f0.format(o.unc)}</b>` : '–'}</td></tr>`; }).join('') || '<tr><td colspan="7" class="pk-muted">Tidak ada kab/kota yang cocok.</td></tr>';
   }
 
   // ---------- optimasi posko ----------
