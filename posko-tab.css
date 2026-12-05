@@ -273,3 +273,11 @@
 #posko .pk-optuid tr[data-ou]:hover td{background:color-mix(in srgb,#2B6CB0 6%,transparent)}
 #posko .pk-optuid tr.sel td{background:color-mix(in srgb,#2B6CB0 12%,transparent)}
 #posko .pk-optuid tr.sel td:first-child{box-shadow:inset 3px 0 0 #1E3A5F}
+/* kepala halaman: 5 kotak; optimasi: kondisi sesudah + kategori di atas tabel detail */
+#posko .pk-hero .pk-kpi{grid-template-columns:repeat(5,minmax(0,1fr))}
+#posko .ss-hero.pk-hero{grid-template-columns:minmax(0,22rem) minmax(0,1fr)}
+#posko .pk-k.good b{color:#1f7a3e}
+#posko .pk-opth{margin:2px 0 6px;font-size:13px;color:var(--color-fg-muted);font-weight:600}
+#posko .pk-optcats{flex-basis:100%;margin-bottom:4px}
+#posko .pk-optcats .ss-chip em{font-style:normal;font-weight:700;margin-left:4px}
+@media (max-width:72rem){#posko .pk-hero .pk-kpi{grid-template-columns:repeat(3,minmax(0,1fr))}}
