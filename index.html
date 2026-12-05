@@ -15,7 +15,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 <link rel="stylesheet" href="slides-tab.css">
 <link rel="stylesheet" href="kondisi-tab.css?v=20261203d">
 <link rel="stylesheet" href="hirarki-tab.css">
-<link rel="stylesheet" href="posko-tab.css?v=20261205x">
+<link rel="stylesheet" href="posko-tab.css?v=20261206c">
 <link rel="stylesheet" href="workplan-tab.css">
 <link rel="stylesheet" href="gangguan-ps-tab.css?v=20261116ig">
 <link rel="stylesheet" href="hi-tab.css?v=20261116u">
@@ -1780,6 +1780,10 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
         <p class="ss-note" id="pk-note" hidden></p>
       </div>
     </div>
+    <dialog class="pk-flow" id="pk-flow" aria-labelledby="pk-flow-h">
+      <div class="pk-flowhead"><h2 id="pk-flow-h">Flowchart skema optimasi posko</h2><span class="ss-note" id="pk-flow-sub"></span><button type="button" class="pk-flowx" id="pk-flow-close" aria-label="Tutup">×</button></div>
+      <div class="pk-flowbody" id="pk-flow-body"></div>
+    </dialog>
     <div class="pk-optview" id="pk-opt-wrap" hidden>
       <header class="ss-hero pk-hero pk-ohero">
         <div class="ss-hero-main">
@@ -1792,6 +1796,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
         <aside class="pk-ouid">
           <div class="pk-uh"><b>Optimasi per UID</b><span>klik UID untuk menyaring</span></div>
           <div class="pk-tblscroll pk-optuid"><table class="pk-tbl"><tbody id="pk-opt-uid"></tbody></table></div>
+          <button type="button" class="pk-listlink pk-flowlink" id="pk-flow-open" aria-haspopup="dialog">Lihat flowchart skema optimasi →</button>
           <p class="ss-note pk-onote">Hasil ini usulan awal untuk dikaji, bukan keputusan. Arahkan kursor ke kotak di atas atau pilihan kategori untuk penjelasan.</p>
         </aside>
         <section class="pk-kabside" aria-label="Detail optimasi">
@@ -3059,7 +3064,7 @@ SSD.calc('up3_yoy', {
 <script src="db-tab.js?v=20261118"></script>
 <script src="bencana-posko.js?v=20261124"></script>
 <script src="bencana-tab.js?v=20261131"></script>
-<script src="posko-tab.js?v=20261206a"></script>
+<script src="posko-tab.js?v=20261206g"></script>
 <script src="hi-tab.js?v=20261202"></script>
 
 <script>

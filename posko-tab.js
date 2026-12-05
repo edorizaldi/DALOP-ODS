@@ -610,6 +610,78 @@
     oAnim = requestAnimationFrame(animOpt);
   }
   $('pk-opt-uid').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-ou]'); if (!tr) return; const u = tr.dataset.ou; optU = optU === u ? '' : u; oKey = ''; drawOpt(); });
+  // ---------- flowchart skema optimasi (angka mengikuti cakupan dan pilihan radius saat ini) ----------
+  function drawFlow() {
+    // simbol flowchart standar: terminal (mulai/selesai), jajar genjang (input/output), persegi panjang (proses), belah ketupat (keputusan ya/tidak)
+    const { D, uid } = cur; const O = optim(D); const sc = optU || uid; const SO = optSummary(D, O, sc);
+    const inU = (u) => !sc || u === sc; const nH = O.hapus.filter((h) => inU(h.p.uid)).length, nR = O.relok.filter((r) => inU(r.p.uid)).length;
+    const Tall = O.tambah.filter((t) => inU(t.uid)); const toU = [...O.hapus, ...O.relok].filter((x) => inU(x.p.uid) && x.to && x.to.t.kind !== 'usulan').length;
+    const nTetap = SO.nP - nH - nR;
+    const N = (v) => f0.format(v), P = (a2, b2) => f1.format(b2 ? a2 / b2 * 100 : 0) + '%';
+    const L = 165, M = 490, Rc = 815, W = 980; const S = {}; const shapes = [], arrows = [];
+    const add = (id, kind, cx, y, w, h, title, rows = [], cls = '') => { S[id] = { id, kind, cx, y, w, h, title: [].concat(title), rows, cls, l: cx - w / 2, r: cx + w / 2, b: y + h, m: y + h / 2 }; shapes.push(S[id]); };
+    const go = (pts, lab, lp) => arrows.push({ pts, lab, lp });
+    add('start', 'term', M, 10, 170, 42, 'Mulai');
+    add('in', 'io', M, 80, 600, 66, 'Input data', [`${N(SO.nG)} gardu distribusi · ${N(SO.nP)} posko (${N(SO.Y)} personel yantek)`, 'peta jalan, sungai, dan penyeberangan (OpenStreetMap)']);
+    add('p1', 'proc', M, 176, 440, 54, 'Hitung jarak tempuh tiap gardu ke posko terdekat', ['km setara jalan = waktu tempuh × 40 km/jam']);
+    add('q1', 'dec', M, 258, 250, 92, ['Jarak tempuh', `≤ ${OPT.R} km?`]);
+    add('g1', 'proc', L, 380, 280, 54, 'Gardu terjangkau', [`${N(SO.nJ)} gardu (${P(SO.nJ, SO.nG)})`], 'ok');
+    add('g2', 'proc', Rc, 380, 280, 54, 'Gardu belum terjangkau', [`${N(SO.nG - SO.nJ)} gardu`], 'warn');
+    add('q2', 'dec', L, 466, 250, 92, ['Posko menjadi posko', 'terdekat gardu?']);
+    add('k1', 'proc', Rc, 476, 280, 72, 'Kelompokkan gardu belum terjangkau', ['pilih lokasi yang menjangkau', 'gardu terbanyak']);
+    add('q3', 'dec', L, 590, 250, 92, ['Ada posko lain', `< ${OPT.TH} km?`]);
+    add('rl', 'proc', M, 488, 260, 168, 'Posko perlu relokasi', [`tidak ada gardu terdekat: ${N(nH)}`, `posko berdekatan: ${N(nR)}`, '(yang gardunya lebih sedikit)'], 'bad');
+    add('q4', 'dec', Rc, 590, 250, 92, ['Menjangkau', '≥ 10 gardu?']);
+    add('tp', 'proc', L, 714, 280, 54, 'Posko tetap', [`${N(nTetap)} posko`]);
+    add('q5', 'dec', M, 700, 250, 92, ['Ada lokasi usulan', 'kosong di UID sama?']);
+    add('lu', 'proc', Rc, 714, 280, 54, 'Lokasi usulan', [`${N(Tall.length)} lokasi`]);
+    add('pi', 'proc', M, 836, 280, 72, 'Isi lokasi usulan terdekat', ['satu lokasi untuk satu posko', `${N(SO.filled)} posko`]);
+    add('ps', 'proc', L, 836, 280, 72, 'Pindah ke kelompok gardu', ['belum terjangkau terdekat (≥ 1 km)', `${N(toU)} posko`]);
+    add('pb', 'proc', Rc, 836, 280, 72, 'Usulan penambahan posko baru', [`${N(SO.baru)} lokasi yang tidak diisi relokasi`, `butuh ${N(SO.ytNew)} personel yantek`], 'add');
+    add('out', 'io', M, 958, 760, 132, 'Output: hasil optimasi', [`gardu terjangkau ${N(SO.nJ1)} (${P(SO.nJ1, SO.nG)}) · posko ${N(SO.nP1)} · +${N(SO.addY)} personel yantek`,
+      `masih belum terjangkau ± ${N(SO.nG - SO.nJ1)} gardu, karena: jalan memutar / menyeberang sungai sehingga`, `jarak tempuh > ${OPT.R} km, tidak ada rute di peta (pulau, pedalaman),`, '> 2 km dari jalan yang tercatat di peta, atau tersebar (< 10 gardu)']);
+    add('end', 'term', M, 1118, 170, 42, 'Selesai');
+    const s0 = S; const X = (id, side) => { const o = s0[id]; return side === 'b' ? [o.cx, o.b] : side === 't' ? [o.cx, o.y] : side === 'l' ? [o.l, o.m] : [o.r, o.m]; };
+    go([X('start', 'b'), X('in', 't')]); go([X('in', 'b'), X('p1', 't')]); go([X('p1', 'b'), X('q1', 't')]);
+    go([X('q1', 'l'), [L, s0.q1.m], X('g1', 't')], 'Ya', [L + 8, s0.q1.m - 6]); go([X('q1', 'r'), [Rc, s0.q1.m], X('g2', 't')], 'Tidak', [Rc - 44, s0.q1.m - 6]);
+    go([X('g1', 'b'), X('q2', 't')]); go([X('g2', 'b'), X('k1', 't')]);
+    go([X('q2', 'r'), [s0.rl.l, s0.q2.m]], 'Tidak', [s0.q2.r + 6, s0.q2.m - 6]);
+    go([X('q2', 'b'), X('q3', 't')], 'Ya', [L + 6, s0.q2.b + 14]);
+    go([X('q3', 'r'), [s0.rl.l, s0.q3.m]], 'Ya', [s0.q3.r + 6, s0.q3.m - 6]);
+    go([X('q3', 'b'), X('tp', 't')], 'Tidak', [L + 6, s0.q3.b + 14]);
+    go([X('k1', 'b'), X('q4', 't')]); go([X('q4', 'b'), X('lu', 't')], 'Ya', [Rc + 6, s0.q4.b + 14]);
+    go([X('q4', 'r'), [W - 8, s0.q4.m], [W - 8, s0.out.y + 30], [s0.out.r - 18, s0.out.y + 30]], 'Tidak', [s0.q4.r + 4, s0.q4.m - 6]);
+    go([X('rl', 'b'), X('q5', 't')]);
+    go([X('lu', 'l'), [s0.q5.r, s0.lu.m]]);
+    go([X('q5', 'b'), X('pi', 't')], 'Ya', [M + 6, s0.q5.b + 14]);
+    go([X('q5', 'l'), [s0.q5.l - 24, s0.q5.m], [s0.q5.l - 24, s0.ps.y - 14], [L, s0.ps.y - 14], X('ps', 't')], 'Tidak', [s0.q5.l - 20, s0.q5.m + 20]);
+    go([X('lu', 'b'), X('pb', 't')], 'sisa', [Rc + 6, s0.lu.b + 18]);
+    go([X('tp', 'l'), [L - 150, s0.tp.m], [L - 150, s0.out.y + 30], [s0.out.l + 26, s0.out.y + 30]]);
+    go([X('ps', 'b'), [L, s0.out.y - 8], [s0.out.l + 120, s0.out.y - 8], [s0.out.l + 120, s0.out.y]]);
+    go([X('pi', 'b'), X('out', 't')]); go([X('pb', 'b'), [Rc, s0.out.y - 8], [s0.out.r - 120, s0.out.y - 8], [s0.out.r - 120, s0.out.y]]);
+    go([X('g1', 'l'), [L - 165, s0.g1.m], [L - 165, s0.out.y + 60], [s0.out.l + 14, s0.out.y + 60]]);
+    go([X('out', 'b'), X('end', 't')]);
+    const H = 1172;
+    let svg = `<svg viewBox="-24 0 ${W + 32} ${H}" width="100%" role="img" aria-label="Flowchart skema optimasi posko"><defs><marker id="pkar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4b5b6e"/></marker></defs>`;
+    arrows.forEach((a2) => { svg += `<polyline class="fl-ln" points="${a2.pts.map((p2) => p2.join(',')).join(' ')}" marker-end="url(#pkar)"/>`; if (a2.lab) svg += `<text class="fl-lab" x="${a2.lp[0]}" y="${a2.lp[1]}">${esc(a2.lab)}</text>`; });
+    shapes.forEach((o) => {
+      const k = o.kind;
+      if (k === 'term') svg += `<rect class="fl-b fl-term" x="${o.l}" y="${o.y}" width="${o.w}" height="${o.h}" rx="${o.h / 2}"/>`;
+      else if (k === 'io') { const sk = 18; svg += `<path class="fl-b fl-io" d="M${o.l + sk} ${o.y}H${o.r}L${o.r - sk} ${o.b}H${o.l}Z"/>`; }
+      else if (k === 'dec') svg += `<path class="fl-b fl-dec" d="M${o.cx} ${o.y}L${o.r} ${o.m}L${o.cx} ${o.b}L${o.l} ${o.m}Z"/>`;
+      else svg += `<rect class="fl-b fl-proc ${o.cls ? 'fl-' + o.cls : ''}" x="${o.l}" y="${o.y}" width="${o.w}" height="${o.h}" rx="3"/>`;
+      const nl = o.title.length + o.rows.length; let y = o.m - (nl - 1) * 8 + 5;
+      o.title.forEach((t2) => { svg += `<text class="fl-t" x="${o.cx}" y="${y}" text-anchor="middle">${esc(t2)}</text>`; y += 16; });
+      o.rows.forEach((t2) => { svg += `<text class="fl-s" x="${o.cx}" y="${y}" text-anchor="middle">${esc(t2)}</text>`; y += 16; });
+    });
+    const lg = [['term', 'Terminal (mulai/selesai)'], ['io', 'Input / output'], ['proc', 'Proses'], ['dec', 'Keputusan (ya/tidak)']];
+    svg += '</svg>';
+    $('pk-flow-body').innerHTML = `<div class="fl-legend">${lg.map(([k, t2]) => `<span><i class="fl-i-${k}"></i>${t2}</span>`).join('')}</div>` + svg;
+    $('pk-flow-sub').textContent = `${sc ? UNAME[sc] : 'Seluruh Sumkal'} · radius ${OPT.R} km jarak tempuh · posko berdekatan < ${OPT.TH} km`;
+  }
+  $('pk-flow-open').addEventListener('click', () => { drawFlow(); const d = $('pk-flow'); if (d.showModal) d.showModal(); else d.setAttribute('open', ''); });
+  $('pk-flow-close').addEventListener('click', () => { const d = $('pk-flow'); if (d.close) d.close(); else d.removeAttribute('open'); });
+  $('pk-flow').addEventListener('click', (e) => { if (e.target === $('pk-flow')) $('pk-flow').close(); });
   // baris tabel -> sorot di peta optimasi
   $('pk-opt-tbody').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-oi]'); if (!tr || !omap) return; const x = oItems[+tr.dataset.oi]; if (!x) return;
     const a = x.p ? [x.p.lat, x.p.lon] : [x.lat, x.lon]; const pts = x.to ? [a, [x.to.t.lat, x.to.t.lon]] : [a];

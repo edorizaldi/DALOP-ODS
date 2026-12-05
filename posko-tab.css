@@ -317,3 +317,39 @@
 #posko .pk-otbl th:nth-child(2),#posko .pk-otbl td:nth-child(2){width:3.6rem}
 #posko .pk-otbl th:nth-child(3),#posko .pk-otbl td:nth-child(3){width:3.6rem}
 #posko .pk-otbl th{white-space:normal;font-size:10px;line-height:1.2}
+/* flowchart skema optimasi */
+#posko .pk-flowlink{font-weight:600}
+.pk-flow{width:min(1040px,96vw);max-height:92vh;border:0;border-radius:16px;padding:0;box-shadow:0 20px 60px rgba(0,0,0,.35);background:var(--color-panel,#fff);color:var(--color-fg,#1f2a37)}
+.pk-flow::backdrop{background:rgba(15,25,40,.55)}
+.pk-flowhead{position:sticky;top:0;z-index:1;display:flex;align-items:baseline;gap:12px;padding:14px 18px 10px;background:inherit;border-bottom:1px solid var(--color-border-line,#dde3ea)}
+.pk-flowhead h2{margin:0;font-size:17px}
+.pk-flowx{all:unset;margin-left:auto;cursor:pointer;font-size:26px;line-height:1;padding:0 6px;color:#556}
+.pk-flowx:focus-visible{outline:2px solid #2f6fb3;border-radius:6px}
+.pk-flowbody{padding:12px 18px 18px;overflow:auto;max-height:calc(92vh - 60px)}
+.pk-flowbody svg{display:block;font-family:inherit}
+.pk-flowbody .fl-b{stroke-width:1.4}
+.pk-flowbody .fl-data{fill:#eef2f7;stroke:#8a97a8}
+.pk-flowbody .fl-step{fill:#fff;stroke:#1E3A5F}
+.pk-flowbody .fl-ask{fill:#fff8e6;stroke:#c98a12}
+.pk-flowbody .fl-ok{fill:#e8f5ec;stroke:#1f7a3e}
+.pk-flowbody .fl-warn{fill:#fff1e6;stroke:#E8791A}
+.pk-flowbody .fl-bad{fill:#f4ecfb;stroke:#7B3FC4}
+.pk-flowbody .fl-add{fill:#fff1e6;stroke:#E8791A;stroke-width:2}
+.pk-flowbody .fl-t{font-size:14px;font-weight:700;fill:#1f2a37}
+.pk-flowbody .fl-s{font-size:12.5px;fill:#3d4a5a}
+.pk-flowbody .fl-ln{stroke:#5b6b7f;stroke-width:1.5;fill:none}
+.pk-flowbody .fl-lab{font-size:11.5px;fill:#5b6b7f;font-style:italic}
+#posko .pk-o3 .pk-ouid .pk-optuid{flex:0 1 auto}
+#posko .pk-o3 .pk-flowlink{align-self:flex-start;margin:10px 0 4px}
+.pk-flowbody .fl-term{fill:#1E3A5F;stroke:#1E3A5F}
+.pk-flowbody .fl-term + text.fl-t{fill:#fff}
+.pk-flowbody .fl-io{fill:#eef2f7;stroke:#5b6b7f}
+.pk-flowbody .fl-proc{fill:#fff;stroke:#1E3A5F}
+.pk-flowbody .fl-dec{fill:#fff8e6;stroke:#c98a12}
+.pk-flowbody .fl-ln{stroke:#4b5b6e;stroke-width:1.4;fill:none;stroke-linejoin:round}
+.pk-flowbody .fl-lab{font-size:11.5px;fill:#4b5b6e;font-weight:600;font-style:normal}
+.fl-legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;color:#4b5b6e;margin-bottom:8px}
+.fl-legend i{display:inline-block;width:26px;height:14px;margin-right:6px;vertical-align:-2px;border:1.4px solid #1E3A5F;background:#fff}
+.fl-legend .fl-i-term{border-radius:8px;background:#1E3A5F}
+.fl-legend .fl-i-io{transform:skewX(-20deg);background:#eef2f7;border-color:#5b6b7f}
+.fl-legend .fl-i-dec{width:14px;transform:rotate(45deg);margin:0 12px 0 6px;background:#fff8e6;border-color:#c98a12}
