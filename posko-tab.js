@@ -19,14 +19,19 @@
   // ---------- muat data saat tab dibuka ----------
   const DATA_V = '20261204f';
   const LAZY = ['posko_yantek', 'wilayah_kab', 'wilayah_kec', 'posko_jalan_kal', 'posko_jalan_sum', ...UIDS.map((u) => 'hx_geo_' + u)];
-  const loading = new Set();
+  // pemuatan berkas data: bila satu berkas tidak selesai dalam 25 detik (mis. CDN pratinjau lambat), dicoba ulang sampai 2 kali
+  const loading = new Set(), tries = {}, gagal = new Set();
   const need = () => {
     let ready = true;
     LAZY.forEach((id) => {
-      if (window.__D && id in window.__D) return; ready = false; if (loading.has(id)) return; loading.add(id);
-      const s = document.createElement('script'); s.src = id + '.js?v=' + DATA_V; // naikkan DATA_V bila berkas data posko/jarak diganti
-      s.onload = () => { loading.delete(id); render(); };
-      s.onerror = () => { loading.delete(id); window.__D[id] = []; render(); };
+      if (window.__D && id in window.__D) return; ready = false; if (loading.has(id) || gagal.has(id)) return; loading.add(id);
+      const n = (tries[id] = (tries[id] || 0) + 1);
+      const s = document.createElement('script'); s.src = id + '.js?v=' + DATA_V + (n > 1 ? '&r=' + n + Date.now() : ''); // naikkan DATA_V bila berkas data posko/jarak diganti
+      const done = () => { clearTimeout(t); loading.delete(id); };
+      const retry = () => { done(); s.remove(); if (tries[id] >= 3) { gagal.add(id); window.__D = window.__D || {}; } render(); };
+      const t = setTimeout(retry, 25000);
+      s.onload = () => { done(); if (!(window.__D && id in window.__D)) { retry(); return; } render(); };
+      s.onerror = retry;
       document.head.appendChild(s);
     });
     return ready;
@@ -250,7 +255,10 @@
 
   function render() {
     if (dash.params().tab !== 'posko') return;
-    if (!need()) { const n = UIDS.filter((u) => window.__D && ('hx_geo_' + u) in window.__D).length; $('pk-msg').textContent = `Memuat data posko, batas wilayah dan koordinat gardu (${n}/${UIDS.length} UID)…`; return; }
+    if (!need()) {
+      if (gagal.size) { $('pk-msg').textContent = `Gagal memuat ${[...gagal].map((x) => x + '.js').join(', ')}. Muat ulang halaman (Ctrl/Cmd + Shift + R).`; return; }
+      const n = UIDS.filter((u) => window.__D && ('hx_geo_' + u) in window.__D).length; const ulang = [...loading].filter((x) => tries[x] > 1);
+      $('pk-msg').textContent = `Memuat data posko, batas wilayah dan koordinat gardu (${n}/${UIDS.length} UID)…` + (ulang.length ? ` Mencoba ulang ${ulang.join(', ')}.` : ''); return; }
     const D = build(); if (!D.kab.length || !D.posko.length) { $('pk-msg').textContent = 'Data posko atau batas wilayah belum tersedia.'; return; }
     $('pk-msg').textContent = '';
     const p = dash.params() || {}; const uid = UIDS.includes(p.pk_uid) ? p.pk_uid : '';
