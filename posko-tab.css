@@ -269,3 +269,7 @@
 #posko .pk-optgrid .pk-optuid th{white-space:normal;font-size:11px;line-height:1.25;vertical-align:bottom}
 #posko .pk-optgrid .pk-optuid td,#posko .pk-optgrid .pk-optuid th{padding:6px 6px}
 #posko .pk-optgrid .pk-optuid table{font-size:12.5px}
+#posko .pk-optuid tr[data-ou]{cursor:pointer}
+#posko .pk-optuid tr[data-ou]:hover td{background:color-mix(in srgb,#2B6CB0 6%,transparent)}
+#posko .pk-optuid tr.sel td{background:color-mix(in srgb,#2B6CB0 12%,transparent)}
+#posko .pk-optuid tr.sel td:first-child{box-shadow:inset 3px 0 0 #1E3A5F}

@@ -113,7 +113,7 @@
   const gridOf = (lats, lons, n) => { const m = new Map(); for (let i = 0; i < n; i++) { const k = Math.floor(lats[i] / CELL) * 4096 + Math.floor(lons[i] / CELL); let a = m.get(k); if (!a) m.set(k, a = []); a.push(i); } return m; };
   const within = (grid, lats, lons, la, lo, km, cb) => { const rc = Math.ceil(km / 111 / CELL) + 1, cy = Math.floor(la / CELL), cx = Math.floor(lo / CELL);
     for (let y = cy - rc; y <= cy + rc; y++) for (let x = cx - rc; x <= cx + rc; x++) { const a = grid.get(y * 4096 + x); if (!a) continue; for (const i of a) { const d = hv(la, lo, lats[i], lons[i]); if (d <= km) cb(i, d); } } };
-  const OPT = { R: 20, TH: 3, MAXTUJ: 50 }; const optCache = new Map();
+  const OPT = { R: 20, TH: 3 }; const optCache = new Map();
   function optim(D) {
     const key = OPT.R + '|' + OPT.TH; if (optCache.has(key)) return optCache.get(key);
     const g = gardu(), n = g.n, R = OPT.R;
@@ -158,15 +158,38 @@
       if (!load[q.i]) return; // posko tanpa gardu sudah masuk relokasi (tidak ada gardu terdekat)
       const mv = load[p.i] < load[q.i] || (load[p.i] === load[q.i] && p.i > q.i) ? p : q; if (seen.has(mv.i)) return; seen.add(mv.i); const st = mv === p ? q : p;
       relok.push({ p: mv, q: st, km: qd, gl: load[mv.i], to: null }); });
-    // usulan tujuan: pasangkan posko yang perlu relokasi (kedua jenis) dengan lokasi usulan posko baru di UID yang sama, mulai dari pasangan terdekat;
-    // satu lokasi usulan hanya untuk satu posko
-    const mv = [...hapus, ...relok]; const pairs = [];
-    // tujuan dibatasi ≤ OPT.MAXTUJ km (garis lurus) agar posko tidak dipindah terlalu jauh, misalnya dari pulau ke daratan lain
-    mv.forEach((x, a) => tambah.forEach((t, b) => { if (t.uid !== x.p.uid) return; const d = hv(x.p.lat, x.p.lon, t.lat, t.lon); if (d <= OPT.MAXTUJ) pairs.push([d, a, b]); }));
-    pairs.sort((u, v) => u[0] - v[0]); const usedM = new Uint8Array(mv.length), usedT = new Uint8Array(tambah.length);
-    tambah.forEach((t) => { t.from = null; });
-    pairs.forEach(([d, a, b]) => { if (usedM[a] || usedT[b]) return; usedM[a] = usedT[b] = 1; mv[a].to = { t: tambah[b], km: d }; tambah[b].from = mv[a].p; });
-    hapus.forEach((h) => { if (!h.to) h.to = null; });
+    // usulan tujuan: setiap posko yang perlu relokasi (kedua jenis) mendapat tepat satu lokasi tujuan di UID yang sama,
+    // dan setiap lokasi tujuan hanya dipakai satu posko. Pasangan dipilih mulai dari jarak terdekat.
+    //  tahap 1: lokasi usulan posko baru dan lokasi tambahan (kelompok gardu belum terjangkau yang tidak terjangkau lokasi usulan, sel 0,05°),
+    //           digabung agar posko tidak dipindah jauh hanya karena lokasi usulan terdekat sudah terpakai;
+    //  tahap 2: bila UID sudah tidak punya kandidat: kelompok gardu yang paling jauh dari posko terdekatnya.
+    const mv = [...hapus, ...relok]; tambah.forEach((t) => { t.from = null; });
+    const kabOf = (la, lo) => D.kab.find((kb) => lo >= kb.bb[0] && lo <= kb.bb[2] && la >= kb.bb[1] && la <= kb.bb[3] && inGeom(lo, la, kb.g));
+    const pairUp = (cands, kind) => {
+      const pr = []; mv.forEach((x, a) => { if (x.to) return; cands.forEach((t, b) => { if (t.uid !== x.p.uid) return; const d = hv(x.p.lat, x.p.lon, t.lat, t.lon); pr.push([d, a, b, t.kind === 'sisa' ? d * 1.5 + 10 : d]); }); });
+      pr.sort((u, v) => u[3] - v[3]); const uT = new Uint8Array(cands.length); // lokasi usulan posko baru diutamakan; lokasi tambahan dipilih bila jauh lebih dekat const uT = new Uint8Array(cands.length);
+      pr.forEach(([d, a, b]) => { if (mv[a].to || uT[b]) return; uT[b] = 1; const t = cands[b]; t.kind = t.kind || kind; if (t.kind !== 'usulan' && !t.kab) t.kab = kabOf(t.lat, t.lon); mv[a].to = { t, km: d }; t.from = mv[a].p; });
+    };
+    tambah.forEach((t) => { t.kind = 'usulan'; });
+    let need = new Set(mv.map((x) => x.p.uid));
+    {
+      const tU = {}; tambah.forEach((t) => { (tU[t.uid] = tU[t.uid] || []).push(t); });
+      const cells = new Map();
+      for (let k = 0; k < n; k++) { if (np[k] >= 0) continue; const u = UIDS[g.uid[k]]; if (!need.has(u)) continue;
+        if ((tU[u] || []).some((t) => Math.abs(t.lat - g.lat[k]) < R / 100 && hv(t.lat, t.lon, g.lat[k], g.lon[k]) <= R)) continue;
+        const key2 = u + '|' + Math.round(g.lat[k] / 0.05) + '|' + Math.round(g.lon[k] / 0.05); let c = cells.get(key2); if (!c) cells.set(key2, c = { uid: u, sy: 0, sx: 0, n: 0 }); c.sy += g.lat[k]; c.sx += g.lon[k]; c.n++; }
+      pairUp([...tambah, ...[...cells.values()].map((c) => ({ uid: c.uid, lat: c.sy / c.n, lon: c.sx / c.n, gardu: c.n, kind: 'sisa' }))], 'usulan');
+      need = new Set(mv.filter((x) => !x.to).map((x) => x.p.uid));
+    }
+    if (need.size) {
+      const cells = new Map();
+      for (let k = 0; k < n; k++) { const u = UIDS[g.uid[k]]; if (!need.has(u) || !(nd[k] >= 0)) continue;
+        const key2 = u + '|' + Math.round(g.lat[k] / 0.05) + '|' + Math.round(g.lon[k] / 0.05); let c = cells.get(key2); if (!c) cells.set(key2, c = { uid: u, sy: 0, sx: 0, n: 0, d: 0 }); c.sy += g.lat[k]; c.sx += g.lon[k]; c.n++; c.d += nd[k]; }
+      const far = [...cells.values()].map((c) => ({ uid: c.uid, lat: c.sy / c.n, lon: c.sx / c.n, gardu: c.n, jauh: c.d / c.n })).sort((a2, b3) => b3.jauh - a2.jauh);
+      const byU = {}; far.forEach((c) => { (byU[c.uid] = byU[c.uid] || []).push(c); });
+      pairUp(Object.values(byU).flatMap((L2) => L2.slice(0, 3 * mv.length)), 'jauh');
+    }
+    mv.forEach((x) => { if (!x.to) x.to = null; });
     const per = {}; UIDS.forEach((u) => { per[u] = { gardu: 0, jangkau: 0, belum: 0, tambah: 0, posko: 0, hapus: 0, relok: 0 }; });
     for (let k = 0; k < n; k++) { const o = per[UIDS[g.uid[k]]]; o.gardu++; if (np[k] >= 0) o.jangkau++; else o.belum++; }
     tambah.forEach((t) => per[t.uid].tambah++); D.posko.forEach((p) => per[p.uid] && per[p.uid].posko++); hapus.forEach((h) => per[h.p.uid] && per[h.p.uid].hapus++); relok.forEach((r) => per[r.p.uid] && per[r.p.uid].relok++);
@@ -475,8 +498,8 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && selK >= 0 && !$('posko').hidden) clearKab(cur.uid ? 'uid' : 'all'); });
 
   // ---------- optimasi posko ----------
-  let optTab = 'tambah', oq = '';
-  const OPOP = Object.assign({"tambah": "Usulan penambahan posko: lokasi baru yang menjangkau gardu belum terjangkau terbanyak (gardu yang tidak punya posko dalam radius jarak tempuh), dipilih bertahap dengan minimal 10 gardu per lokasi. Di peta, lokasi usulan ditandai titik berkedip.", "hapus": "Perlu relokasi (tidak ada gardu terdekat): posko yang tidak menjadi posko terdekat bagi gardu mana pun, karena semua gardu di sekitarnya lebih dekat ke posko lain atau tidak ada gardu dalam radius. Usulan tujuan: lokasi usulan posko baru di UID yang sama, paling jauh 50 km, satu lokasi untuk satu posko. Di peta, perpindahan ditampilkan sebagai titik yang bergerak dari lokasi lama ke lokasi tujuan.", "relok": "Perlu relokasi (terdapat posko berdekatan): dari dua posko yang jaraknya kurang dari batas posko berdekatan, posko yang gardunya lebih sedikit. Usulan tujuan: lokasi usulan posko baru di UID yang sama, paling jauh 50 km, satu lokasi untuk satu posko. Di peta, perpindahan ditampilkan sebagai titik yang bergerak dari lokasi lama ke lokasi tujuan."}, {
+  let optTab = 'tambah', oq = '', optU = ''; // optU: UID yang dipilih di tabel per UID (menyaring peta dan tabel detail)
+  const OPOP = Object.assign({"tambah": "Usulan penambahan posko: lokasi baru yang menjangkau gardu belum terjangkau terbanyak (gardu yang tidak punya posko dalam radius jarak tempuh), dipilih bertahap dengan minimal 10 gardu per lokasi. Di peta, lokasi usulan ditandai titik berkedip.", "hapus": "Perlu relokasi (tidak ada gardu terdekat): posko yang tidak menjadi posko terdekat bagi gardu mana pun, karena semua gardu di sekitarnya lebih dekat ke posko lain atau tidak ada gardu dalam radius. Usulan tujuan: tepat satu lokasi di UID yang sama, dipilih dari yang terdekat: lokasi usulan posko baru, lalu (bila habis) lokasi tambahan berupa kelompok gardu belum terjangkau, lalu kelompok gardu yang paling jauh dari posko. Satu lokasi tujuan hanya untuk satu posko. Di peta, perpindahan ditampilkan sebagai titik yang bergerak dari lokasi lama ke lokasi tujuan.", "relok": "Perlu relokasi (terdapat posko berdekatan): dari dua posko yang jaraknya kurang dari batas posko berdekatan, posko yang gardunya lebih sedikit. Usulan tujuan: tepat satu lokasi di UID yang sama, dipilih dari yang terdekat: lokasi usulan posko baru, lalu (bila habis) lokasi tambahan berupa kelompok gardu belum terjangkau, lalu kelompok gardu yang paling jauh dari posko. Satu lokasi tujuan hanya untuk satu posko. Di peta, perpindahan ditampilkan sebagai titik yang bergerak dari lokasi lama ke lokasi tujuan."}, {
     jangkau: 'Gardu terjangkau posko: gardu distribusi yang punya posko dalam radius jarak tempuh (jalan, sungai, dan penyeberangan dari OpenStreetMap, dalam km setara jalan).',
     rata: 'Rata-rata gardu per posko: jumlah gardu terjangkau dibagi jumlah posko yang mendapat gardu.' });
   // ---------- peta optimasi: usulan penambahan = titik oranye; relokasi = animasi pindah dari lokasi lama ke lokasi usulan ----------
@@ -503,15 +526,15 @@
           const b = [x.to.t.lat, x.to.t.lon]; pts.push(b);
           L.polyline([a, b], { className: 'pk-mvline', color: '#7B3FC4', weight: 2, opacity: 0.85, dashArray: '6 6', interactive: false }).addTo(oLayer);
           L.marker(b, { icon: L.divIcon({ className: 'pk-mvdest', html: '<i></i>', iconSize: [16, 16] }), keyboard: false })
-            .bindTooltip(tip(`Tujuan: usulan posko baru #${x.to.t.no}`, [x.to.t.kab ? short(x.to.t.kab.n) : '', `menjangkau ${f0.format(x.to.t.gardu)} gardu`, `${f1.format(x.to.km)} km dari ${x.p.nama}`]), { direction: 'top', offset: [0, -6] }).addTo(oLayer);
+            .bindTooltip(tip(x.to.t.kind === 'usulan' || !x.to.t.kind ? `Tujuan: usulan posko baru #${x.to.t.no}` : 'Tujuan: lokasi tambahan', [x.to.t.kab ? short(x.to.t.kab.n) : '', `menjangkau ${f0.format(x.to.t.gardu)} gardu`, `${f1.format(x.to.km)} km dari ${x.p.nama}`]), { direction: 'top', offset: [0, -6] }).addTo(oLayer);
         }
         const o = L.circleMarker(a, { radius: 5, color: '#14325F', weight: 1.5, fillColor: x.to ? '#fff' : '#9aa5b1', fillOpacity: 1 })
-          .bindTooltip(tip(x.p.nama, [UNAME[x.p.uid] + (x.p.kab ? ' · ' + short(x.p.kab.n) : ''), x.q ? `berdekatan dengan ${x.q.nama} (${f1.format(x.km)} km)` : 'tidak ada gardu terdekat', x.to ? `usulan tujuan #${x.to.t.no} (${f1.format(x.to.km)} km)` : 'belum ada lokasi usulan dalam 50 km']), { direction: 'top', offset: [0, -4] }).addTo(oLayer);
+          .bindTooltip(tip(x.p.nama, [UNAME[x.p.uid] + (x.p.kab ? ' · ' + short(x.p.kab.n) : ''), x.q ? `berdekatan dengan ${x.q.nama} (${f1.format(x.km)} km)` : 'tidak ada gardu terdekat', x.to ? `tujuan: ${x.to.t.no ? 'usulan #' + x.to.t.no : 'lokasi tambahan'} (${f1.format(x.to.km)} km)` : 'tidak ada lokasi tujuan']), { direction: 'top', offset: [0, -4] }).addTo(oLayer);
         oMarks.push(o);
         if (x.to) { const mv = L.marker(a, { icon: L.divIcon({ className: 'pk-mvdot', html: '<i></i>', iconSize: [14, 14] }), interactive: false, keyboard: false, zIndexOffset: 500 }).addTo(oLayer); oMoves.push({ mv, a, b: [x.to.t.lat, x.to.t.lon] }); }
       });
     }
-    const key = [optTab, cur.uid, oq, OPT.R, OPT.TH].join('|');
+    const key = [optTab, cur.uid, optU, oq, OPT.R, OPT.TH].join('|');
     if (key !== oKey) { oKey = key; if (pts.length) omap.fitBounds(L.latLngBounds(pts), { padding: [24, 24], maxZoom: 10 }); }
     $('pk-opt-leg').innerHTML = optTab === 'tambah'
       ? '<span><i class="lg-blink"></i>Usulan lokasi posko baru</span>'
@@ -524,6 +547,7 @@
     oMoves.forEach(({ mv, a, b }) => mv.setLatLng([a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e]));
     oAnim = requestAnimationFrame(animOpt);
   }
+  $('pk-opt-uid').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-ou]'); if (!tr) return; const u = tr.dataset.ou; optU = optU === u ? '' : u; oKey = ''; drawOpt(); });
   // baris tabel -> sorot di peta optimasi
   $('pk-opt-tbody').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-oi]'); if (!tr || !omap) return; const x = oItems[+tr.dataset.oi]; if (!x) return;
     const a = x.p ? [x.p.lat, x.p.lon] : [x.lat, x.lon]; const pts = x.to ? [a, [x.to.t.lat, x.to.t.lon]] : [a];
@@ -543,7 +567,9 @@
   function drawOpt() {
     if (!cur || $('pk-opt-wrap').hidden) return; const { D, uid } = cur; const O = optim(D);
     const inU = (u) => !uid || u === uid;
+    if (uid && optU && optU !== uid) optU = '';
     const T = O.tambah.filter((t) => inU(t.uid)), H = O.hapus.filter((h) => inU(h.p.uid)), RL = O.relok.filter((r) => inU(r.p.uid));
+    const inD = (u) => !optU || u === optU; const TD = T.filter((t) => inD(t.uid)), HD = H.filter((h) => inD(h.p.uid)), RD = RL.filter((r) => inD(r.p.uid));
     const sumU = (f) => (uid ? [uid] : UIDS).reduce((a, u) => a + O.per[u][f], 0);
     const nG = sumU('gardu'), nJ = sumU('jangkau'), nB = sumU('belum'), nP = sumU('posko');
     $('pk-opt-sum').innerHTML = [
@@ -556,25 +582,26 @@
       return ot ? `<button type="button" class="pk-k pk-kbtn ${c}" data-ot="${ot}" aria-pressed="${ot === optTab}" data-pop="${esc(pp)}"><span>${esc(l)}</span><b>${v}</b><small>${esc(s2)}</small></button>`
         : `<div class="pk-k ${c}" data-pop="${esc(pp)}" tabindex="0"><span>${esc(l)}</span><b>${v}</b><small>${esc(s2)}</small></div>`; }).join('');
     $('pk-opt-uid').innerHTML = '<tr><th>UID</th><th class="num">Gardu</th><th class="num">Terjangkau</th><th class="num">Belum terjangkau</th><th class="num">Usulan posko baru</th><th class="num">Posko</th><th class="num">Relokasi: tidak ada gardu terdekat</th><th class="num">Relokasi: terdapat posko berdekatan</th></tr>' +
-      (uid ? [uid] : UIDS).map((u) => { const o = O.per[u]; return `<tr><td><span class="pk-un" style="--uc:${UCOL[u]}"><i></i>${esc(UNAME[u])}</span></td><td class="num">${f0.format(o.gardu)}</td><td class="num">${f1.format(o.gardu ? o.jangkau / o.gardu * 100 : 0)}%</td><td class="num">${o.belum ? `<b class="pk-warn">${f0.format(o.belum)}</b>` : '–'}</td><td class="num">${o.tambah ? `<b class="pk-warn">${f0.format(o.tambah)}</b>` : '–'}</td><td class="num">${f0.format(o.posko)}</td><td class="num">${o.hapus ? `<b class="pk-zero">${f0.format(o.hapus)}</b>` : '–'}</td><td class="num">${o.relok ? `<b class="pk-warn">${f0.format(o.relok)}</b>` : '–'}</td></tr>`; }).join('') +
-      (uid ? '' : `<tr class="pk-tot"><td><b>Sumkal</b></td><td class="num">${f0.format(nG)}</td><td class="num">${f1.format(nG ? nJ / nG * 100 : 0)}%</td><td class="num">${f0.format(nB)}</td><td class="num">${f0.format(T.length)}</td><td class="num">${f0.format(nP)}</td><td class="num">${f0.format(H.length)}</td><td class="num">${f0.format(RL.length)}</td></tr>`);
-    $('pk-opt-h').textContent = { tambah: 'Detail usulan penambahan posko', hapus: 'Detail perlu relokasi (tidak ada gardu terdekat)', relok: 'Detail perlu relokasi (terdapat posko berdekatan)' }[optTab] + (uid ? ' · ' + UNAME[uid] : '');
+      (uid ? [uid] : UIDS).map((u) => { const o = O.per[u]; return `<tr data-ou="${u}" class="${optU === u ? 'sel' : ''}" title="Klik untuk menampilkan detail ${esc(UNAME[u])}"><td><span class="pk-un" style="--uc:${UCOL[u]}"><i></i>${esc(UNAME[u])}</span></td><td class="num">${f0.format(o.gardu)}</td><td class="num">${f1.format(o.gardu ? o.jangkau / o.gardu * 100 : 0)}%</td><td class="num">${o.belum ? `<b class="pk-warn">${f0.format(o.belum)}</b>` : '–'}</td><td class="num">${o.tambah ? `<b class="pk-warn">${f0.format(o.tambah)}</b>` : '–'}</td><td class="num">${f0.format(o.posko)}</td><td class="num">${o.hapus ? `<b class="pk-zero">${f0.format(o.hapus)}</b>` : '–'}</td><td class="num">${o.relok ? `<b class="pk-warn">${f0.format(o.relok)}</b>` : '–'}</td></tr>`; }).join('') +
+      (uid ? '' : `<tr class="pk-tot${optU ? '' : ' sel'}" data-ou="" title="Klik untuk menampilkan detail seluruh Sumkal"><td><b>Sumkal</b></td><td class="num">${f0.format(nG)}</td><td class="num">${f1.format(nG ? nJ / nG * 100 : 0)}%</td><td class="num">${f0.format(nB)}</td><td class="num">${f0.format(T.length)}</td><td class="num">${f0.format(nP)}</td><td class="num">${f0.format(H.length)}</td><td class="num">${f0.format(RL.length)}</td></tr>`);
+    $('pk-opt-h').textContent = { tambah: 'Detail usulan penambahan posko', hapus: 'Detail perlu relokasi (tidak ada gardu terdekat)', relok: 'Detail perlu relokasi (terdapat posko berdekatan)' }[optTab] + ' · ' + (optU ? UNAME[optU] : uid ? UNAME[uid] : 'Sumkal');
     const m = (s2) => !oq || s2.toUpperCase().includes(oq);
     const loc = (p) => [p.kec ? 'Kec. ' + p.kec.n : '', p.kab ? short(p.kab.n) : ''].filter(Boolean).join(', ');
     const ll = (la, lo) => `${la.toFixed(4)}, ${lo.toFixed(4)}`;
-    const tuj = (x) => (x.to ? `No. ${x.to.t.no} · ${ll(x.to.t.lat, x.to.t.lon)}${x.to.t.kab ? ' · ' + esc(short(x.to.t.kab.n)) : ''} <span class="pk-muted">(menjangkau ${f0.format(x.to.t.gardu)} gardu)</span>` : `<span class="pk-muted">tidak ada lokasi usulan tersisa dalam ${OPT.MAXTUJ} km di UID ini</span>`);
+    const TUJ = { usulan: (t) => `Usulan posko baru No. ${t.no}`, sisa: () => 'Lokasi tambahan (gardu belum terjangkau)', jauh: () => 'Lokasi tambahan (gardu terjauh dari posko)' };
+    const tuj = (x) => (x.to ? `${TUJ[x.to.t.kind || 'usulan'](x.to.t)} · ${ll(x.to.t.lat, x.to.t.lon)}${x.to.t.kab ? ' · ' + esc(short(x.to.t.kab.n)) : ''} <span class="pk-muted">(${x.to.t.kind === 'jauh' ? f0.format(x.to.t.gardu) + ' gardu di sekitarnya' : 'menjangkau ' + f0.format(x.to.t.gardu) + ' gardu'})</span>` : '<span class="pk-muted">tidak ada lokasi tujuan di UID ini</span>');
     // urutan: posko yang sudah punya usulan tujuan lebih dulu (tujuan terdekat di atas), lalu yang belum
     const byTuj = (rest) => (a, b) => (!!b.to - !!a.to) || (a.to && b.to ? a.to.km - b.to.km : rest(a, b));
     let head = '', rows = []; oItems = [];
     if (optTab === 'tambah') {
       head = '<th>No.</th><th>Usulan lokasi (lat, lon)</th><th>UID</th><th>Kab/kota</th><th class="num">Gardu terjangkau</th><th>Posko terdekat saat ini</th><th class="num">Jarak</th><th>Diisi dari relokasi posko</th>';
-      oItems = T.filter((t) => m(UNAME[t.uid] + ' ' + (t.kab ? t.kab.n : '') + ' ' + (t.p ? t.p.nama : '') + ' ' + (t.from ? t.from.nama : ''))); rows = oItems.map((t, oi) => `<tr data-oi="${oi}"><td>${t.no}</td><td><b>${ll(t.lat, t.lon)}</b></td><td>${esc(UNAME[t.uid])}</td><td>${esc(t.kab ? short(t.kab.n) : '–')}</td><td class="num"><b>${f0.format(t.gardu)}</b></td><td>${t.p ? esc(t.p.nama) : '–'}</td><td class="num">${f1.format(t.km)} km</td><td>${t.from ? esc(t.from.nama) : '<span class="pk-muted">posko baru</span>'}</td></tr>`);
+      oItems = TD.filter((t) => m(UNAME[t.uid] + ' ' + (t.kab ? t.kab.n : '') + ' ' + (t.p ? t.p.nama : '') + ' ' + (t.from ? t.from.nama : ''))); rows = oItems.map((t, oi) => `<tr data-oi="${oi}"><td>${t.no}</td><td><b>${ll(t.lat, t.lon)}</b></td><td>${esc(UNAME[t.uid])}</td><td>${esc(t.kab ? short(t.kab.n) : '–')}</td><td class="num"><b>${f0.format(t.gardu)}</b></td><td>${t.p ? esc(t.p.nama) : '–'}</td><td class="num">${f1.format(t.km)} km</td><td>${t.from ? esc(t.from.nama) : '<span class="pk-muted">posko baru</span>'}</td></tr>`);
     } else if (optTab === 'hapus') {
       head = '<th>Posko</th><th>UID</th><th>UP3 / ULP</th><th>Lokasi</th><th class="num">Gardu terdekat</th><th>Usulan tujuan (lokasi usulan)</th><th class="num">Jarak</th>';
-      oItems = H.filter((h) => m(h.p.nama + ' ' + UNAME[h.p.uid] + ' ' + h.p.up3 + ' ' + h.p.ulp + ' ' + loc(h.p))).sort(byTuj((a, b) => (isFinite(b.km) ? b.km : 1e9) - (isFinite(a.km) ? a.km : 1e9))); rows = oItems.map((h, oi) => `<tr data-oi="${oi}"><td><b>${esc(h.p.nama)}</b></td><td>${esc(UNAME[h.p.uid])}</td><td>${esc([h.p.up3, h.p.ulp].filter(Boolean).join(' / ') || '–')}</td><td>${esc(loc(h.p) || '–')}</td><td class="num">${isFinite(h.km) ? `${f1.format(h.km)} km <span class="pk-muted">(gardunya lebih dekat ke posko lain)</span>` : `<span class="pk-muted">tidak ada gardu ≤ ${OPT.R} km</span>`}</td><td>${tuj(h)}</td><td class="num">${h.to ? `<b>${f1.format(h.to.km)}</b> km` : ''}</td></tr>`);
+      oItems = HD.filter((h) => m(h.p.nama + ' ' + UNAME[h.p.uid] + ' ' + h.p.up3 + ' ' + h.p.ulp + ' ' + loc(h.p))).sort(byTuj((a, b) => (isFinite(b.km) ? b.km : 1e9) - (isFinite(a.km) ? a.km : 1e9))); rows = oItems.map((h, oi) => `<tr data-oi="${oi}"><td><b>${esc(h.p.nama)}</b></td><td>${esc(UNAME[h.p.uid])}</td><td>${esc([h.p.up3, h.p.ulp].filter(Boolean).join(' / ') || '–')}</td><td>${esc(loc(h.p) || '–')}</td><td class="num">${isFinite(h.km) ? `${f1.format(h.km)} km <span class="pk-muted">(gardunya lebih dekat ke posko lain)</span>` : `<span class="pk-muted">tidak ada gardu ≤ ${OPT.R} km</span>`}</td><td>${tuj(h)}</td><td class="num">${h.to ? `<b>${f1.format(h.to.km)}</b> km` : ''}</td></tr>`);
     } else {
       head = '<th>Posko diusulkan relokasi</th><th>UID</th><th class="num">Gardu</th><th>Posko berdekatan</th><th class="num">Jarak</th><th>Usulan tujuan (lokasi usulan)</th><th class="num">Jarak</th>';
-      oItems = RL.filter((r) => m(r.p.nama + ' ' + r.q.nama + ' ' + UNAME[r.p.uid])).sort(byTuj((a, b) => a.km - b.km)); rows = oItems.map((r, oi) => `<tr data-oi="${oi}"><td><b>${esc(r.p.nama)}</b> <span class="pk-muted">${esc(loc(r.p))}</span></td><td>${esc(UNAME[r.p.uid])}</td><td class="num">${f0.format(r.gl)}</td><td>${esc(r.q.nama)}</td><td class="num">${f1.format(r.km)} km</td><td>${tuj(r)}</td><td class="num">${r.to ? `<b>${f1.format(r.to.km)}</b> km` : ''}</td></tr>`);
+      oItems = RD.filter((r) => m(r.p.nama + ' ' + r.q.nama + ' ' + UNAME[r.p.uid])).sort(byTuj((a, b) => a.km - b.km)); rows = oItems.map((r, oi) => `<tr data-oi="${oi}"><td><b>${esc(r.p.nama)}</b> <span class="pk-muted">${esc(loc(r.p))}</span></td><td>${esc(UNAME[r.p.uid])}</td><td class="num">${f0.format(r.gl)}</td><td>${esc(r.q.nama)}</td><td class="num">${f1.format(r.km)} km</td><td>${tuj(r)}</td><td class="num">${r.to ? `<b>${f1.format(r.to.km)}</b> km` : ''}</td></tr>`);
     }
     $('pk-opt-thead').innerHTML = `<tr>${head}</tr>`; drawOptMap();
     $('pk-opt-tbody').innerHTML = rows.join('') || `<tr><td colspan="8" class="pk-muted">Tidak ada data.</td></tr>`;
