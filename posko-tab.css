@@ -281,3 +281,36 @@
 #posko .pk-optcats{flex-basis:100%;margin-bottom:4px}
 #posko .pk-optcats .ss-chip em{font-style:normal;font-weight:700;margin-left:4px}
 @media (max-width:72rem){#posko .pk-hero .pk-kpi{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* halaman optimasi menggantikan tampilan pemantauan, tata letak sama */
+#posko.pk-optmode > .pk-hero:not(.pk-ohero),#posko.pk-optmode > .pk-main,#posko.pk-optmode > #pk-msg{display:none}
+#posko .pk-optview[hidden]{display:none}
+#posko .pk-ohero .pk-ocontrols{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:4px;font-size:12.5px}
+#posko .pk-ohero .pk-ocontrols .pk-sel{font-size:12px}
+#posko .pk-o3 .pk-ouid{display:flex;flex-direction:column;min-height:0;min-width:0}
+#posko .pk-o3 .pk-ouid .pk-optuid{flex:1;min-height:0;overflow:auto;max-height:none;margin:0}
+#posko .pk-o3 .pk-optuid table{font-size:11.5px;table-layout:fixed;width:100%}
+#posko .pk-o3 .pk-optuid th{font-size:9.5px;line-height:1.15;white-space:normal;padding:4px 2px;vertical-align:bottom;hyphens:manual}
+#posko .pk-o3 .pk-optuid td{padding:5px 2px}
+#posko .pk-o3 .pk-optuid th:first-child,#posko .pk-o3 .pk-optuid td:first-child{width:4.6rem;padding-left:4px}
+#posko .pk-o3 .pk-optuid .pk-un{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+#posko .pk-o3 .pk-onote{font-size:11px;margin-top:6px}
+#posko .pk-o3 .pk-optcats{gap:4px;margin-bottom:6px}
+#posko .pk-o3 .pk-optcats .ss-chip{font-size:11px;padding:4px 8px}
+#posko .pk-o3 .pk-kabin h2{font-size:13px}
+#posko .pk-otbl td:first-child{white-space:normal}
+#posko .pk-otbl .pk-l2{display:block;font-size:10.5px;color:var(--color-fg-muted);line-height:1.35}
+#posko .pk-otbl .pk-tuj{color:#6a35ad}
+#posko .pk-otbl th:nth-child(2),#posko .pk-otbl td:nth-child(2){width:4.4rem}
+#posko .pk-o3 .pk-mapcol{position:relative}
+#posko .pk-o3 .pk-optmap{flex:1;min-height:0;height:auto}
+#posko .pk-o3 .pk-optleg{position:absolute;left:10px;bottom:28px;z-index:500;background:color-mix(in srgb,var(--color-panel) 92%,transparent);border:1px solid var(--color-border-line);border-radius:8px;padding:4px 8px;max-width:calc(100% - 20px)}
+#posko .pk-o3{grid-template-columns:minmax(18rem,20rem) minmax(17rem,19rem) minmax(0,1fr)}
+#posko .pk-o3 .pk-optuid tr.pk-tot td{font-weight:600}
+#posko .pk-o3{grid-template-columns:minmax(23rem,25rem) minmax(16.5rem,18rem) minmax(0,1fr)}
+#posko .pk-o3 .pk-optcats{flex:none;align-items:flex-start;align-content:flex-start;height:auto;padding:4px;border-radius:10px}
+#posko .pk-o3 .pk-optcats .ss-chip{flex:none;height:auto;min-height:0;line-height:1.3;text-align:left;white-space:normal}
+#posko .pk-o3 .pk-optuid th{font-size:10px}
+#posko .pk-o3 .pk-optuid table{font-size:11.5px}
+#posko .pk-ohero .ss-hero-main{min-width:0}
+#posko .pk-ohero .pk-ocontrols .pk-sel select{font-size:12px;padding:2px 4px}
+#posko .pk-mapcard.pk-3col.pk-o3{grid-template-columns:minmax(24rem,26rem) minmax(16.5rem,18rem) minmax(0,1fr)}
