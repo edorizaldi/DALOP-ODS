@@ -648,9 +648,9 @@
       ytTot = oItems.reduce((a, t) => a + ytB(t), 0);
       rows = oItems.map((t, oi) => `<tr data-oi="${oi}"><td><b>No. ${t.no} · ${esc(t.kab ? short(t.kab.n) : ll(t.lat, t.lon))}</b><small class="pk-l2">${esc(UNAME[t.uid])} · ${ll(t.lat, t.lon)}</small><small class="pk-l2">posko terdekat ${t.p ? esc(t.p.nama) : '–'} · ${f1.format(t.km)} km</small></td><td class="num"><b>${f0.format(t.gardu)}</b></td><td class="num"><b>${f0.format(ytB(t))}</b></td></tr>`);
     } else if (optTab === 'hapus') {
-      head = '<th>Posko → usulan tujuan</th><th class="num">Gardu terdekat</th>';
+      head = '<th>Posko → usulan tujuan</th><th class="num" title="Estimasi gardu yang dilayani di lokasi tujuan (gardu di sekitar lokasi tujuan)">Gardu dilayani</th>';
       oItems = HD.filter((h) => m(h.p.nama + ' ' + UNAME[h.p.uid] + ' ' + h.p.up3 + ' ' + h.p.ulp + ' ' + loc(h.p))).sort(byTuj((a, b) => (isFinite(b.km) ? b.km : 1e9) - (isFinite(a.km) ? a.km : 1e9)));
-      rows = oItems.map((h, oi) => `<tr data-oi="${oi}"><td><b>${esc(h.p.nama)}</b><small class="pk-l2">${esc(UNAME[h.p.uid])} · ${esc(loc(h.p) || '–')}</small><small class="pk-l2 pk-tuj">${tujS(h)}</small></td><td class="num">${isFinite(h.km) ? f1.format(h.km) + ' km' : '<span class="pk-muted">&gt; ' + OPT.R + ' km</span>'}</td></tr>`);
+      rows = oItems.map((h, oi) => `<tr data-oi="${oi}"><td><b>${esc(h.p.nama)}</b><small class="pk-l2">${esc(UNAME[h.p.uid])} · ${esc(loc(h.p) || '–')} · gardu terdekat ${isFinite(h.km) ? f1.format(h.km) + ' km' : '&gt; ' + OPT.R + ' km'}</small><small class="pk-l2 pk-tuj">${tujS(h)}</small></td><td class="num">${h.to ? '± ' + f0.format(h.to.t.gardu) : '–'}</td></tr>`);
     } else {
       head = '<th>Posko → usulan tujuan</th><th class="num">Gardu dilayani</th>';
       oItems = RD.filter((r) => m(r.p.nama + ' ' + r.q.nama + ' ' + UNAME[r.p.uid])).sort(byTuj((a, b) => a.km - b.km));
