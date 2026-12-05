@@ -314,3 +314,6 @@
 #posko .pk-ohero .ss-hero-main{min-width:0}
 #posko .pk-ohero .pk-ocontrols .pk-sel select{font-size:12px;padding:2px 4px}
 #posko .pk-mapcard.pk-3col.pk-o3{grid-template-columns:minmax(24rem,26rem) minmax(16.5rem,18rem) minmax(0,1fr)}
+#posko .pk-otbl th:nth-child(2),#posko .pk-otbl td:nth-child(2){width:3.6rem}
+#posko .pk-otbl th:nth-child(3),#posko .pk-otbl td:nth-child(3){width:3.6rem}
+#posko .pk-otbl th{white-space:normal;font-size:10px;line-height:1.2}
