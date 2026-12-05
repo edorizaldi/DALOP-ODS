@@ -610,6 +610,59 @@
     oAnim = requestAnimationFrame(animOpt);
   }
   $('pk-opt-uid').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-ou]'); if (!tr) return; const u = tr.dataset.ou; optU = optU === u ? '' : u; oKey = ''; drawOpt(); });
+  // ---------- flowchart skema optimasi (angka mengikuti cakupan dan pilihan radius saat ini) ----------
+  function drawFlow() {
+    const { D, uid } = cur; const O = optim(D); const sc = optU || uid; const SO = optSummary(D, O, sc);
+    const inU = (u) => !sc || u === sc; const nH = O.hapus.filter((h) => inU(h.p.uid)).length, nR = O.relok.filter((r) => inU(r.p.uid)).length;
+    const Tall = O.tambah.filter((t) => inU(t.uid)); const toU = [...O.hapus, ...O.relok].filter((x) => inU(x.p.uid) && x.to && x.to.t.kind !== 'usulan').length;
+    const N = (v) => f0.format(v), P = (a, b) => f1.format(b ? a / b * 100 : 0) + '%';
+    const W = 980, boxes = [], lines = [];
+    const B = (id, x, y, w, h, cls, title, rows) => boxes.push({ id, x, y, w, h, cls, title, rows });
+    const A = (x1, y1, x2, y2, lab) => lines.push({ x1, y1, x2, y2, lab });
+    B('d1', 20, 10, 300, 62, 'data', 'Data gardu distribusi', [`${N(SO.nG)} gardu (Database Aset, sheet Gardu)`]);
+    B('d2', 340, 10, 300, 62, 'data', 'Data posko yantek', [`${N(SO.nP)} posko · ${N(SO.Y)} personel`]);
+    B('d3', 660, 10, 300, 62, 'data', 'Peta jalan OpenStreetMap', ['jalan, sungai, kapal penyeberangan']);
+    B('s1', 190, 108, 600, 62, 'step', 'Hitung jarak tempuh tiap gardu ke posko terdekat', ['km setara jalan = waktu tempuh × 40 km/jam']);
+    B('q1', 340, 202, 300, 70, 'ask', `Jarak tempuh ≤ ${OPT.R} km?`, []);
+    B('y1', 20, 300, 300, 62, 'ok', 'Gardu terjangkau posko', [`${N(SO.nJ)} gardu (${P(SO.nJ, SO.nG)})`]);
+    B('n1', 660, 300, 300, 62, 'warn', 'Gardu belum terjangkau', [`${N(SO.nG - SO.nJ)} gardu`]);
+    B('c1', 20, 396, 300, 82, 'step', 'Cek setiap posko', ['tidak menjadi posko terdekat gardu mana pun?', `berjarak < ${OPT.TH} km dari posko lain?`]);
+    B('r1', 20, 512, 145, 96, 'bad', ['Relokasi:', 'tidak ada', 'gardu terdekat'], [`${N(nH)} posko`]);
+    B('r2', 175, 512, 145, 96, 'bad', ['Relokasi:', 'posko berdekatan'], [`${N(nR)} posko`, '(gardu lebih sedikit)']);
+    B('k1', 660, 396, 300, 82, 'step', 'Kelompokkan gardu belum terjangkau', ['pilih lokasi yang menjangkau gardu', 'terbanyak, minimal 10 gardu']);
+    B('u1', 660, 512, 300, 62, 'step', 'Lokasi usulan', [`${N(Tall.length)} lokasi`]);
+    B('m1', 340, 512, 300, 96, 'step', ['Posko relokasi mengisi', 'lokasi usulan terdekat'], [`di UID yang sama, satu lokasi satu posko`, `diutamakan daripada posko baru: ${N(SO.filled)}`]);
+    B('u2', 660, 640, 300, 82, 'add', 'Usulan penambahan posko baru', [`${N(SO.baru)} lokasi yang tidak diisi relokasi`, `butuh ${N(SO.ytNew)} personel (rasio UID × gardu)`]);
+    B('m2', 340, 640, 300, 82, 'step', 'Relokasi yang tidak dapat lokasi usulan', ['pindah ke kelompok gardu belum terjangkau', `terdekat (min. 1 km): ${N(toU)} posko`]);
+    B('h1', 20, 760, 450, 82, 'ok', 'Hasil sesudah optimasi', [`gardu terjangkau ${N(SO.nJ1)} (${P(SO.nJ1, SO.nG)})`, `posko ${N(SO.nP1)} · +${N(SO.addY)} personel yantek`]);
+    B('h2', 490, 760, 470, 125, 'warn', `Masih belum terjangkau: ± ${N(SO.nG - SO.nJ1)} gardu`, ['• dekat garis lurus, tetapi jalan memutar /', '  menyeberang sungai sehingga > ' + OPT.R + ' km', '• tidak ada rute jalan/sungai di peta (pulau, pedalaman)', '• > 2 km dari jalan yang tercatat di peta', '• tersebar, kelompok < 10 gardu']);
+    const c = (id) => boxes.find((b) => b.id === id), bot = (b) => [b.x + b.w / 2, b.y + b.h], top = (b) => [b.x + b.w / 2, b.y];
+    ['d1', 'd2', 'd3'].forEach((i) => A(...bot(c(i)), c(i).x + c(i).w / 2 > 490 ? 640 : c(i).x + c(i).w / 2 < 490 ? 340 : 490, 108));
+    A(...bot(c('s1')), ...top(c('q1')));
+    A(340, 237, 170, 300, 'ya'); A(640, 237, 810, 300, 'tidak');
+    A(...bot(c('y1')), ...top(c('c1'))); A(92, 478, 92, 512, 'tidak ada gardu'); A(247, 478, 247, 512, 'berdekatan');
+    A(...bot(c('n1')), ...top(c('k1'))); A(...bot(c('k1')), ...top(c('u1')));
+    A(165, 560, 340, 560); A(320, 590, 340, 590); A(660, 543, 640, 543); A(810, 574, 810, 640, 'sisa');
+    A(490, 608, 490, 640, 'lokasi usulan habis');
+    A(735, 722, 400, 760); A(490, 722, 300, 760); A(470, 800, 490, 800, '');
+    const t = (x, y, s2, cls) => `<text x="${x}" y="${y}" class="${cls || ''}">${esc(s2)}</text>`;
+    let svg = `<svg viewBox="0 0 ${W} 900" width="100%" role="img" aria-label="Flowchart skema optimasi posko"><defs><marker id="pkar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6b7f"/></marker></defs>`;
+    lines.forEach((l) => { svg += `<path class="fl-ln" d="M${l.x1} ${l.y1}L${l.x2} ${l.y2}" marker-end="url(#pkar)"/>`; if (l.lab) svg += t((l.x1 + l.x2) / 2 + 6, (l.y1 + l.y2) / 2 - 4, l.lab, 'fl-lab'); });
+    boxes.forEach((b) => {
+      if (b.cls === 'ask') svg += `<path class="fl-b fl-ask" d="M${b.x + b.w / 2} ${b.y}L${b.x + b.w} ${b.y + b.h / 2}L${b.x + b.w / 2} ${b.y + b.h}L${b.x} ${b.y + b.h / 2}Z"/>`;
+      else svg += `<rect class="fl-b fl-${b.cls}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="10"/>`;
+      const cx = b.cls === 'ask' || b.w > 200 ? b.x + b.w / 2 : b.x + b.w / 2; const anchor = b.id === 'h2' ? 'start' : 'middle'; const tx = anchor === 'start' ? b.x + 14 : cx;
+      const tl = Array.isArray(b.title) ? b.title : [b.title]; let y = b.y + (b.cls === 'ask' ? b.h / 2 + 5 : 24);
+      tl.forEach((s2) => { svg += `<text x="${cx}" y="${y}" class="fl-t" text-anchor="middle">${esc(s2)}</text>`; y += 17; });
+      b.rows.forEach((s2) => { svg += `<text x="${tx}" y="${y}" class="fl-s" text-anchor="${anchor}">${esc(s2)}</text>`; y += 16; });
+    });
+    svg += '</svg>';
+    $('pk-flow-body').innerHTML = svg;
+    $('pk-flow-sub').textContent = `${sc ? UNAME[sc] : 'Seluruh Sumkal'} · radius ${OPT.R} km jarak tempuh · posko berdekatan < ${OPT.TH} km`;
+  }
+  $('pk-flow-open').addEventListener('click', () => { drawFlow(); const d = $('pk-flow'); if (d.showModal) d.showModal(); else d.setAttribute('open', ''); });
+  $('pk-flow-close').addEventListener('click', () => { const d = $('pk-flow'); if (d.close) d.close(); else d.removeAttribute('open'); });
+  $('pk-flow').addEventListener('click', (e) => { if (e.target === $('pk-flow')) $('pk-flow').close(); });
   // baris tabel -> sorot di peta optimasi
   $('pk-opt-tbody').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-oi]'); if (!tr || !omap) return; const x = oItems[+tr.dataset.oi]; if (!x) return;
     const a = x.p ? [x.p.lat, x.p.lon] : [x.lat, x.lon]; const pts = x.to ? [a, [x.to.t.lat, x.to.t.lon]] : [a];
