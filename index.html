@@ -15,7 +15,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 <link rel="stylesheet" href="slides-tab.css">
 <link rel="stylesheet" href="kondisi-tab.css?v=20261203d">
 <link rel="stylesheet" href="hirarki-tab.css">
-<link rel="stylesheet" href="posko-tab.css?v=20261204f">
+<link rel="stylesheet" href="posko-tab.css?v=20261205x">
 <link rel="stylesheet" href="workplan-tab.css">
 <link rel="stylesheet" href="gangguan-ps-tab.css?v=20261116ig">
 <link rel="stylesheet" href="hi-tab.css?v=20261116u">
@@ -1734,12 +1734,26 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
       <div class="ss-hero-main">
         <span class="ss-eyebrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>Siaga · posko yantek</span>
         <h1 class="ss-title">Pemantauan Posko</h1>
-        <p class="ss-take">Jumlah posko yantek di setiap kabupaten/kota Sumatera dan Kalimantan. Kab/kota yang belum punya posko ditandai merah beserta jarak ke posko terdekat.</p>
+        <p class="ss-take">Posko yantek, gardu yang dijangkau, dan usulan optimasi posko di setiap kabupaten/kota Sumatera dan Kalimantan.</p>
       </div>
       <div class="pk-kpi" id="pk-kpi" aria-live="polite"></div>
     </header>
     <p class="ss-note" id="pk-msg"></p>
-    <div class="pk-mapcard">
+    <div class="pk-mapcard pk-3col pk-main">
+      <aside class="pk-uid" id="pk-uid" aria-label="Posko dan kab/kota per UID"></aside>
+      <section class="pk-kabside" id="pk-tbl-wrap" aria-label="Daftar kabupaten/kota">
+        <div class="pk-kabin">
+          <div class="pk-tblhead">
+            <h2 id="pk-tbl-h">Kabupaten/kota</h2><button type="button" class="pk-back" id="pk-tbl-all" hidden>Semua UID</button>
+            <input type="search" id="pk-search" class="pk-search" placeholder="Cari kab/kota atau UID" aria-label="Cari kab/kota">
+            <span class="ss-note" id="pk-count"></span>
+          </div>
+          <div class="pk-tblscroll pk-kabscroll"><table class="pk-tbl pk-kabtbl">
+            <thead><tr><th>Kab/kota</th><th class="num">Posko</th><th class="num">Gardu dgn posko</th><th class="num">Gardu tanpa posko</th></tr></thead>
+            <tbody id="pk-tbody"></tbody>
+          </table></div>
+        </div>
+      </section>
       <div class="pk-mapcol">
         <div class="hxm-body pk-body" id="pk-body">
           <div class="hxm-map" id="pk-map" role="region" aria-label="Peta posko yantek dan gardu distribusi"></div>
@@ -1763,37 +1777,39 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
           <div class="pk-tip" id="pk-tip" hidden></div>
           <div class="hxm-coord" id="pk-coord" aria-hidden="true"></div>
         </div>
-        <p class="ss-note" id="pk-note"></p>
+        <p class="ss-note" id="pk-note" hidden></p>
       </div>
-      <aside class="pk-uid" id="pk-uid" aria-label="Posko dan kab/kota per UID"></aside>
     </div>
-    <div class="pk-tblcard" id="pk-tbl-wrap" hidden>
-      <div class="pk-tblhead">
-        <h2 id="pk-tbl-h">Kabupaten/kota</h2><button type="button" class="pk-back" id="pk-tbl-all" hidden>Tampilkan semua UID</button><span class="ss-note" id="pk-count"></span>
-        <input type="search" id="pk-search" class="pk-search" placeholder="Cari kab/kota atau UID" aria-label="Cari kab/kota">
+    <div class="pk-optview" id="pk-opt-wrap" hidden>
+      <header class="ss-hero pk-hero pk-ohero">
+        <div class="ss-hero-main">
+          <h1 class="ss-title">Optimasi Posko</h1>
+          <div class="pk-ocontrols"><button type="button" class="pk-back" id="pk-opt-back">← Kembali ke Pemantauan Posko</button><label class="pk-sel" data-pop="Radius posko: gardu masuk ke posko terdekat bila jarak tempuhnya tidak lebih dari radius ini. Jarak tempuh dihitung dari peta jalan OpenStreetMap, termasuk perahu di sungai dan kapal penyeberangan, dalam km setara jalan (waktu tempuh × 40 km/jam).">Radius posko <select id="pk-opt-r"><option value="20" selected>20 km</option><option value="30">30 km</option><option value="40">40 km</option><option value="50">50 km</option></select></label><label class="pk-sel" data-pop="Posko berdekatan: dua posko yang jaraknya (garis lurus) kurang dari batas ini dianggap berdekatan; posko yang gardunya lebih sedikit diusulkan relokasi.">Posko berdekatan <select id="pk-opt-th"><option value="2">&lt; 2 km</option><option value="3" selected>&lt; 3 km</option><option value="5">&lt; 5 km</option></select></label></div>
+        </div>
+        <div class="pk-kpi" id="pk-opt-sum" aria-label="Kondisi sesudah optimasi dibanding sebelum"></div>
+      </header>
+      <div class="pk-mapcard pk-3col pk-o3">
+        <aside class="pk-ouid">
+          <div class="pk-uh"><b>Optimasi per UID</b><span>klik UID untuk menyaring</span></div>
+          <div class="pk-tblscroll pk-optuid"><table class="pk-tbl"><tbody id="pk-opt-uid"></tbody></table></div>
+          <p class="ss-note pk-onote">Hasil ini usulan awal untuk dikaji, bukan keputusan. Arahkan kursor ke kotak di atas atau pilihan kategori untuk penjelasan.</p>
+        </aside>
+        <section class="pk-kabside" aria-label="Detail optimasi">
+          <div class="pk-kabin">
+            <div class="ss-chips pk-optcats" id="pk-opt-cats" role="group" aria-label="Kategori optimasi"></div>
+            <div class="pk-tblhead">
+              <h2 id="pk-opt-h"></h2>
+              <input type="search" id="pk-opt-q" class="pk-search" placeholder="Cari posko, kab/kota atau UID" aria-label="Cari di daftar optimasi">
+              <span class="ss-note" id="pk-opt-count"></span>
+            </div>
+            <div class="pk-tblscroll pk-kabscroll"><table class="pk-tbl pk-kabtbl pk-otbl"><thead id="pk-opt-thead"></thead><tbody id="pk-opt-tbody"></tbody></table></div>
+          </div>
+        </section>
+        <div class="pk-mapcol">
+          <div class="pk-optmap" id="pk-opt-map" role="region" aria-label="Peta optimasi posko"></div>
+          <div class="pk-optleg" id="pk-opt-leg"></div>
+        </div>
       </div>
-      <div class="pk-tblscroll"><table class="pk-tbl">
-        <thead><tr><th>Kab/kota</th><th>UID</th><th class="num">Posko</th><th class="num">Gardu</th><th class="num">Gardu dengan posko</th><th>Gardu dengan posko terbanyak</th><th class="num">Gardu tanpa posko</th></tr></thead>
-        <tbody id="pk-tbody"></tbody>
-      </table></div>
-      <p class="ss-note">Sumber: koordinat_posko_yantek_sumkal_update.xlsx sheet All UID (1.570 titik posko, nama posko, jumlah yantek, Longitude, Latitude), kolom Nama Vendor Pelaksana di sheet tiap UID, dan batas wilayah Kepmendagri 2025 yang dipakai Disaster Dashboard. Posko dan gardu dihitung di kab/kota yang memuat titik koordinatnya. Gardu dengan posko = gardu distribusi yang punya posko dalam 20 km (jarak tempuh lewat jalan, sungai, dan penyeberangan; batas bisa diubah di optimasi posko); gardu dengan posko terbanyak = gardu dengan jumlah posko dalam radius paling banyak. Kepulauan Riau dihitung di UID RKR (Kota Batam dilayani PLN Batam). Data SUMUT dan sebagian KALBAR belum mencantumkan nama posko.</p>
-    </div>
-      <div class="pk-tblcard pk-optcard" id="pk-opt-wrap" hidden>
-      <div class="pk-tblhead">
-        <h2>Optimasi posko</h2>
-        <label class="pk-sel">Radius posko <select id="pk-opt-r"><option value="20" selected>20 km</option><option value="30">30 km</option><option value="40">40 km</option><option value="50">50 km</option></select></label>
-        <label class="pk-sel">Posko berdekatan <select id="pk-opt-th"><option value="2">&lt; 2 km</option><option value="3" selected>&lt; 3 km</option><option value="5">&lt; 5 km</option></select></label>
-      </div>
-      <p class="ss-note pk-optrule">Setiap gardu distribusi masuk ke posko terdekat bila jaraknya tidak lebih dari radius; lebih dari itu gardu belum terjangkau posko. <b>Jarak</b> = jarak tempuh dari peta jalan OpenStreetMap Sumatera dan Kalimantan (3 Des 2026), termasuk perahu di sungai dan kapal penyeberangan antarpulau, dinyatakan dalam km setara jalan (waktu tempuh × 40 km/jam). Asumsi kecepatan: jalan 40 km/jam, jalan tanah (track) 20 km/jam, sungai utama (Musi, Batanghari, Siak, Kampar, Indragiri, Rokan, Kapuas, Mahakam, Barito, Kahayan, dll.) 25 km/jam dengan speedboat, sungai lain 10 km/jam dengan perahu kecil, kanal/handil 8 km/jam, kapal penyeberangan 20 km/jam; tambahan 15 menit untuk naik-turun perahu di dermaga dan 30 menit untuk penyeberangan; titik di luar jalan dihitung 20 km/jam ke jalan terdekat. Usulan posko baru juga dipilih dengan jarak tempuh. <b>Perlu relokasi (tidak ada gardu terdekat)</b> = posko yang tidak mendapat gardu (semua gardu di sekitarnya lebih dekat ke posko lain, atau tidak ada gardu dalam radius). <b>Usulan penambahan posko</b> = lokasi baru yang menjangkau gardu belum terjangkau terbanyak, dipilih bertahap (minimal 10 gardu per lokasi). <b>Perlu relokasi (terdapat posko berdekatan)</b> = dari dua posko yang berdekatan, posko yang gardunya lebih sedikit. <b>Usulan tujuan</b> kedua jenis relokasi = lokasi usulan posko baru di UID yang sama, dipasangkan mulai dari jarak terdekat dan paling jauh 50 km (garis lurus); satu lokasi usulan untuk satu posko, sisanya tetap usulan posko baru.</p>
-      <div class="pk-kpi pk-optsum" id="pk-opt-sum"></div>
-      <div class="pk-tblscroll pk-optuid"><table class="pk-tbl"><tbody id="pk-opt-uid"></tbody></table></div>
-      <div class="pk-tblhead pk-opttabs">
-        <div class="ss-chips" id="pk-opt-tabs" role="group" aria-label="Kategori optimasi"><button type="button" class="ss-chip" data-ot="tambah">Usulan penambahan <em></em></button><button type="button" class="ss-chip" data-ot="hapus">Perlu relokasi (tidak ada gardu terdekat) <em></em></button><button type="button" class="ss-chip" data-ot="relok">Perlu relokasi (terdapat posko berdekatan) <em></em></button></div>
-        <span class="ss-note" id="pk-opt-count"></span>
-        <input type="search" id="pk-opt-q" class="pk-search" placeholder="Cari posko, kab/kota atau UID" aria-label="Cari di daftar optimasi">
-      </div>
-      <div class="pk-tblscroll"><table class="pk-tbl"><thead id="pk-opt-thead"></thead><tbody id="pk-opt-tbody"></tbody></table></div>
-      <p class="ss-note">Gardu: koordinat gardu distribusi di Database Aset (unggahan ALL DATA ASET JARINGAN sheet Gardu); gardu bertanda koordinat keliru tidak dipakai. Jarak = garis lurus. Hasil ini usulan awal untuk dikaji, bukan keputusan: posko jauh dari gardu bisa saja tetap diperlukan untuk menjangkau jaringan di pedalaman atau pulau.</p>
     </div>
   </section>
 
@@ -3043,7 +3059,7 @@ SSD.calc('up3_yoy', {
 <script src="db-tab.js?v=20261118"></script>
 <script src="bencana-posko.js?v=20261124"></script>
 <script src="bencana-tab.js?v=20261131"></script>
-<script src="posko-tab.js?v=20261204q"></script>
+<script src="posko-tab.js?v=20261206a"></script>
 <script src="hi-tab.js?v=20261202"></script>
 
 <script>

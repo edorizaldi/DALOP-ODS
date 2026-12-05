@@ -128,3 +128,192 @@
 #posko .hxm-lg i.pk-lg-best{background:transparent!important;border:2.4px solid #C81E1E;box-shadow:none}
 #posko .hxm-panel .pk-lgh{font-size:12px;font-weight:600;margin-top:2px}
 #posko #pk-panel .hxm-lg i.pk-lg-a{width:14px;height:10px;border-radius:2px;border:0;box-shadow:none}
+/* tombol kembali dari kab/kota yang disorot */
+#posko .pk-kfnav{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#posko .pk-kfb{font:600 12px var(--font-anthropic-sans,sans-serif);padding:5px 10px;border-radius:8px;border:1px solid #1E3A5F;background:#1E3A5F;color:#fff;cursor:pointer}
+#posko .pk-kfb[data-kb="all"]{background:var(--color-panel);color:#1E3A5F}
+#posko .pk-kfb:hover{filter:brightness(1.12)}
+/* tata letak: daftar kab/kota di samping kanan peta, tabel UID di bawah peta */
+#posko .pk-mapcard{grid-template-columns:minmax(0,1fr) minmax(22rem,30rem);align-items:stretch}
+#posko .pk-kabside{position:relative;min-height:26rem}
+#posko .pk-kabin{position:absolute;inset:0;display:flex;flex-direction:column;min-height:0}
+#posko .pk-kabin .pk-tblhead{gap:6px 10px}
+#posko .pk-kabin .pk-tblhead h2{font-size:15px}
+#posko .pk-kabin .pk-search{flex:1 1 10rem;min-width:8rem;margin-left:auto}
+#posko .pk-kabin #pk-count{flex-basis:100%;font-size:11.5px}
+#posko .pk-kabscroll{flex:1;min-height:0;max-height:none}
+#posko .pk-kabtbl td{padding:5px 6px}
+#posko .pk-kabtbl th{padding:5px 6px}
+#posko .pk-kabtbl .pk-best{display:block;font-size:11px;color:var(--color-fg-muted);margin-top:1px}
+#posko .pk-kabtbl .pk-best b{color:var(--color-fg)}
+#posko .pk-kabtbl td.num small{display:block;font-size:10.5px}
+#posko .pk-uidcard .pk-uid{max-width:44rem}
+@media (max-width:60rem){#posko .pk-mapcard{grid-template-columns:1fr}#posko .pk-kabside{min-height:0}#posko .pk-kabin{position:static}#posko .pk-kabscroll{max-height:28rem}}
+#posko .pk-uidcard{display:grid;grid-template-columns:minmax(0,44rem) minmax(0,1fr);gap:8px 28px;align-items:start}
+#posko .pk-uidcard .pk-src{margin-top:34px}
+@media (max-width:60rem){#posko .pk-uidcard{grid-template-columns:1fr}#posko .pk-uidcard .pk-src{margin-top:0}}
+/* tiga kolom: tabel UID (kiri) | peta | daftar kab/kota (kanan) */
+#posko .pk-mapcard.pk-3col{grid-template-columns:minmax(17rem,21rem) minmax(0,1fr) minmax(21rem,27rem);gap:14px}
+#posko .pk-3col .pk-uid{min-width:0}
+#posko .pk-3col .pk-uid table{font-size:12.5px}
+#posko .pk-src2{margin-top:4px}
+@media (max-width:80rem){#posko .pk-mapcard.pk-3col{grid-template-columns:minmax(16rem,19rem) minmax(0,1fr)}#posko .pk-3col .pk-kabside{grid-column:1 / -1;min-height:0}#posko .pk-3col .pk-kabin{position:static}#posko .pk-3col .pk-kabscroll{max-height:30rem}}
+@media (max-width:60rem){#posko .pk-mapcard.pk-3col{grid-template-columns:1fr}}
+#posko .pk-mapcard.pk-3col{grid-template-columns:minmax(15.5rem,18rem) minmax(0,1fr) minmax(21rem,25rem)}
+#posko .pk-3col .pk-kabtbl th.num{white-space:normal;width:4.6rem}
+#posko .pk-3col .pk-uid .pk-uh span{display:none}
+#posko .pk-mapcard.pk-3col{grid-template-columns:minmax(17.5rem,19rem) minmax(0,1fr) minmax(21rem,25rem)}
+#posko .pk-3col .pk-ur,#posko .pk-3col .pk-u.pk-ur{grid-template-columns:minmax(4.6rem,1fr) 2.3rem 2.6rem 3rem 2.4rem;gap:4px;padding:6px 6px;font-size:12px}
+#posko .pk-3col .pk-un{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#posko .pk-3col .pk-uth{font-size:10px;line-height:1.15;align-items:end}
+#posko .pk-3col .pk-uth span{white-space:normal;overflow-wrap:anywhere}
+#posko .pk-3col .pk-uh{flex-wrap:wrap}
+/* satu layar: tabel UID | peta | daftar kab/kota setinggi layar (dikurangi kepala halaman) */
+#posko .pk-mapcard.pk-3col{grid-template-columns:minmax(15rem,16.5rem) minmax(0,1fr) minmax(19rem,22rem);gap:10px;padding:10px;height:calc(100vh - 132px);min-height:34rem;align-items:stretch}
+#posko .pk-3col .pk-mapcol{display:flex;flex-direction:column;min-height:0}
+#posko .pk-3col .pk-body{flex:1;height:auto;min-height:0}
+#posko .pk-3col .pk-uid{overflow:auto;min-height:0}
+#posko .pk-3col .pk-kabside{min-height:0}
+#posko #pk-note[hidden]{display:none}
+@media (max-width:80rem){#posko .pk-mapcard.pk-3col{height:auto}#posko .pk-3col .pk-body{height:clamp(420px,70vh,720px);flex:none}}
+#posko .pk-mapcard.pk-3col{grid-template-columns:minmax(16rem,17rem) minmax(0,1fr) minmax(19rem,22rem)}
+#posko .pk-3col .pk-ur,#posko .pk-3col .pk-u.pk-ur{grid-template-columns:minmax(5.2rem,1fr) 2rem 2.4rem 2.9rem 2rem;gap:3px;padding:5px 5px;font-size:12px}
+#posko .pk-3col .pk-kabtbl{table-layout:fixed}
+#posko .pk-3col .pk-kabtbl th:nth-child(2),#posko .pk-3col .pk-kabtbl td:nth-child(2){width:2.6rem}
+#posko .pk-3col .pk-kabtbl th:nth-child(3),#posko .pk-3col .pk-kabtbl td:nth-child(3){width:4.6rem}
+#posko .pk-3col .pk-kabtbl th:nth-child(4),#posko .pk-3col .pk-kabtbl td:nth-child(4){width:3.4rem}
+#posko .pk-3col .pk-kabtbl th{font-size:11px;line-height:1.2}
+#posko .pk-3col .pk-kabtbl .pk-best{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#posko .pk-3col .pk-ur,#posko .pk-3col .pk-u.pk-ur{grid-template-columns:minmax(4.8rem,1fr) 2rem 2.4rem 2.9rem 2.8rem}
+#posko .pk-3col .pk-uth span{overflow-wrap:normal;word-break:normal}
+/* urutan: tabel UID | daftar kab/kota (lebar sama) | peta */
+#posko .pk-mapcard.pk-3col{grid-template-columns:minmax(16.5rem,18rem) minmax(16.5rem,18rem) minmax(0,1fr)}
+#posko .pk-3col .pk-kabin .pk-tblhead h2{font-size:13.5px}
+#posko .pk-3col .pk-kabin .pk-search{flex-basis:100%;margin-left:0;font-size:12px;padding:5px 8px}
+#posko .pk-3col .pk-kabin #pk-count{font-size:10.5px}
+#posko .pk-3col .pk-kabtbl{font-size:12px}
+#posko .pk-3col .pk-kabtbl th{font-size:10px;padding:4px 4px}
+#posko .pk-3col .pk-kabtbl td{padding:5px 4px}
+#posko .pk-3col .pk-kabtbl th:nth-child(2),#posko .pk-3col .pk-kabtbl td:nth-child(2){width:2.3rem}
+#posko .pk-3col .pk-kabtbl th:nth-child(3),#posko .pk-3col .pk-kabtbl td:nth-child(3){width:3.4rem}
+#posko .pk-3col .pk-kabtbl th:nth-child(4),#posko .pk-3col .pk-kabtbl td:nth-child(4){width:2.9rem}
+#posko .pk-3col .pk-kabtbl .pk-best{font-size:10.5px}
+@media (max-width:80rem){#posko .pk-mapcard.pk-3col{grid-template-columns:minmax(16rem,18rem) minmax(16rem,18rem) minmax(0,1fr);height:calc(100vh - 132px)}#posko .pk-3col .pk-body{height:auto;flex:1}#posko .pk-3col .pk-kabside{grid-column:auto;min-height:0}#posko .pk-3col .pk-kabin{position:absolute}}
+@media (max-width:60rem){#posko .pk-mapcard.pk-3col{grid-template-columns:1fr;height:auto}#posko .pk-3col .pk-body{height:clamp(420px,70vh,720px);flex:none}#posko .pk-3col .pk-kabin{position:static}#posko .pk-3col .pk-kabscroll{max-height:28rem}}
+#posko .pk-3col .pk-kabtbl td:first-child,#posko .pk-3col .pk-kabtbl th:first-child{padding-left:8px}
+/* kepala halaman ringkas agar peta muat di layar awal */
+#posko .ss-hero.pk-hero{padding:10px 16px;min-height:0;margin-bottom:8px;gap:12px;grid-template-columns:minmax(0,auto) minmax(0,1fr)}
+#posko .pk-hero .ss-eyebrow{display:none}
+#posko .pk-hero .ss-title{font-size:22px;margin:0;line-height:1.2}
+#posko .pk-hero .ss-take{font-size:12.5px;margin:2px 0 0;line-height:1.35;max-width:34rem}
+#posko .pk-hero .pk-kpi{gap:8px}
+#posko .pk-hero .pk-k{padding:6px 10px;gap:0;border-radius:10px}
+#posko .pk-hero .pk-k span{font-size:11px}
+#posko .pk-hero .pk-k b{font-size:19px}
+#posko .pk-hero .pk-k b small{font-size:11.5px}
+#posko .pk-hero .pk-k>small{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#posko .pk-mapcard.pk-3col{margin-top:0}
+#posko #pk-msg:empty{display:none}
+#posko .pk-mapcard.pk-3col{box-sizing:border-box}
+/* optimasi posko: peta animasi (kiri) | kategori + tabel (kanan) */
+#posko .pk-optgrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;height:clamp(480px,72vh,720px);margin-bottom:8px}
+#posko .pk-optmapcol{display:flex;flex-direction:column;min-height:0;gap:6px}
+#posko .pk-optmap{flex:1;min-height:0;border-radius:12px;overflow:hidden;border:1px solid var(--color-border-line);background:#dfe3e8}
+#posko .pk-optleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;color:var(--color-fg-muted)}
+#posko .pk-optleg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+#posko .pk-optleg .lg-blink{background:#E8791A;box-shadow:0 0 0 3px rgba(232,121,26,.3)}
+#posko .pk-optleg .lg-from{background:#fff;border:1.5px solid #14325F}
+#posko .pk-optleg .lg-mv{background:#7B3FC4}
+#posko .pk-optleg .lg-to{background:#fff;border:2.5px solid #7B3FC4}
+#posko .pk-optleg .lg-none{background:#9aa5b1;border:1.5px solid #14325F}
+#posko .pk-optlist{display:flex;flex-direction:column;min-height:0}
+#posko .pk-optscroll{flex:1;min-height:0;max-height:none}
+#posko .pk-opttabs .pk-search{flex:1 1 12rem}
+#posko .pk-opttabs #pk-opt-count{flex-basis:100%}
+#posko #pk-opt-tbody tr[data-oi]{cursor:pointer}
+#posko #pk-opt-tbody tr.sel td{background:color-mix(in srgb,#7B3FC4 10%,transparent)}
+@media (max-width:64rem){#posko .pk-optgrid{grid-template-columns:1fr;height:auto}#posko .pk-optmap{height:420px;flex:none}#posko .pk-optscroll{max-height:30rem}}
+/* animasi */
+.pk-blink{position:relative}
+.pk-blink i,.pk-blink b{position:absolute;left:50%;top:50%;border-radius:50%;transform:translate(-50%,-50%)}
+.pk-blink i{width:10px;height:10px;background:#E8791A;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25);animation:pkBlink 1.1s ease-in-out infinite}
+.pk-blink b{width:10px;height:10px;border:2px solid #E8791A;animation:pkRing 1.6s ease-out infinite}
+@keyframes pkBlink{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes pkRing{0%{width:8px;height:8px;opacity:.9}100%{width:30px;height:30px;opacity:0}}
+.pk-mvdot i{display:block;width:12px;height:12px;margin:1px;border-radius:50%;background:#7B3FC4;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.3),0 0 8px rgba(123,63,196,.7)}
+.pk-mvdest i{display:block;width:12px;height:12px;margin:2px;border-radius:50%;background:#fff;border:2.5px solid #7B3FC4;box-sizing:border-box}
+.leaflet-pane path.pk-mvline{animation:pkDash 1s linear infinite}
+@keyframes pkDash{to{stroke-dashoffset:-12}}
+@media (prefers-reduced-motion:reduce){.pk-blink i,.pk-blink b,.leaflet-pane path.pk-mvline{animation:none}}
+/* pop-up penjelasan */
+.pk-pop{position:absolute;z-index:3000;max-width:340px;background:#1E2B3C;color:#fff;font-size:12.5px;line-height:1.45;padding:9px 12px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);pointer-events:none}
+.pk-pop[hidden]{display:none}
+/* optimasi: kotak ringkasan (3 bisa diklik) | peta + tabel per UID | tabel detail */
+#posko .pk-optsum .pk-kbtn{all:unset;box-sizing:border-box;display:grid;gap:2px;min-width:0;cursor:pointer;background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:12px;padding:10px 12px}
+#posko .pk-optsum .pk-kbtn:hover{border-color:#7B3FC4}
+#posko .pk-optsum .pk-kbtn[aria-pressed="true"]{border-color:#1E3A5F;box-shadow:inset 0 0 0 1.5px #1E3A5F;background:color-mix(in srgb,#2B6CB0 7%,var(--color-panel))}
+#posko .pk-optsum .pk-kbtn:focus-visible{outline:2px solid var(--ss-acc,#2f6fb3);outline-offset:2px}
+#posko .pk-optsum .pk-kbtn span{font-size:12px;color:var(--color-fg-muted)}
+#posko .pk-optsum .pk-kbtn b{font-size:26px;line-height:1.1}
+#posko .pk-optsum .pk-kbtn small{font-size:11px;color:var(--color-fg-muted)}
+#posko .pk-optgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);height:clamp(420px,58vh,600px)}
+#posko .pk-optgrid .pk-optuid{max-height:none;margin:0;overflow:auto;min-height:0}
+#posko .pk-optuid tr.pk-tot td{border-top:1.5px solid var(--color-border-line);background:color-mix(in srgb,var(--color-fg) 3%,transparent)}
+#posko .pk-optdetail{margin-top:12px}
+#posko .pk-optdetail h3{margin:0;font-size:15px}
+#posko .pk-optdetail .pk-search{margin-left:auto;flex:0 1 18rem}
+#posko .pk-optdetail .pk-optscroll{max-height:32rem;flex:none}
+#posko .pk-optleg .lg-blink{background:#E8791A;box-shadow:none;border:1.5px solid #fff;outline:1px solid #ccc}
+@media (max-width:64rem){#posko .pk-optgrid{grid-template-columns:1fr;height:auto}#posko .pk-optmap{height:420px;flex:none}}
+#posko .pk-optmap{position:relative;isolation:isolate;z-index:0}
+#posko .pk-optgrid .pk-optuid th{white-space:normal;font-size:11px;line-height:1.25;vertical-align:bottom}
+#posko .pk-optgrid .pk-optuid td,#posko .pk-optgrid .pk-optuid th{padding:6px 6px}
+#posko .pk-optgrid .pk-optuid table{font-size:12.5px}
+#posko .pk-optuid tr[data-ou]{cursor:pointer}
+#posko .pk-optuid tr[data-ou]:hover td{background:color-mix(in srgb,#2B6CB0 6%,transparent)}
+#posko .pk-optuid tr.sel td{background:color-mix(in srgb,#2B6CB0 12%,transparent)}
+#posko .pk-optuid tr.sel td:first-child{box-shadow:inset 3px 0 0 #1E3A5F}
+/* kepala halaman: 5 kotak; optimasi: kondisi sesudah + kategori di atas tabel detail */
+#posko .pk-hero .pk-kpi{grid-template-columns:repeat(5,minmax(0,1fr))}
+#posko .ss-hero.pk-hero{grid-template-columns:minmax(0,22rem) minmax(0,1fr)}
+#posko .pk-k.good b{color:#1f7a3e}
+#posko .pk-opth{margin:2px 0 6px;font-size:13px;color:var(--color-fg-muted);font-weight:600}
+#posko .pk-optcats{flex-basis:100%;margin-bottom:4px}
+#posko .pk-optcats .ss-chip em{font-style:normal;font-weight:700;margin-left:4px}
+@media (max-width:72rem){#posko .pk-hero .pk-kpi{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* halaman optimasi menggantikan tampilan pemantauan, tata letak sama */
+#posko.pk-optmode > .pk-hero:not(.pk-ohero),#posko.pk-optmode > .pk-main,#posko.pk-optmode > #pk-msg{display:none}
+#posko .pk-optview[hidden]{display:none}
+#posko .pk-ohero .pk-ocontrols{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:4px;font-size:12.5px}
+#posko .pk-ohero .pk-ocontrols .pk-sel{font-size:12px}
+#posko .pk-o3 .pk-ouid{display:flex;flex-direction:column;min-height:0;min-width:0}
+#posko .pk-o3 .pk-ouid .pk-optuid{flex:1;min-height:0;overflow:auto;max-height:none;margin:0}
+#posko .pk-o3 .pk-optuid table{font-size:11.5px;table-layout:fixed;width:100%}
+#posko .pk-o3 .pk-optuid th{font-size:9.5px;line-height:1.15;white-space:normal;padding:4px 2px;vertical-align:bottom;hyphens:manual}
+#posko .pk-o3 .pk-optuid td{padding:5px 2px}
+#posko .pk-o3 .pk-optuid th:first-child,#posko .pk-o3 .pk-optuid td:first-child{width:4.6rem;padding-left:4px}
+#posko .pk-o3 .pk-optuid .pk-un{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+#posko .pk-o3 .pk-onote{font-size:11px;margin-top:6px}
+#posko .pk-o3 .pk-optcats{gap:4px;margin-bottom:6px}
+#posko .pk-o3 .pk-optcats .ss-chip{font-size:11px;padding:4px 8px}
+#posko .pk-o3 .pk-kabin h2{font-size:13px}
+#posko .pk-otbl td:first-child{white-space:normal}
+#posko .pk-otbl .pk-l2{display:block;font-size:10.5px;color:var(--color-fg-muted);line-height:1.35}
+#posko .pk-otbl .pk-tuj{color:#6a35ad}
+#posko .pk-otbl th:nth-child(2),#posko .pk-otbl td:nth-child(2){width:4.4rem}
+#posko .pk-o3 .pk-mapcol{position:relative}
+#posko .pk-o3 .pk-optmap{flex:1;min-height:0;height:auto}
+#posko .pk-o3 .pk-optleg{position:absolute;left:10px;bottom:28px;z-index:500;background:color-mix(in srgb,var(--color-panel) 92%,transparent);border:1px solid var(--color-border-line);border-radius:8px;padding:4px 8px;max-width:calc(100% - 20px)}
+#posko .pk-o3{grid-template-columns:minmax(18rem,20rem) minmax(17rem,19rem) minmax(0,1fr)}
+#posko .pk-o3 .pk-optuid tr.pk-tot td{font-weight:600}
+#posko .pk-o3{grid-template-columns:minmax(23rem,25rem) minmax(16.5rem,18rem) minmax(0,1fr)}
+#posko .pk-o3 .pk-optcats{flex:none;align-items:flex-start;align-content:flex-start;height:auto;padding:4px;border-radius:10px}
+#posko .pk-o3 .pk-optcats .ss-chip{flex:none;height:auto;min-height:0;line-height:1.3;text-align:left;white-space:normal}
+#posko .pk-o3 .pk-optuid th{font-size:10px}
+#posko .pk-o3 .pk-optuid table{font-size:11.5px}
+#posko .pk-ohero .ss-hero-main{min-width:0}
+#posko .pk-ohero .pk-ocontrols .pk-sel select{font-size:12px;padding:2px 4px}
+#posko .pk-mapcard.pk-3col.pk-o3{grid-template-columns:minmax(24rem,26rem) minmax(16.5rem,18rem) minmax(0,1fr)}
+#posko .pk-otbl th:nth-child(2),#posko .pk-otbl td:nth-child(2){width:3.6rem}
+#posko .pk-otbl th:nth-child(3),#posko .pk-otbl td:nth-child(3){width:3.6rem}
+#posko .pk-otbl th{white-space:normal;font-size:10px;line-height:1.2}
