@@ -291,6 +291,20 @@
   }
   const ltip = (h, rows) => `<b>${esc(h)}</b>` + rows.filter(Boolean).map((r) => `<br>${esc(r)}`).join('');
   const pulseIcon = (ok, g) => { const z = Math.round(7 + Math.min(4, g / 2)); return L.divIcon({ className: 'pk-lpulse ' + (ok ? 'ok' : 'no'), html: '<i></i>', iconSize: [z, z] }); };
+  // lapisan desa lisdes yang tidak penuh: di zoom kecil desa berdekatan digabung jadi satu lingkaran (angka = gardu lisdes,
+  // cincin hijau/merah = porsi gardu dalam/luar radius posko); mulai zoom 9 tampil per desa. Hanya desa yang belum terjangkau berdenyut.
+  function lisCluster(m, items, tipOf, z0 = 9) {
+    const g = L.layerGroup(); const byItem = new Map(); const S = 54;
+    const one = (x) => { const ok = x.d <= OPT.R; const mk = L.marker([x.lat, x.lon], { icon: pulseIcon(ok, x.gardu), keyboard: false, zIndexOffset: ok ? 150 : 300 }).bindTooltip(tipOf(x), { direction: 'top', offset: [0, -6] }); mk.addTo(g); byItem.set(x, mk); };
+    const draw = () => { g.clearLayers(); byItem.clear(); const z = m.getZoom(); if (z >= z0) { items.forEach(one); return; }
+      const cells = new Map(); items.forEach((x) => { const pt = m.project([x.lat, x.lon], z); const k = Math.floor(pt.x / S) + ':' + Math.floor(pt.y / S); let c = cells.get(k); if (!c) cells.set(k, (c = { it: [], g: 0, gj: 0, la: 0, lo: 0 })); c.it.push(x); c.g += x.gardu; if (x.d <= OPT.R) c.gj += x.gardu; c.la += x.lat; c.lo += x.lon; });
+      cells.forEach((c) => { if (c.it.length === 1) { one(c.it[0]); return; } const n = c.it.length, fr = c.g ? c.gj / c.g : 0, sz = Math.round(24 + Math.min(18, Math.sqrt(c.g) * 1.6));
+        const mk = L.marker([c.la / n, c.lo / n], { icon: L.divIcon({ className: 'pk-lclu', html: `<i style="--p:${(fr * 100).toFixed(1)}%"><b>${f0.format(c.g)}</b></i>`, iconSize: [sz, sz] }), keyboard: false, zIndexOffset: 250 })
+          .bindTooltip(`<b>${f0.format(n)} desa lisdes · ${f0.format(c.g)} gardu</b><br>${f0.format(c.gj)} gardu dalam ${OPT.R} km posko · ${f0.format(c.g - c.gj)} belum<br>klik untuk memperbesar`, { direction: 'top', offset: [0, -sz / 2] });
+        mk.on('click', () => m.fitBounds(L.latLngBounds(c.it.map((x) => [x.lat, x.lon])), { padding: [50, 50], maxZoom: z0 })); mk.addTo(g); }); };
+    m.on('zoomend', draw); draw();
+    return { layer: g, mk: (x) => byItem.get(x), stop: () => m.off('zoomend', draw) };
+  }
   // lisdes s.d. tahun t terhadap posko saat ini (Pemantauan Posko): jarak ke posko terdekat UID yang sama
   function lisNow(D, O, t) {
     O._ln = O._ln || {}; if (O._ln[t]) return O._ln[t]; const X = window.__D.posko_lisdes, E = etaU(D, O); const byU = {}; D.posko.forEach((p) => (byU[p.uid] = byU[p.uid] || []).push(p));
@@ -569,9 +583,9 @@
     if (tbL) { map.removeLayer(tbL); tbL = null; }
     if (MS.lay.usulan) { tbL = L.layerGroup(); O.tambah.forEach((t) => { if (uid && t.uid !== uid && selK < 0) return; markTip(L.circleMarker([t.lat, t.lon], { renderer: RO, radius: Math.min(11, 4 + Math.sqrt(t.gardu) / 3), color: '#fff', weight: 1.5, fillColor: '#7B3FC4', fillOpacity: 0.9 }), `Usulan posko baru #${t.no}`, [['UID', UNAME[t.uid]], ['Kab/kota', t.kab ? short(t.kab.n) : '–'], ['Menjangkau', f0.format(t.gardu) + ' gardu belum terjangkau'], ['Posko terdekat', t.p ? `${t.p.nama} (± ${f1.format(t.km)} km garis lurus)` : '–'], ['Diisi dari', t.from ? `relokasi ${t.from.nama}` : 'posko baru']]).addTo(tbL); }); tbL.addTo(map); }
     // lokasi desa lisdes s.d. tahun proyeksi (pulse): hijau = dalam radius posko saat ini, merah = belum
-    if (lsL) { map.removeLayer(lsL); lsL = null; }
-    if (OPT.Y > GP.y0) { lsL = L.layerGroup(); lisNow(D, O, OPT.Y).forEach((x) => { if (uid && x.uid !== uid && selK < 0) return; const ok = x.d <= OPT.R;
-      L.marker([x.lat, x.lon], { icon: pulseIcon(ok, x.gardu), keyboard: false, zIndexOffset: 300 }).bindTooltip(ltip(`Desa ${x.desa} · lisdes ${x.a}`, [UNAME[x.uid] + ' · Kec. ' + x.kec + ', ' + x.kab, `${f0.format(x.gardu)} gardu baru · ${f0.format(x.plg)} calon pelanggan`, ok ? `dalam ${OPT.R} km posko saat ini (± ${f1.format(x.d)} km, ${x.p ? x.p.nama : ''})` : `belum terjangkau posko saat ini (± ${f1.format(x.d)} km)`]), { direction: 'top', offset: [0, -6] }).addTo(lsL); }); lsL.addTo(map); }
+    if (lsL) { map.removeLayer(lsL.layer); lsL.stop(); lsL = null; }
+    if (OPT.Y > GP.y0) { const it = lisNow(D, O, OPT.Y).filter((x) => !(uid && x.uid !== uid && selK < 0));
+      lsL = lisCluster(map, it, (x) => { const ok = x.d <= OPT.R; return ltip(`Desa ${x.desa} · lisdes ${x.a}`, [UNAME[x.uid] + ' · Kec. ' + x.kec + ', ' + x.kab, `${f0.format(x.gardu)} gardu baru · ${f0.format(x.plg)} calon pelanggan`, ok ? `dalam ${OPT.R} km posko saat ini (± ${f1.format(x.d)} km, ${x.p ? x.p.nama : ''})` : `belum terjangkau posko saat ini (± ${f1.format(x.d)} km)`]); }); lsL.layer.addTo(map); }
     // kab/kota disorot dari tabel: posko di kab/kota itu dan sekitarnya, gardu dengan posko terbanyak
     kfL.clearLayers(); const kf = selK >= 0 ? D.kab[selK] : null;
     if (kf) {
@@ -591,7 +605,7 @@
     lg += sw('#F2C230', kf ? 'Posko di kab/kota ini (putih: sekitar)' : MS.lay.posko ? 'Posko yantek' : 'Posko (saat gardu disorot)', 'dot');
     if (kf && tblSt && tblSt[selK] && tblSt[selK].best >= 0) lg += sw('transparent', 'Gardu dengan posko terbanyak', 'dot pk-lg-best');
     if (MS.lay.usulan) lg += sw('#7B3FC4', `Usulan posko baru (${OPT.R} km)`, 'dot');
-    if (OPT.Y > GP.y0) lg += `<b class="pk-lgh">Desa lisdes s.d. ${OPT.Y}</b>` + sw('#2F9E5B', `Dalam ${OPT.R} km posko saat ini`, 'dot pk-lg-pulse') + sw('#D0453A', 'Belum terjangkau posko', 'dot pk-lg-pulse');
+    if (OPT.Y > GP.y0) lg += `<b class="pk-lgh">Desa lisdes s.d. ${OPT.Y}</b>` + sw('#2F9E5B', `Dalam ${OPT.R} km posko saat ini`, 'dot') + sw('#D0453A', 'Belum terjangkau posko (berdenyut)', 'dot pk-lg-pulse') + '<span class="hxm-lg"><i class="pk-lg-clu"></i>Kelompok desa: angka = gardu lisdes, cincin = porsi hijau/merah; klik untuk memperbesar</span>';
     $('pk-legend').innerHTML = lg;
     $('pk-note').textContent = `Titik = ${f0.format(G.n)} gardu distribusi (Database Aset, ALL DATA ASET JARINGAN sheet Gardu). Arahkan kursor ke gardu untuk menampilkan posko dalam ${OPT.R} km dan jumlahnya; jarak = jarak tempuh lewat jalan, sungai, dan penyeberangan (OpenStreetMap); ` + (uid ? 'arahkan ke kab/kota untuk jumlah posko atau posko terdekat; klik kab/kota untuk memperbesar ke kab/kota itu, lalu kembali lewat tombol di atas peta, tombol beranda, atau Esc.' : 'klik wilayah UID untuk memperbesar.') + ' Peta dasar, lapisan posko dan usulan posko baru bisa diatur di tombol Lapisan.' + (D.tanpaKab.length ? ` ${D.tanpaKab.length} titik posko berada di luar batas kab/kota Sumkal dan tidak dihitung.` : '');
   }
@@ -679,7 +693,7 @@
     lisdes: 'Usulan posko lisdes: rencana listrik desa (sheet GAB) sampai tahun proyeksi. Desa lisdes yang lebih dari radius posko dari posko hasil optimasi dikelompokkan; lokasi dengan bobot kali gangguan × pelanggan terbesar (minimal 10 gardu lisdes) menjadi usulan posko di tahun operasi desanya. Jarak = garis lurus × faktor jalan UID + 2/3 radius desa.',
     desa: 'Desa lisdes: desa GRID dengan gardu baru dari rencana listrik desa sampai tahun proyeksi, dengan status terjangkau posko (≤ radius) sesudah optimasi dan usulan posko lisdes. Pelanggan lisdes tumbuh 0,35 × laju pelanggan UID.' });
   // ---------- peta optimasi: usulan penambahan = titik oranye; relokasi = animasi pindah dari lokasi lama ke lokasi usulan ----------
-  let lsL = null, oDesa = [], oLP = [], oItems = [], omap = null, oBase = null, oLayer = null, oMoves = [], oAnim = 0, oKey = '', oMarks = [];
+  let lsL = null, oLis = null, oDesa = [], oLP = [], oItems = [], omap = null, oBase = null, oLayer = null, oMoves = [], oAnim = 0, oKey = '', oMarks = [];
   function drawOptMap() {
     if (!window.L || !window.L.map || $('pk-opt-wrap').hidden) return;
     if (!omap) {
@@ -689,14 +703,12 @@
       oLayer = L.layerGroup().addTo(omap);
     }
     const b0 = BASE[MS.base] || BASE.abu; if (!oBase || oBase._pkB !== MS.base) { if (oBase) omap.removeLayer(oBase); oBase = L.tileLayer(b0.u, { attribution: b0.a, maxZoom: 18, maxNativeZoom: b0.max, crossOrigin: true }).addTo(omap); oBase._pkB = MS.base; }
-    omap.invalidateSize(); oLayer.clearLayers(); oMoves = []; oMarks = [];
+    omap.invalidateSize(); oLayer.clearLayers(); oMoves = []; oMarks = []; if (oLis) { oLis.stop(); oLis = null; }
     const pts = []; const tip = (h, rows) => `<b>${esc(h)}</b>` + rows.filter(Boolean).map((r) => `<br>${esc(r)}`).join('');
     if (optTab === 'lisdes' || optTab === 'desa') {
       // desa lisdes: hijau = terjangkau, merah = belum terjangkau; usulan posko lisdes = kotak ungu
-      (optTab === 'desa' ? oItems : oDesa).forEach((x) => { const a = [x.lat, x.lon]; if (optTab === 'desa') pts.push(a); const ok = x.d <= OPT.R;
-        const mk = L.marker(a, { icon: pulseIcon(ok, x.gardu), keyboard: false, zIndexOffset: 200 })
-          .bindTooltip(tip(`Desa ${x.desa} (${x.a})`, [UNAME[x.uid] + ' · Kec. ' + x.kec + ', ' + x.kab, `${f0.format(x.gardu)} gardu · ${f0.format(Math.round(x.plgT || x.plg))} pelanggan`, ok ? `terjangkau ${f1.format(x.d)} km` : `belum terjangkau (${f1.format(x.d)} km)`]), { direction: 'top', offset: [0, -6] }).addTo(oLayer);
-        if (optTab === 'desa') oMarks.push(mk); });
+      const dl = optTab === 'desa' ? oItems : oDesa; if (optTab === 'desa') dl.forEach((x) => pts.push([x.lat, x.lon]));
+      oLis = lisCluster(omap, dl, (x) => { const ok = x.d <= OPT.R; return tip(`Desa ${x.desa} (${x.a})`, [UNAME[x.uid] + ' · Kec. ' + x.kec + ', ' + x.kab, `${f0.format(x.gardu)} gardu · ${f0.format(Math.round(x.plgT || x.plg))} pelanggan`, ok ? `terjangkau ${f1.format(x.d)} km` : `belum terjangkau (${f1.format(x.d)} km)`]); }); oLis.layer.addTo(oLayer);
       (optTab === 'lisdes' ? oItems : oLP).forEach((x) => { const a = [x.lat, x.lon]; if (optTab === 'lisdes') pts.push(a);
         const mk = L.marker(a, { icon: L.divIcon({ className: 'pk-lisp', html: '<i></i>', iconSize: [14, 14] }), keyboard: false, zIndexOffset: 400 })
           .bindTooltip(tip(`Usulan posko lisdes ${x.y}`, [`Desa ${x.desa}, Kec. ${x.kec}`, UNAME[x.uid] + ' · ' + x.kab, `menjangkau ${f0.format(x.nDesa)} desa · ${f0.format(x.gardu)} gardu lisdes`]), { direction: 'top', offset: [0, -8] }).addTo(oLayer);
@@ -723,7 +735,7 @@
     const key = [optTab, cur.uid, optU, oq, OPT.R, OPT.TH, OPT.Y].join('|');
     if (key !== oKey) { oKey = key; if (pts.length) omap.fitBounds(L.latLngBounds(pts), { padding: [24, 24], maxZoom: 10 }); }
     $('pk-opt-leg').innerHTML = optTab === 'lisdes' || optTab === 'desa'
-      ? '<span><i class="lg-lisp"></i>Usulan posko lisdes</span><span><i class="lg-dok"></i>Desa lisdes terjangkau</span><span><i class="lg-dno"></i>Desa lisdes belum terjangkau</span>'
+      ? '<span><i class="lg-lisp"></i>Usulan posko lisdes</span><span><i class="lg-dok"></i>Desa lisdes terjangkau</span><span><i class="lg-dno"></i>Desa lisdes belum terjangkau</span><span><i class="lg-clu"></i>Kelompok desa (angka = gardu)</span>'
       : optTab === 'tambah'
       ? '<span><i class="lg-blink"></i>Usulan lokasi posko baru</span>'
       : '<span><i class="lg-from"></i>Lokasi posko saat ini</span><span><i class="lg-mv"></i>Arah relokasi (bergerak)</span><span><i class="lg-to"></i>Lokasi tujuan</span>';
@@ -811,7 +823,7 @@
   // baris tabel -> sorot di peta optimasi
   $('pk-opt-tbody').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-oi]'); if (!tr || !omap) return; const x = oItems[+tr.dataset.oi]; if (!x) return;
     const a = optTab === 'desa' || optTab === 'lisdes' || !x.p ? [x.lat, x.lon] : [x.p.lat, x.p.lon]; const pts = x.to ? [a, [x.to.t.lat, x.to.t.lon]] : [a];
-    omap.fitBounds(L.latLngBounds(pts), { padding: [60, 60], maxZoom: 11 }); const mk = oMarks[+tr.dataset.oi]; if (mk) setTimeout(() => mk.openTooltip(), 350);
+    omap.fitBounds(L.latLngBounds(pts), { padding: [60, 60], maxZoom: 11 }); const oi = +tr.dataset.oi; setTimeout(() => { const mk = optTab === 'desa' && oLis ? oLis.mk(oItems[oi]) : oMarks[oi]; if (mk) mk.openTooltip(); }, 450);
     $('pk-opt-tbody').querySelectorAll('tr.sel').forEach((r) => r.classList.remove('sel')); tr.classList.add('sel'); });
   // pop-up penjelasan saat kursor di atas pilihan kategori / combo box
   const pop = document.createElement('div'); pop.className = 'pk-pop'; pop.hidden = true; document.body.appendChild(pop);
