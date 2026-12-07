@@ -13,3 +13,9 @@ dan `asia/indonesia/sumatra-latest.osm.pbf` (simpan sebagai `sum.pbf`).
 Jalankan ulang jarak.py bila data posko (posko_yantek.js) atau gardu (hx_geo_*.js) berubah.
 Asumsi kecepatan: build.py (SPD, PEN_*), daftar sungai utama: ext.py (MAJOR). File antara (npz) jangan di-commit.
 Memori: Sumatera butuh sekitar 5 GB RAM dan 15 menit.
+
+Usulan posko baru dipilih bertahap dari lokasi dengan bobot kali gangguan × pelanggan terbesar (minimal 10 gardu),
+memakai `posko_gangguan.js` (gangguan per penyulang dan pelanggan per gardu UID). Untuk setiap radius, berkas keluaran juga
+menyimpan jarak tempuh gardu belum terjangkau ke lokasi usulan terdekat (`g.<UID>.u`) untuk menghitung Response Time Yantek.
+
+Proyeksi lisdes: `python3 ../posko/build_lisdes.py DATA_LOKASI_LISDES_S.D_2029.xlsx /path/ke/repo` -> `posko_lisdes.js`.
