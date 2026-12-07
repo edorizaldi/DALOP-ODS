@@ -425,6 +425,48 @@
       jtB: (p) => (b[p.i].n ? b[p.i].jt : null), jtA: (p) => { const o = af[byP.get(p.i)]; return o && o.n ? o.jt : null; }, jtL: (j) => (af[j].n ? af[j].jt : null), L: PL, b, af };
     return (O._pst = res);
   }
+  // ---------- before/after optimasi per ULP ----------
+  // gardu masuk ULP posko terdekatnya sebelum optimasi (tanpa batas radius); lokasi baru (usulan, tujuan relokasi) masuk ULP posko terdekatnya.
+  // Response time before = rekap ULP (Excel); after = before + perubahan waktu tempuh model rata-rata gardu ULP (sekali jalan, kecepatan kelas jalan, maks 50 km)
+  function ulpBA(D, O) {
+    if (O._ulp) return O._ulp; const g = gardu(), { d0, d1 } = rtDist(D, O), PL = poskoSesudah(D, O).L, ST = pStatus(O), PS = pStats(D, O);
+    const key = (p) => p.uid + '|' + p.up3 + '|' + p.ulp; const U = new Map(); const get = (p) => { const k = key(p); let o = U.get(k);
+      if (!o) U.set(k, (o = { k, uid: p.uid, up3: p.up3, ulp: p.ulp, prof: null, p0: 0, p1: 0, yt0: 0, ytAdd: 0, tetap: 0, hapus: 0, relok: 0, pert: 0, baru: 0, masuk: 0, g: 0, j0: 0, j1: 0, t0: 0, t1: 0 })); if (!o.prof && p.prof && p.prof[5] === 'ulp') o.prof = p.prof; return o; };
+    const nearP = (la, lo, uid) => { let b = null, bd = Infinity; within(O.pg, O.pLat, O.pLon, la, lo, 60, (i, d) => { if (D.posko[i].uid === uid && d < bd) { bd = d; b = D.posko[i]; } }); return b; };
+    D.posko.forEach((p) => { const o = get(p); o.p0++; o.yt0 += p.yt; const s0 = ST.get(p.i); if (!s0) o.tetap++; else if (s0.k === 2) o.hapus++; else if (s0.k === 3) o.relok++; else o.pert++; if (!s0 || s0.k === 1 || s0.k === 5) o.p1++; });
+    PL.forEach((x, j) => { if (x.src === 'ada') return; const ref = x.t && x.t.p ? x.t.p : nearP(x.lat, x.lon, x.uid); if (!ref) return; const o = get(ref); o.p1++;
+      if (x.src === 'baru') { o.baru++; o.ytAdd += Math.max(1, Math.ceil(uidRatio(D, O, x.uid) * PS.afterL(j).n)); } else o.masuk++; });
+    for (let k = 0; k < g.n; k++) { let p = O.np[k] >= 0 ? D.posko[O.np[k]] : null; if (!p) { const tp = O.isJ[k] ? jTop(k) : null; p = tp && tp.length ? D.posko[tp[0][0]] : nearP(g.lat[k], g.lon[k], UIDS[g.uid[k]]); } if (!p) continue;
+      const o = get(p); o.g++; if (O.np[k] >= 0) o.j0++; if (d1[k] <= rG(k)) o.j1++; o.t0 += rtMin(O.SC[k], d0[k]) / 2; o.t1 += rtMin(O.SC[k], d1[k]) / 2; }
+    U.forEach((o) => { o.rt0 = o.prof ? o.prof[4] : null; o.dt = o.g ? (o.t1 - o.t0) / o.g : 0; o.rt1 = o.rt0 == null ? null : Math.max(0, o.rt0 + o.dt); });
+    return (O._ulp = [...U.values()]);
+  }
+  const PU = { sort: { k: 'uid', d: 1 } };
+  function drawULP() {
+    if (!cur || !$('pk-oulp-tb')) return; const { D } = cur, O = optim(D); const uid = optU || cur.uid; const q = ($('pk-oulp-q').value || '').trim().toLowerCase();
+    const all = ulpBA(D, O).filter((o) => !uid || o.uid === uid); const L2 = all.filter((o) => !q || (o.ulp + ' ' + o.up3 + ' ' + UNAME[o.uid]).toLowerCase().includes(q));
+    const val = { uid: (o) => UIDS.indexOf(o.uid) * 1e4 + (o.up3 + o.ulp).localeCompare(''), ulp: (o) => o.ulp.toLowerCase(), up3: (o) => o.up3.toLowerCase(), p0: (o) => o.p0, p1: (o) => o.p1, opt: (o) => o.hapus + o.relok + o.baru + o.masuk, j0: (o) => (o.g ? o.j0 / o.g : 0), j1: (o) => (o.g ? o.j1 / o.g : 0), yt: (o) => o.ytAdd, rt0: (o) => (o.rt0 == null ? -1 : o.rt0), rt1: (o) => (o.rt1 == null ? -1 : o.rt1), drt: (o) => (o.rt0 == null ? 0 : o.rt1 - o.rt0) };
+    const f = val[PU.sort.k] || val.uid; L2.sort((a, b) => { const x = f(a), y = f(b); if (PU.sort.k === 'uid') { const c = UIDS.indexOf(a.uid) - UIDS.indexOf(b.uid) || a.up3.localeCompare(b.up3) || a.ulp.localeCompare(b.ulp); return c * PU.sort.d; } return (x < y ? -1 : x > y ? 1 : 0) * PU.sort.d; });
+    const cols = [['no', 'No', 0], ['uid', 'UID', 0], ['up3', 'UP3', 0], ['ulp', 'ULP', 0], ['p0', 'Posko before', 1], ['p1', 'Posko after', 1], ['opt', 'Optimasi', 0], ['yt', '+ Yantek', 1], ['j0', 'Gardu terjangkau before', 1], ['j1', 'Gardu terjangkau after', 1], ['rt0', 'Response time before (menit)', 1], ['rt1', 'Response time after (menit)', 1]];
+    $('pk-oulp-th').innerHTML = '<tr>' + cols.map(([k, l, nm]) => `<th class="${nm ? 'num' : ''}"${k === 'no' ? '' : ` data-sk="${k}" tabindex="0" aria-sort="${PU.sort.k === k ? (PU.sort.d > 0 ? 'ascending' : 'descending') : 'none'}"`}>${l}${PU.sort.k === k ? (PU.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr>';
+    const pc = (a, b) => (b ? f1.format(a / b * 100) + '%' : '–');
+    const optTxt = (o) => [o.hapus ? `${o.hapus} relokasi (tanpa gardu)` : '', o.relok ? `${o.relok} relokasi (berdekatan)` : '', o.masuk ? `+${o.masuk} masuk relokasi` : '', o.baru ? `+${o.baru} posko baru` : '', o.pert ? `${o.pert} dipertahankan` : ''].filter(Boolean).join(' · ') || 'tetap';
+    $('pk-oulp-tb').innerHTML = L2.map((o, n) => `<tr data-ulp="${esc(o.k)}"><td class="num">${n + 1}</td><td>${esc(UNAME[o.uid])}</td><td>${esc(o.up3 || '–')}</td><td><b>${esc(o.ulp || '–')}</b></td><td class="num">${f0.format(o.p0)}</td><td class="num ${o.p1 > o.p0 ? 'pk-good' : o.p1 < o.p0 ? 'pk-warn' : ''}">${f0.format(o.p1)}</td><td><small>${esc(optTxt(o))}</small></td><td class="num">${o.ytAdd ? '+' + f0.format(o.ytAdd) : '–'}</td>` +
+      `<td class="num">${pc(o.j0, o.g)}</td><td class="num ${o.j1 > o.j0 ? 'pk-good' : o.j1 < o.j0 ? 'pk-warn' : ''}">${pc(o.j1, o.g)}</td><td class="num">${o.rt0 == null ? '–' : f1.format(o.rt0)}</td><td class="num ${o.rt0 == null ? '' : o.rt1 < o.rt0 - 0.05 ? 'pk-good' : o.rt1 > o.rt0 + 0.05 ? 'pk-warn' : ''}">${o.rt1 == null ? '–' : f1.format(o.rt1)}</td></tr>`).join('') || `<tr><td colspan="${cols.length}" class="pk-muted">Tidak ada ULP yang cocok.</td></tr>`;
+    const S = (k) => all.reduce((a, o) => a + o[k], 0); const xr = all.filter((o) => o.prof); const wN = xr.reduce((a, o) => a + o.prof[3], 0);
+    const r0 = wN ? xr.reduce((a, o) => a + o.prof[3] * o.rt0, 0) / wN : null, r1 = wN ? xr.reduce((a, o) => a + o.prof[3] * o.rt1, 0) / wN : null;
+    $('pk-oulp-h').textContent = `Before dan after optimasi per ULP · ${uid ? UNAME[uid] : 'Sumkal'}`;
+    $('pk-oulp-sub').textContent = `${f0.format(all.length)} ULP · posko ${f0.format(S('p0'))} → ${f0.format(S('p1'))} · gardu terjangkau ${pc(S('j0'), S('g'))} → ${pc(S('j1'), S('g'))}` + (r0 != null ? ` · response time ${f1.format(r0)} → ${f1.format(r1)} menit` : '') +
+      `. Response time before = rekap ULP (Excel); after = before + perubahan waktu tempuh model rata-rata gardu ULP (sekali jalan ke posko terdekat, kecepatan kelas jalan). Gardu masuk ULP posko terdekatnya; posko baru dan tujuan relokasi masuk ULP posko terdekat lokasinya.`;
+    // pie: persentase posko sesudah optimasi per jenis optimasi
+    const P = [['Tetap', S('tetap'), '#9AA8B8'], ['Relokasi (tidak ada gardu terdekat)', S('hapus'), '#E8791A'], ['Relokasi (posko berdekatan)', S('relok'), '#D0453A'], ['Dipertahankan (lisdes / response time)', S('pert'), '#2F9E5B'], ['Usulan posko baru', S('baru'), '#7B3FC4']].filter((x) => x[1] > 0);
+    const tot = P.reduce((a, x) => a + x[1], 0); let a0 = -Math.PI / 2; const R2 = 70, cx = 80, cy = 80;
+    const arcs = P.map(([l, v, c]) => { const a1 = a0 + (v / tot) * 2 * Math.PI; const big = a1 - a0 > Math.PI ? 1 : 0; const p0 = [cx + R2 * Math.cos(a0), cy + R2 * Math.sin(a0)], p1 = [cx + R2 * Math.cos(a1), cy + R2 * Math.sin(a1)];
+      const d = P.length === 1 ? `M${cx - R2} ${cy}a${R2} ${R2} 0 1 0 ${2 * R2} 0a${R2} ${R2} 0 1 0 ${-2 * R2} 0` : `M${cx} ${cy}L${p0[0].toFixed(2)} ${p0[1].toFixed(2)}A${R2} ${R2} 0 ${big} 1 ${p1[0].toFixed(2)} ${p1[1].toFixed(2)}Z`; a0 = a1;
+      return `<path d="${d}" fill="${c}" stroke="#fff" stroke-width="1.5"><title>${esc(l)}: ${f0.format(v)} posko (${f1.format(v / tot * 100)}%)</title></path>`; }).join('');
+    $('pk-oulp-pie').innerHTML = `<figcaption>Persentase posko per jenis optimasi</figcaption><svg viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Pie chart persentase posko per jenis optimasi">${arcs}<circle cx="80" cy="80" r="34" fill="#fff"/><text x="80" y="77" text-anchor="middle" class="pk-pie-n">${f0.format(tot)}</text><text x="80" y="93" text-anchor="middle" class="pk-pie-l">posko</text></svg>` +
+      `<ul>${P.map(([l, v, c]) => `<li><i style="background:${c}"></i><span>${esc(l)}</span><b>${f1.format(v / tot * 100)}%</b><em>${f0.format(v)}</em></li>`).join('')}</ul>`;
+  }
   const TUJX = { usulan: (t) => (t.no ? `usulan posko baru No. ${t.no}` : 'lokasi usulan posko baru'), sisa: () => 'lokasi tambahan (gardu belum terjangkau)', lisdes: () => 'lokasi tambahan (gardu lisdes belum terjangkau)', jauh: () => 'lokasi tambahan (gardu terjauh)' };
   function drawPData(w = 'p') {
     const pre = w === 'o' ? 'pk-odata' : 'pk-pdata'; if (!cur || !$(pre + '-tb')) return; const { D } = cur, O = optim(D); const S2 = PD[w], OV = w === 'o'; const ll = (la, lo) => `${(+la).toFixed(4)}, ${(+lo).toFixed(4)}`;
@@ -489,6 +531,14 @@
   $('pk-uid').addEventListener('mouseleave', () => hoverU(''));
   let q = '';
   $('pk-search').addEventListener('input', (e) => { q = e.target.value.trim().toUpperCase(); drawTable(); });
+  $('pk-oulp-q').addEventListener('input', () => drawULP());
+  const ulpBy = (th) => { const k = th.dataset.sk, o = PU.sort; PU.sort = { k, d: o.k === k ? -o.d : (['p0', 'p1', 'opt', 'yt', 'j0', 'j1', 'rt0', 'rt1'].includes(k) ? -1 : 1) }; drawULP(); };
+  $('pk-oulp-th').addEventListener('click', (e) => { const th = e.target.closest('th[data-sk]'); if (th) ulpBy(th); });
+  $('pk-oulp-th').addEventListener('keydown', (e) => { const th = e.target.closest('th[data-sk]'); if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); ulpBy(th); } });
+  // klik baris ULP: peta optimasi diarahkan ke posko ULP itu, tabel Detail posko disaring ke ULP itu
+  $('pk-oulp-tb').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-ulp]'); if (!tr || !omap || !cur) return; const [u, up3, ulp] = tr.dataset.ulp.split('|');
+    const P2 = cur.D.posko.filter((p) => p.uid === u && p.up3 === up3 && p.ulp === ulp); if (P2.length) omap.fitBounds(L.latLngBounds(P2.map((p) => [p.lat, p.lon])).pad(0.3), { maxZoom: 11 });
+    $('pk-odata-q').value = ulp; drawPData('o'); $('pk-opt-map').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
   [['p', 'pk-pdata'], ['o', 'pk-odata']].forEach(([w, pre]) => {
     $(pre + '-q').addEventListener('input', () => drawPData(w));
     const by = (th) => { const k = th.dataset.sk, o = PD[w].sort; PD[w].sort = { k, d: o.k === k ? -o.d : (['yt', 'gardu', 'lap', 'sel', 'rt', 'g0', 'g1', 'r0', 'r1'].includes(k) ? -1 : 1) }; drawPData(w); };
@@ -1058,7 +1108,7 @@
       oItems = RD.filter((r) => m(r.p.nama + ' ' + r.q.nama + ' ' + UNAME[r.p.uid])).sort(byTuj((a, b) => a.km - b.km));
       rows = oItems.map((r, oi) => `<tr data-oi="${oi}"><td><b>${esc(r.p.nama)}</b><small class="pk-l2">${esc(UNAME[r.p.uid])} · ${f1.format(r.km)} km dari ${esc(r.q.nama)}</small><small class="pk-l2 pk-tuj">${tujS(r)}</small></td><td class="num">${f0.format(r.gl)}</td></tr>`);
     }
-    $('pk-opt-thead').innerHTML = `<tr>${head}</tr>`; drawOptMap(); drawPData('o');
+    $('pk-opt-thead').innerHTML = `<tr>${head}</tr>`; drawOptMap(); drawULP(); drawPData('o');
     $('pk-opt-tbody').innerHTML = rows.join('') || `<tr><td colspan="2" class="pk-muted">Tidak ada data.</td></tr>`;
     const tetapN = (al) => (O.tetap || []).filter((x) => x.alasan === al && (uid ? x.p.uid === uid : 1) && inD(x.p.uid));
     const tNote = optTab === 'hapus' || optTab === 'relok' ? (() => { const T2 = tetapN(optTab === 'hapus' ? 'tanpa' : 'dekat'); return T2.length ? ` · ${f0.format(T2.length)} posko dipertahankan karena melayani ${f0.format(T2.reduce((a2, x) => a2 + x.gL, 0))} gardu lisdes s.d. ${O.HZ}` : ''; })() : '';
