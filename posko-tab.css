@@ -353,3 +353,12 @@
 .fl-legend .fl-i-term{border-radius:8px;background:#1E3A5F}
 .fl-legend .fl-i-io{transform:skewX(-20deg);background:#eef2f7;border-color:#5b6b7f}
 .fl-legend .fl-i-dec{width:14px;transform:rotate(45deg);margin:0 12px 0 6px;background:#fff8e6;border-color:#c98a12}
+#posko .pk-lisp i{display:block;width:12px;height:12px;background:#7B3FC4;border:2px solid #fff;border-radius:2px;box-shadow:0 0 0 1px #4b2a80}
+#posko .pk-oleg .lg-lisp,#pk-opt-leg .lg-lisp{display:inline-block;width:11px;height:11px;background:#7B3FC4;border-radius:2px;margin-right:5px;vertical-align:-1px}
+#pk-opt-leg .lg-dok,#pk-opt-leg .lg-dno{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;background:#2F9E5B}
+#pk-opt-leg .lg-dno{background:#D0453A}
+#posko .pk-o3 td.pk-warn{color:#C0392B;font-weight:600}
+#posko .pk-ohero #pk-opt-sum{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media (max-width:72rem){#posko .pk-ohero #pk-opt-sum{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#posko .pk-mapcard.pk-3col.pk-o3.pk-ly{grid-template-columns:minmax(30rem,32rem) minmax(16.5rem,18rem) minmax(0,1fr)}
+#posko .pk-o3 .pk-optuid td.num{white-space:nowrap;overflow:hidden;text-overflow:clip}

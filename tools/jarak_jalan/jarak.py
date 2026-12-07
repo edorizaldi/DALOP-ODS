@@ -19,6 +19,15 @@ for ui,u in enumerate(UIDR):
             glo.append(fl[i]/1e5); gla.append(fl[i+1]/1e5); gu.append(ui); c+=1
     cnt.append(c)
 plo=np.array(glo); pla=np.array(gla); gu=np.array(gu); nG=len(plo)
+# bobot gangguan per gardu (posko_gangguan.js): w = (P + ALPHA*S) * tahunan * pelanggan per gardu, P/S = gangguan penyulang
+ALPHA=0.15; GG=js('posko_gangguan.js','"posko_gangguan"'); wg=np.zeros(nG); k0=0
+for ui,u in enumerate(UIDR):
+    fs=js(f'hx_geo_{u}.js',f'"hx_geo_{u}"')['f']; ppg=GG['uid'][u]['ppg']; FU=GG['f'][u]; rows=[]
+    for f in fs:
+        fl=f[6] or []; nf=sum(1 for i in range(0,len(fl),3) if fl[i] and fl[i+1] and fl[i+2]!=-2); ps=FU.get(f[0]); rows.append((nf,ps))
+    lam=[ (ps[0]+ALPHA*ps[1])*GG['tahunan']/nf for nf,ps in rows if ps and nf]; lm=float(np.mean(lam)) if lam else 0
+    for nf,ps in rows:
+        v=((ps[0]+ALPHA*ps[1])*GG['tahunan'] if ps else lm*nf)*ppg; wg[k0:k0+nf]=v; k0+=nf
 PY=js('posko_yantek.js','"posko_yantek"'); pk=np.array([(i,p[5],p[6]) for i,p in enumerate(PY) if p[0] in UIDR]); nP=len(pk)
 print(REG,'gardu',dict(zip(UIDR,cnt)),'posko',nP)
 g=np.load(f'graph_{REG}.npz'); lon,lat,kind=g['lon'],g['lat'],g['kind']; A,B,W,M=g['A'],g['B'],g['W'],g['M']
@@ -55,7 +64,7 @@ for s in range(0,nP,64):
 for R in RS: print(R,'km: jarak tempuh %.1f%% | garis lurus %.1f%%'%((nm<=R).mean()*100,(Sm<=R).mean()*100),' '.join('%s %.1f/%.1f'%(u,(nm[gu==i]<=R).mean()*100,(Sm[gu==i]<=R).mean()*100) for i,u in enumerate(UIDR)))
 print('rute terdekat lewat air:',viaw.sum())
 del Dm
-TAM={}; SISA={}
+TAM={}; SISA={}; DN={}
 for R in RS:
     un=np.where(~(nm<=R))[0]; cell={}
     for k in un: cell.setdefault((round(pla[k]/0.05),round(plo[k]/0.05)),[]).append(k)
@@ -64,13 +73,25 @@ for R in RS:
     cols=gidx[un]
     for s in range(0,len(srcs),4):
         Dc=dijkstra(Gall,directed=False,indices=srcs[s:s+4],limit=R)[:,cols]
-        for i in range(Dc.shape[0]): cov.append(set(np.where(Dc[i]+acc[s+i]<=R)[0]))
-    done=set(); tam=[]
-    while cov:
-        best=max(range(len(cov)),key=lambda i:len(cov[i]-done)); m=cov[best]-done
-        if len(m)<10: break
-        done|=m; u=np.bincount(gu[un[list(m)]],minlength=len(UIDR)).argmax()
-        tam.append([round(float(ca[best]),5),round(float(cl[best]),5),UIDR[u],len(m)])
+        for i in range(Dc.shape[0]):
+            dd=Dc[i]+acc[s+i]; jj=np.where(dd<=R)[0]; cov.append(dict(zip(jj.tolist(),dd[jj].tolist())))
+    # usulan bertahap: lokasi dengan bobot gangguan x pelanggan terbesar dari gardu belum terjangkau (minimal 10 gardu)
+    done=set(); tam=[]; wun=wg[un]; dnew=np.full(len(un),np.inf)
+    inv={}
+    for ci,c in enumerate(cov):
+        for j in c: inv.setdefault(j,[]).append(ci)
+    remW=np.array([sum(wun[j] for j in c) for c in cov]); remN=np.array([len(c) for c in cov])
+    while len(cov):
+        sc=np.where(remN>=10,remW,-1.0); best=int(np.argmax(sc))
+        if sc[best]<0: break
+        m=[j for j in cov[best] if j not in done]
+        for j,dv in cov[best].items(): dnew[j]=min(dnew[j],dv)
+        for j in m:
+            done.add(j)
+            for ci in inv[j]: remW[ci]-=wun[j]; remN[ci]-=1
+        u=np.bincount(gu[un[m]],minlength=len(UIDR)).argmax()
+        tam.append([round(float(ca[best]),5),round(float(cl[best]),5),UIDR[u],len(m),round(float(wun[m].sum()),1)])
+    DN[str(R)]=(un,dnew)
     left=np.setdiff1d(np.arange(len(un)),list(done)); TAM[str(R)]=tam
     SISA[str(R)]={u:int((gu[un[left]]==i).sum()) for i,u in enumerate(UIDR)}
     print(R,'km: kandidat',len(cl),'usulan',len(tam),'menutup',len(done),'sisa',len(left),'%.0fs'%(time.time()-t))
@@ -78,6 +99,10 @@ b64=lambda a: base64.b64encode(np.ascontiguousarray(a).tobytes()).decode()
 off=np.cumsum([0]+cnt); out={'v':2,'reg':REG,'osm':f'{"Sumatera" if REG=="sum" else "Kalimantan"} OpenStreetMap 3 Des 2026','R':RS,'K':K,
  'asumsi':{'jalan':40,'track':20,'sungai_utama':25,'sungai_lain':10,'kanal':8,'kapal':20,'dermaga_menit':15,'penyeberangan_menit':30,'akses':20},'g':{},'tambah':TAM,'sisa':SISA}
 for i,u in enumerate(UIDR):
-    a,b=off[i],off[i+1]; out['g'][u]={'n':int(b-a),'p':b64(P5[a:b]),'d':b64(D5[a:b]),'c':b64(C[a:b]),'f':b64(F[a:b])}
+    a,b=off[i],off[i+1]; out['g'][u]={'n':int(b-a),'p':b64(P5[a:b]),'d':b64(D5[a:b]),'c':b64(C[a:b]),'f':b64(F[a:b]),'u':{}}
+    # jarak tempuh gardu belum terjangkau ke lokasi usulan terdekat (per radius): indeks gardu dalam UID (Uint32) dan km x10 (Uint16)
+    for R in RS:
+        un,dn=DN[str(R)]; m=(un>=a)&(un<b)&np.isfinite(dn)
+        out['g'][u]['u'][str(R)]={'i':b64((un[m]-a).astype('<u4')),'d':b64(np.round(dn[m]*10).astype('<u2'))}
 s=f'window.__D=window.__D||{{}};window.__D["posko_jalan_{REG}"]='+json.dumps(out,separators=(',',':'))+';\n'
 open(os.path.join(REPO,f'posko_jalan_{REG}.js'),'w').write(s); print('bytes',len(s))
