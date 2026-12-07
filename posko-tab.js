@@ -18,7 +18,7 @@
 
   // ---------- muat data saat tab dibuka ----------
   const DATA_V = '20261207a';
-  const LAZY = ['posko_yantek', 'wilayah_kab', 'wilayah_kec', 'posko_jalan_kal', 'posko_jalan_sum', 'posko_gangguan', 'posko_lisdes', ...UIDS.map((u) => 'hx_geo_' + u)];
+  const LAZY = ['posko_yantek', 'wilayah_kab', 'wilayah_kec', 'posko_jalan_kal', 'posko_jalan_sum', 'posko_gangguan', 'posko_lisdes', 'posko_profil', ...UIDS.map((u) => 'hx_geo_' + u)];
   // pemuatan berkas data: bila satu berkas tidak selesai dalam 25 detik (mis. CDN pratinjau lambat), dicoba ulang sampai 2 kali
   const loading = new Set(), tries = {}, gagal = new Set();
   const need = () => {
@@ -53,7 +53,9 @@
     KB.forEach((k) => { const uid = PROV_UID[+k.id.slice(0, 2)]; if (!uid) return; kab.set(k.id, { id: k.id, n: k.n, uid, c: k.c, g: k.g, bb: bbox(k.g), posko: [], yt: 0, kec: new Map(), nKec: 0 }); });
     const kec = KC.filter((c) => kab.has(c.id.slice(0, 4))).map((c) => ({ id: c.id, n: c.n, g: c.g, bb: bbox(c.g) }));
     kec.forEach((c) => { kab.get(c.id.slice(0, 4)).nKec++; });
-    const posko = P.map(([uid, up3, ulp, nama, yt, lon, lat, vendor], i) => ({ i, uid, up3, ulp, nama: nama || (ulp ? 'ULP ' + ulp : 'Posko ' + (UNAME[uid] || uid)), anon: !nama, yt: +yt || 0, lon, lat, vendor: vendor || '' }));
+    // profil gangguan per ULP (posko_profil.js, rekap WO per posko ULP): [laporan, selesai, selesai %, laporan RT, RT menit, sumber, nama di rekap]
+    const PF = (window.__D.posko_profil || {}).ulp || {}; const nzU = (x) => String(x || '').toUpperCase().replace(/\b(POSKO|ULP|UP3)\b/g, ' ').replace(/[^A-Z0-9]/g, '');
+    const posko = P.map(([uid, up3, ulp, nama, yt, lon, lat, vendor], i) => ({ i, uid, up3, ulp, nama: nama || (ulp ? 'ULP ' + ulp : 'Posko ' + (UNAME[uid] || uid)), anon: !nama, yt: +yt || 0, lon, lat, vendor: vendor || '', prof: (PF[uid] || {})[nzU(ulp)] || null }));
     let luar = 0;
     posko.forEach((p) => {
       const hit = kec.find((c) => p.lon >= c.bb[0] && p.lon <= c.bb[2] && p.lat >= c.bb[1] && p.lat <= c.bb[3] && inGeom(p.lon, p.lat, c.g));
@@ -360,6 +362,25 @@
     return (O._rs[ck] = res);
   }
 
+  // ---------- tabel data posko di bawah peta (UID terpilih atau seluruh Sumkal) ----------
+  let pdSort = { k: 'uid', d: 1 };
+  function drawPData() {
+    if (!cur || !$('pk-pdata-tb')) return; const { D, uid } = cur, O = optim(D); const q = ($('pk-pdata-q').value || '').trim().toLowerCase(); const PFm = window.__D.posko_profil || {};
+    const all = D.posko.filter((p) => !uid || p.uid === uid);
+    // ringkasan profil: per ULP unik (satu ULP bisa punya beberapa posko)
+    const seen = new Map(); all.forEach((p) => { if (p.prof && p.prof[5] === 'ulp') seen.set(p.uid + '|' + p.prof[6], p.prof); });
+    let lt = 0, ls = 0, rn = 0, rs = 0; seen.forEach((x) => { lt += x[0]; ls += x[1]; rn += x[3]; rs += x[3] * x[4]; });
+    $('pk-pdata-h').textContent = `Data posko · ${uid ? UNAME[uid] : 'Sumkal'}`;
+    $('pk-pdata-sub').textContent = `${f0.format(all.length)} posko · ${f0.format(all.reduce((a, p) => a + p.yt, 0))} personel yantek` + (seen.size ? ` · laporan selesai ${f1.format(lt ? ls / lt * 100 : 0)}% dari ${f0.format(lt)} laporan · response time rata-rata ${f1.format(rn ? rs / rn : 0)} menit (${f0.format(seen.size)} ULP, ${(PFm.periode || '').replace('Periode ', '')})` : '');
+    const cols = [['no', 'No', 0], ...(uid ? [] : [['uid', 'UID', 0]]), ['nama', 'Posko', 0], ['ulp', 'UP3 · ULP', 0], ['vendor', 'Vendor pelaksana', 0], ['yt', 'Yantek', 1], ['gardu', 'Gardu dilayani', 1], ['lap', 'Laporan', 1], ['sel', 'Selesai (%)', 1], ['rt', 'Response time (menit)', 1]];
+    const val = { uid: (p) => UIDS.indexOf(p.uid), nama: (p) => p.nama.toLowerCase(), ulp: (p) => (p.up3 + ' ' + p.ulp).toLowerCase(), vendor: (p) => p.vendor.toLowerCase(), yt: (p) => p.yt, gardu: (p) => O.load[p.i], lap: (p) => (p.prof ? p.prof[0] : -1), sel: (p) => (p.prof ? p.prof[2] : -1), rt: (p) => (p.prof ? p.prof[4] : -1) };
+    const L2 = all.filter((p) => !q || (p.nama + ' ' + p.up3 + ' ' + p.ulp + ' ' + p.vendor + ' ' + UNAME[p.uid]).toLowerCase().includes(q));
+    const f = val[pdSort.k] || val.uid; L2.sort((a, b) => { const x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : a.i - b.i) * pdSort.d; });
+    $('pk-pdata-th').innerHTML = '<tr>' + cols.map(([k, l, nm]) => `<th class="${nm ? 'num' : ''}"${k === 'no' ? '' : ` data-sk="${k}" tabindex="0" aria-sort="${pdSort.k === k ? (pdSort.d > 0 ? 'ascending' : 'descending') : 'none'}"`}>${l}${pdSort.k === k ? (pdSort.d > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr>';
+    const cSel = (v) => (v == null ? '' : v >= 90 ? 'pk-good' : v < 70 ? 'pk-warn' : '');
+    $('pk-pdata-tb').innerHTML = L2.map((p, n) => { const x = p.prof; return `<tr data-pi="${p.i}"><td class="num">${n + 1}</td>${uid ? '' : `<td>${esc(UNAME[p.uid])}</td>`}<td><b>${esc(p.nama)}</b></td><td>${esc(p.up3 || '–')} · ${esc(p.ulp || '–')}</td><td>${esc(p.vendor || '–')}</td><td class="num">${p.yt ? f0.format(p.yt) : '–'}</td><td class="num">${f0.format(O.load[p.i])}</td>` +
+      (x ? `<td class="num" title="${esc(x[6])}">${f0.format(x[0])}${x[5] === 'up3' ? '<sup title="rata-rata UP3">*</sup>' : ''}</td><td class="num ${cSel(x[2])}">${f1.format(x[2])}%</td><td class="num">${f1.format(x[4])}</td>` : '<td class="num pk-muted" colspan="3">tidak ada di rekap</td>') + '</tr>'; }).join('') || `<tr><td colspan="${cols.length}" class="pk-muted">Tidak ada posko yang cocok.</td></tr>`;
+  }
   // ---------- interaksi ----------
   const set = (o) => dash.setParams(o);
   // daftar kab/kota: tersembunyi sampai link di bawah panel UID diklik
@@ -377,6 +398,14 @@
   $('pk-uid').addEventListener('mouseleave', () => hoverU(''));
   let q = '';
   $('pk-search').addEventListener('input', (e) => { q = e.target.value.trim().toUpperCase(); drawTable(); });
+  $('pk-pdata-q').addEventListener('input', () => drawPData());
+  const pdSortBy = (th) => { const k = th.dataset.sk; pdSort = { k, d: pdSort.k === k ? -pdSort.d : (['yt', 'gardu', 'lap', 'sel', 'rt'].includes(k) ? -1 : 1) }; drawPData(); };
+  $('pk-pdata-th').addEventListener('click', (e) => { const th = e.target.closest('th[data-sk]'); if (th) pdSortBy(th); });
+  $('pk-pdata-th').addEventListener('keydown', (e) => { const th = e.target.closest('th[data-sk]'); if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pdSortBy(th); } });
+  // klik baris: peta diarahkan ke posko itu
+  $('pk-pdata-tb').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-pi]'); if (!tr || !map || !cur) return; const p = cur.D.posko[+tr.dataset.pi];
+    map.setView([p.lat, p.lon], Math.max(map.getZoom(), 11)); const c = L.circleMarker([p.lat, p.lon], { radius: 14, color: '#7B3FC4', weight: 3, fill: false }).addTo(map); setTimeout(() => map.removeLayer(c), 2500);
+    $('pk-body').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
 
   // warna UID di peta Sumkal
   const UCOL = { ACEH: '#3E7CC9', SUMUT: '#E08A3C', SUMBAR: '#3AA17E', RKR: '#8E6CC6', S2JB: '#D0574F', BABEL: '#2FA6B9', LAMPUNG: '#C9A227', KALBAR: '#6A9E3F', KALSELTENG: '#C4628A', KALTIMRA: '#4F6DB0' };
@@ -451,7 +480,7 @@
         UIDS.map((u) => { const a = lisAgg(LN.filter((x) => x.uid === u)); if (!a.nD) return ''; return `<div class="pk-ur${u === uid ? ' on' : ''}" style="--uc:${UCOL[u]}"><span class="pk-un"><i></i>${esc(UNAME[u])}</span><span>${f0.format(a.nD)}</span><span>${f0.format(a.g)}</span><span>${f0.format(a.plg)}</span><span class="${a.gJ < a.g ? 'bad' : ''}" title="${f0.format(a.gJ)} dari ${f0.format(a.g)} gardu lisdes dalam ${RL()} posko saat ini">${f0.format(Math.round(a.g ? a.gJ / a.g * 100 : 0))}%</span></div>`; }).join('') +
         (() => { const a = lisAgg(LN); return `<div class="pk-ur pk-utot"><span class="pk-un">Sumkal</span><span>${f0.format(a.nD)}</span><span>${f0.format(a.g)}</span><span>${f0.format(a.plg)}</span><span>${f0.format(Math.round(a.g ? a.gJ / a.g * 100 : 0))}%</span></div>`; })() + '</div>' : '') +
       `<button type="button" class="pk-listlink" id="pk-optlink" aria-controls="pk-opt-wrap" aria-expanded="false">Lihat optimasi posko${uid ? ' ' + esc(UNAME[uid]) : ''} →</button>`;
-    drawMap(); drawTable(); drawOpt();
+    drawMap(); drawTable(); drawPData(); drawOpt();
   }
 
   function kabTip(k) {
@@ -590,7 +619,8 @@
     if (x + tw > bx.clientWidth) x = p.x - tw - 14; if (y + th > bx.clientHeight) y = Math.max(0, p.y - th - 14);
     tipEl.style.left = x + 'px'; tipEl.style.top = y + 'px';
   }
-  const pTip = (p) => [['UID', UNAME[p.uid]], ['UP3 · ULP', `${p.up3 || '–'} · ${p.ulp || '–'}`], ['Yantek', p.yt ? f0.format(p.yt) + ' orang' : 'belum diisi'], ['Vendor pelaksana', p.vendor || 'belum diisi'], ['Kab/kota', p.kab ? short(p.kab.n) : 'di luar batas kab/kota'], ['Kecamatan', p.kec ? p.kec.n : '–'], ['Gardu dilayani', f0.format(optim(cur.D).load[p.i]) + ` gardu (≤ ${OPT.R} km tempuh)`]];
+  const pTip = (p) => [['UID', UNAME[p.uid]], ['UP3 · ULP', `${p.up3 || '–'} · ${p.ulp || '–'}`], ['Yantek', p.yt ? f0.format(p.yt) + ' orang' : 'belum diisi'], ['Vendor pelaksana', p.vendor || 'belum diisi'], ['Kab/kota', p.kab ? short(p.kab.n) : 'di luar batas kab/kota'], ['Kecamatan', p.kec ? p.kec.n : '–'], ['Gardu dilayani', f0.format(optim(cur.D).load[p.i]) + ` gardu (≤ ${RL()} tempuh)`]].concat(p.prof ? [
+    ['Laporan selesai', `${f1.format(p.prof[2])}% dari ${f0.format(p.prof[0])} laporan${p.prof[5] === 'up3' ? ' (rata-rata UP3)' : ' (ULP)'}`], ['Response time', `${f1.format(p.prof[4])} menit rata-rata`]] : [['Profil gangguan', 'tidak ada di rekap']]);
   const markTip = (m, head, rows) => m.on('mouseover', () => { hovMark = [head, rows]; }).on('mouseout', () => { hovMark = null; });
   function fitView() {
     if (!map || !cur) return; const { D, uid } = cur; const kf = selK >= 0 ? D.kab[selK] : null;
