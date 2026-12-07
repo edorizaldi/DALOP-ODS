@@ -19,6 +19,12 @@ for ui,u in enumerate(UIDR):
             glo.append(fl[i]/1e5); gla.append(fl[i+1]/1e5); gu.append(ui); c+=1
     cnt.append(c)
 plo=np.array(glo); pla=np.array(gla); gu=np.array(gu); nG=len(plo)
+# skema radius 'kp' (kepadatan gardu): jumlah gardu dalam 10 km garis lurus -> padat >=600: 15 km, sedang >=150: 20 km,
+# jarang >=30: 30 km, sangat jarang <30: 40 km
+KP=[(600,15),(150,20),(30,30),(0,40)]
+_P=np.c_[plo*111.32*np.cos(np.radians(pla)),pla*110.57]; n10=cKDTree(_P).query_ball_point(_P,10,return_length=True); del _P
+RG=np.select([n10>=a for a,_ in KP],[r for _,r in KP]).astype(np.float64)
+print('skema kepadatan:',{r:int((RG==r).sum()) for _,r in KP})
 # bobot gangguan per gardu (posko_gangguan.js): w = (P + ALPHA*S) * tahunan * pelanggan per gardu, P/S = gangguan penyulang
 ALPHA=0.15; GG=js('posko_gangguan.js','"posko_gangguan"'); wg=np.zeros(nG); k0=0
 for ui,u in enumerate(UIDR):
@@ -54,7 +60,7 @@ Dr=run(Groad,src,LIM,gidx); viaw=(nm+0.05<Dr.min(0))&(nm<=LIM); del Dr
 order=np.argsort(Dm,axis=0)[:K]; dK=np.take_along_axis(Dm,order,0); okK=np.isfinite(dK)&(dK<=LIM)
 pid=pk[:,0].astype(int)
 P5=np.where(okK,pid[order],65535).T.astype('<u2'); D5=np.where(okK,np.round(dK*10),0).T.astype('<u2')
-C=np.minimum(np.stack([(Dm<=R).sum(0) for R in RS],1),255).astype(np.uint8)
+C=np.minimum(np.stack([(Dm<=R).sum(0) for R in RS],1),255).astype(np.uint8); CS=np.minimum((Dm<=RG[None,:]).sum(0),255).astype(np.uint8)
 F=(viaw.astype(np.uint8)|((dr[:nG]>2).astype(np.uint8)*2))
 r=np.pi/180
 Sm=np.full(nG,np.inf)
@@ -65,16 +71,17 @@ for R in RS: print(R,'km: jarak tempuh %.1f%% | garis lurus %.1f%%'%((nm<=R).mea
 print('rute terdekat lewat air:',viaw.sum())
 del Dm
 TAM={}; SISA={}; DN={}
-for R in RS:
-    un=np.where(~(nm<=R))[0]; cell={}
+for R in RS+['kp']:
+    RV=RG if R=='kp' else np.full(nG,float(R)); RM=float(RV.max())
+    un=np.where(~(nm<=RV))[0]; cell={}
     for k in un: cell.setdefault((round(pla[k]/0.05),round(plo[k]/0.05)),[]).append(k)
     ca=np.array([np.mean(pla[v]) for v in cell.values()]); cl=np.array([np.mean(plo[v]) for v in cell.values()])
     d1,j1=Tr.query(xy(cl,ca)); srcs=road[j1]; acc=d1*ACC; cov=[]; t=time.time()
     cols=gidx[un]
     for s in range(0,len(srcs),4):
-        Dc=dijkstra(Gall,directed=False,indices=srcs[s:s+4],limit=R)[:,cols]
+        Dc=dijkstra(Gall,directed=False,indices=srcs[s:s+4],limit=RM)[:,cols]
         for i in range(Dc.shape[0]):
-            dd=Dc[i]+acc[s+i]; jj=np.where(dd<=R)[0]; cov.append(dict(zip(jj.tolist(),dd[jj].tolist())))
+            dd=Dc[i]+acc[s+i]; jj=np.where(dd<=RV[un])[0]; cov.append(dict(zip(jj.tolist(),dd[jj].tolist())))
     # usulan bertahap: lokasi dengan bobot gangguan x pelanggan terbesar dari gardu belum terjangkau (minimal 10 gardu)
     done=set(); tam=[]; wun=wg[un]; dnew=np.full(len(un),np.inf)
     inv={}
@@ -97,11 +104,11 @@ for R in RS:
     print(R,'km: kandidat',len(cl),'usulan',len(tam),'menutup',len(done),'sisa',len(left),'%.0fs'%(time.time()-t))
 b64=lambda a: base64.b64encode(np.ascontiguousarray(a).tobytes()).decode()
 off=np.cumsum([0]+cnt); out={'v':2,'reg':REG,'osm':f'{"Sumatera" if REG=="sum" else "Kalimantan"} OpenStreetMap 3 Des 2026','R':RS,'K':K,
- 'asumsi':{'jalan':40,'track':20,'sungai_utama':25,'sungai_lain':10,'kanal':8,'kapal':20,'dermaga_menit':15,'penyeberangan_menit':30,'akses':20},'g':{},'tambah':TAM,'sisa':SISA}
+ 'asumsi':{'jalan':40,'track':20,'sungai_utama':25,'sungai_lain':10,'kanal':8,'kapal':20,'dermaga_menit':15,'penyeberangan_menit':30,'akses':20},'g':{},'tambah':TAM,'sisa':SISA,'S':{'kp':{'radius_km':10,'kelas':KP}}}
 for i,u in enumerate(UIDR):
-    a,b=off[i],off[i+1]; out['g'][u]={'n':int(b-a),'p':b64(P5[a:b]),'d':b64(D5[a:b]),'c':b64(C[a:b]),'f':b64(F[a:b]),'u':{}}
+    a,b=off[i],off[i+1]; out['g'][u]={'n':int(b-a),'p':b64(P5[a:b]),'d':b64(D5[a:b]),'c':b64(C[a:b]),'f':b64(F[a:b]),'u':{},'r':b64(RG[a:b].astype(np.uint8)),'cs':b64(CS[a:b])}
     # jarak tempuh gardu belum terjangkau ke lokasi usulan terdekat (per radius): indeks gardu dalam UID (Uint32) dan km x10 (Uint16)
-    for R in RS:
+    for R in RS+['kp']:
         un,dn=DN[str(R)]; m=(un>=a)&(un<b)&np.isfinite(dn)
         out['g'][u]['u'][str(R)]={'i':b64((un[m]-a).astype('<u4')),'d':b64(np.round(dn[m]*10).astype('<u2'))}
 s=f'window.__D=window.__D||{{}};window.__D["posko_jalan_{REG}"]='+json.dumps(out,separators=(',',':'))+';\n'
