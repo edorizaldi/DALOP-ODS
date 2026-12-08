@@ -441,3 +441,29 @@
 #posko .pk-kjblk .pk-ur,#posko .pk-3col .pk-kjblk .pk-ur{grid-template-columns:minmax(4.2rem,1fr) 2.7rem 2.9rem 3.9rem 2.9rem;gap:3px;font-size:11.5px;padding-left:5px;padding-right:5px}
 #posko .pk-kjblk .pk-kg{color:#B45309}
 #posko .pk-kjblk .pk-ufoot{font-size:10.5px;line-height:1.35;margin-top:4px}
+/* tata letak: tabel per UID (posko + gangguan) di atas, kab/kota | peta, lalu Data posko dan lisdes */
+#posko .pk-uid.pk-uidwide{display:block;margin:0 0 14px;max-width:none;overflow:visible}
+#posko .pk-uidwide .pk-pdhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#posko .pk-uidwide .pk-pdscroll,#posko .pk-lissec .pk-pdscroll{max-height:none;overflow-x:auto;overflow-y:visible}
+#posko .pk-uidt th{position:static;cursor:default;white-space:normal;vertical-align:bottom}
+#posko .pk-uidt .pk-ugrp th{border-bottom:0;padding-bottom:2px}
+#posko .pk-uidt th.pk-gh{text-align:center;color:#1E3A5F;font-weight:700;border-bottom:2px solid #c9d6e6}
+#posko .pk-uidt th.pk-gh2{border-bottom-color:#e7c9a6}
+#posko .pk-uidt .pk-g0,#posko .pk-uidt th.pk-gh2{border-left:2px solid #e3e8ef}
+#posko .pk-uidt td,#posko .pk-uidt th{padding:6px 10px}
+#posko .pk-uidt td.pk-kg,#posko .pk-uidt th.pk-kg{color:#B45309}
+#posko .pk-uidt td.bad,#posko .pk-lissec td.bad{color:var(--color-bad);font-weight:700}
+#posko .pk-uidt td.z{color:var(--color-fg-muted)}
+#posko .pk-uidt tr.pk-urow:hover td{background:#f6f9fc}
+#posko .pk-uidt tr.pk-urow.on td,#posko .pk-lissec tr.on td{background:#eaf2fb}
+#posko .pk-uidt tr.pk-utot td,#posko .pk-lissec tr.pk-utot td{font-weight:700;border-top:1px solid #c9d6e6;border-bottom:0}
+#posko .pk-ubtn{all:unset;cursor:pointer;font-weight:600;color:var(--color-fg,#1b2733);border-left:3px solid var(--uc);padding-left:7px}
+#posko .pk-ubtn:hover,#posko .pk-ubtn:focus-visible{color:#1d5fa8;text-decoration:underline}
+#posko .pk-ubtn:focus-visible{outline:2px solid #1d5fa8;outline-offset:2px}
+#posko .pk-uidwide .pk-ufoot{font-size:11.5px;margin:8px 0 4px}
+#posko .pk-lissec .pk-pdt{max-width:52rem}
+#posko .pk-mapcard.pk-3col.pk-2col{grid-template-columns:minmax(17rem,19rem) minmax(0,1fr)}
+@media (max-width:80rem){#posko .pk-mapcard.pk-3col.pk-2col{grid-template-columns:minmax(16rem,18rem) minmax(0,1fr)}}
+@media (max-width:60rem){#posko .pk-mapcard.pk-3col.pk-2col{grid-template-columns:1fr}}
+#posko.pk-optmode > .pk-uidwide,#posko.pk-optmode > .pk-lissec{display:none}
+#posko.ss-sec{align-content:start;grid-template-columns:minmax(0,1fr)}

@@ -15,7 +15,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 <link rel="stylesheet" href="slides-tab.css">
 <link rel="stylesheet" href="kondisi-tab.css?v=20261203d">
 <link rel="stylesheet" href="hirarki-tab.css">
-<link rel="stylesheet" href="posko-tab.css?v=20261208k">
+<link rel="stylesheet" href="posko-tab.css?v=20261208n">
 <link rel="stylesheet" href="workplan-tab.css">
 <link rel="stylesheet" href="gangguan-ps-tab.css?v=20261116ig">
 <link rel="stylesheet" href="hi-tab.css?v=20261116u">
@@ -1739,8 +1739,8 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
       <div class="pk-kpi" id="pk-kpi" aria-live="polite"></div>
     </header>
     <p class="ss-note" id="pk-msg"></p>
-    <div class="pk-mapcard pk-3col pk-main">
-      <aside class="pk-uid" id="pk-uid" aria-label="Posko dan kab/kota per UID"></aside>
+    <section class="pk-pdata pk-main pk-uid pk-uidwide" id="pk-uid" aria-label="Posko, kab/kota dan gangguan per UID"></section>
+    <div class="pk-mapcard pk-3col pk-2col pk-main">
       <section class="pk-kabside" id="pk-tbl-wrap" aria-label="Daftar kabupaten/kota">
         <div class="pk-kabin">
           <div class="pk-tblhead">
@@ -1785,6 +1785,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
       <div class="pk-pdhead"><div><h3 id="pk-pdata-h">Data posko</h3><span class="ss-note" id="pk-pdata-sub"></span></div><input type="search" id="pk-pdata-q" placeholder="Cari posko, UP3, ULP atau vendor" aria-label="Cari data posko"></div>
       <div class="pk-pdscroll"><table class="pk-pdt"><thead id="pk-pdata-th"></thead><tbody id="pk-pdata-tb"></tbody></table></div>
     </section>
+    <section class="pk-pdata pk-main pk-lissec" id="pk-lis" aria-labelledby="pk-lis-h" hidden><div class="pk-pdhead"><div><h3 id="pk-lis-h">Penambahan gardu lisdes</h3><span class="ss-note" id="pk-lis-sub"></span></div></div><div class="pk-pdscroll"><table class="pk-pdt pk-list"><thead id="pk-lis-th"></thead><tbody id="pk-lis-tb"></tbody></table></div></section>
     <dialog class="pk-flow" id="pk-flow" aria-labelledby="pk-flow-h">
       <div class="pk-flowhead"><h2 id="pk-flow-h">Flowchart skema optimasi posko</h2><span class="ss-note" id="pk-flow-sub"></span><button type="button" class="pk-flowx" id="pk-flow-close" aria-label="Tutup">×</button></div>
       <div class="pk-flowbody" id="pk-flow-body"></div>
@@ -3079,7 +3080,7 @@ SSD.calc('up3_yoy', {
 <script src="db-tab.js?v=20261118"></script>
 <script src="bencana-posko.js?v=20261124"></script>
 <script src="bencana-tab.js?v=20261131"></script>
-<script src="posko-tab.js?v=20261208k"></script>
+<script src="posko-tab.js?v=20261208n"></script>
 <script src="hi-tab.js?v=20261202"></script>
 
 <script>
