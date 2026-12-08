@@ -1,0 +1,1 @@
+window.__D=window.__D||{};window.__D["posko_kodeg"]={"sumber":"Laporan_Rekapitulasi_Gangguan_All.xlsx","periode":"1-Januari-2026 SD TGL 30-November-2026","akhir":"November","uid":{"LAMPUNG":482903,"ACEH":376600,"BABEL":74360,"KALBAR":160479,"KALSELTENG":524700,"KALTIMRA":264337,"RKR":629363,"SUMBAR":217233,"S2JB":1182509,"SUMUT":712852}};
