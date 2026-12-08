@@ -19,3 +19,9 @@ memakai `posko_gangguan.js` (gangguan per penyulang dan pelanggan per gardu UID)
 menyimpan jarak tempuh gardu belum terjangkau ke lokasi usulan terdekat (`g.<UID>.u`) untuk menghitung Response Time Yantek.
 
 Proyeksi lisdes: `python3 ../posko/build_lisdes.py DATA_LOKASI_LISDES_S.D_2029.xlsx /path/ke/repo` -> `posko_lisdes.js`.
+
+## Waktu tempuh per ruas (menit)
+1. `python3 ext_hc.py kal|sum` → `hc_<reg>.npy` (kelas jalan OSM per way, urutan sama dengan `ways_<reg>.npz`).
+2. `REPO=<repo> python3 tbuild.py kal|sum` → `gtime_<reg>.npy` (menit per ruas graf): kota padat 20 km/jam, lintas antar kota (arteri) 50,
+   perbukitan (arteri berkelok, kolektor/tertiary) 30, jalan rusak/desa (lokal di luar kota, track) 15; air = km setara × 1,5.
+3. `REPO=<repo> python3 jarak.py kal|sum` menulis `t` (menit × 10, rute tercepat) untuk 5 posko terdekat tiap gardu dan untuk lokasi usulan.
