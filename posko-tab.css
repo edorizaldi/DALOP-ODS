@@ -425,3 +425,14 @@
 #posko .pk-pie li b{color:#1E3A5F}
 #posko .pk-pie li em{grid-column:2/4;font-style:normal;color:#7b8794;font-size:11px}
 #posko .pk-o3 .pk-optuid td.pk-good{color:#2F7D3B;font-weight:600}
+/* tanpa kotak warna di tabel Posko dan kab/kota per UID */
+#pk-uid .pk-un i{display:none}
+/* rumus dan skema optimasi */
+#posko .pk-meth{margin-top:14px}
+#posko .pk-meth h3{margin:0 0 8px;font-size:15px;color:#1E3A5F}
+#posko #pk-ometh-b{display:grid;grid-template-columns:repeat(auto-fit,minmax(20rem,1fr));gap:10px 18px}
+#posko .pk-mb h4{margin:4px 0 4px;font-size:13px;color:#1E3A5F}
+#posko .pk-mb ol{margin:0;padding-left:18px;font-size:12.5px;line-height:1.5;color:#33404f}
+#posko .pk-mb li{margin:2px 0}
+#posko .pk-mb code{font-family:inherit;background:#eef2f7;border-radius:4px;padding:0 4px;color:#1E3A5F}
+#posko #pk-ometh-b>.pk-mb{min-width:0}

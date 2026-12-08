@@ -469,6 +469,29 @@
     $('pk-oulp-pie').innerHTML = `<figcaption>Persentase posko per jenis optimasi</figcaption><svg viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Pie chart persentase posko per jenis optimasi">${arcs}<circle cx="80" cy="80" r="34" fill="#fff"/><text x="80" y="77" text-anchor="middle" class="pk-pie-n">${f0.format(tot)}</text><text x="80" y="93" text-anchor="middle" class="pk-pie-l">posko</text></svg>` +
       `<ul>${P.map(([l, v, c]) => `<li><i style="background:${c}"></i><span>${esc(l)}</span><b>${f1.format(v / tot * 100)}%</b><em>${f0.format(v)}</em></li>`).join('')}</ul>`;
   }
+  // keterangan rumus di bawah tabel Detail posko (nilai parameter mengikuti pilihan radius dan jarak posko berdekatan)
+  function drawMeth() {
+    const el = $('pk-ometh-b'); if (!el) return; const Rt = OPT.S ? 'radius sesuai kepadatan gardu (padat ≥ 600 gardu dalam 10 km: 15 km, sedang ≥ 150: 20 km, jarang ≥ 30: 30 km, sangat jarang &lt; 30: 40 km)' : `radius ${OPT.R} km`;
+    const B = (h, rows) => `<div class="pk-mb"><h4>${h}</h4><ol>${rows.map((r) => `<li>${r}</li>`).join('')}</ol></div>`; const F = (x) => `<code>${x}</code>`;
+    el.innerHTML = [
+      B('Usulan penambahan', [`Gardu <b>belum terjangkau</b> = gardu yang jarak tempuhnya ke posko terdekat (UID sama) lebih dari ${Rt}. Jarak tempuh dari peta jalan OpenStreetMap, termasuk sungai dan penyeberangan.`,
+        `Bobot gardu ${F('w = (P + 0,15 × S) × pelanggan per gardu UID')}; P dan S = gangguan permanen dan sesaat penyulang gardu itu per tahun (Jan–Okt 2026 disetahunkan).`,
+        `Lokasi usulan dipilih bertahap: titik yang ${F('Σ w')} gardu belum terjangkau dalam radiusnya terbesar, dengan syarat minimal ${F('10 gardu')}; gardu yang sudah dijangkau tidak dihitung lagi, ulangi sampai tidak ada titik yang memenuhi.`,
+        'Lokasi usulan diisi lebih dulu oleh posko relokasi terdekat di UID yang sama (satu lokasi untuk satu posko); lokasi yang tidak terisi = <b>usulan posko baru</b>.']),
+      B('Perlu relokasi (tidak ada gardu terdekat)', ['Posko yang tidak menjadi posko terdekat bagi gardu mana pun dalam radius (gardu dilayani = 0).',
+        'Dikecualikan bila posko itu dibutuhkan gardu lisdes s.d. 2029 (relokasinya membuat gardu lisdes tidak terjangkau): status <i>Dipertahankan untuk lisdes</i>.',
+        'Tujuan, berurutan: lokasi usulan terdekat di UID yang sama (≥ 1 km) → kelompok gardu belum terjangkau → kelompok gardu lisdes belum terjangkau → wilayah gardu terjauh dari posko.']),
+      B('Perlu relokasi (terdapat posko berdekatan)', [`Pasangan posko di UID yang sama dengan jarak garis lurus &lt; ${F(OPT.TH + ' km')}; yang dipindah = posko dengan gardu dilayani lebih sedikit.`,
+        `Syarat: posko penampung tidak boleh memburuk ${F('jangkau terjauh pp = 2 × d<sub>maks</sub> ÷ v')} (d<sub>maks</sub> = jarak tempuh gardu terjauh, v = kecepatan kelas jalan), tidak ada gardu yang lepas dari radius, dan tidak ada gardu lisdes yang kehilangan jangkauan.`,
+        'Bila syarat tidak terpenuhi, pasangannya yang dipindah bila aman; bila keduanya tidak aman: <i>Dipertahankan (response time)</i>. Tujuan relokasi sama dengan kategori tidak ada gardu terdekat.']),
+      B('Penambahan yantek', [`Rasio UID ${F('r = personel yantek ÷ gardu terjangkau sebelum optimasi')}.`,
+        `Yantek posko baru ${F('= maks(1, ⌈r × gardu dilayani posko baru⌉)')}; posko relokasi membawa personelnya sendiri.`,
+        `Total tambahan ${F('= maks(Σ yantek posko baru, ⌈r × gardu terjangkau sesudah − personel sekarang⌉)')}, agar rasio personel per gardu tidak turun. Proyeksi lisdes menambah ${F('⌈r × gardu lisdes terjangkau⌉')}.`]),
+      B('Response time after', [`Waktu tempuh model gardu ${F('t = d ÷ v')}, sekali jalan ke posko terdekat; v = kecepatan kelas jalan: kota padat 20, lintas antar kota 50, perbukitan 30, jalan rusak/desa 15 km/jam; d dibatasi 50 km (gardu belum terjangkau ikut dihitung).`,
+        `Per ULP: ${F('RT<sub>after</sub> = RT<sub>before</sub> + (t̄<sub>sesudah</sub> − t̄<sub>sebelum</sub>)')}; RT<sub>before</sub> = response time rekap ULP (Excel), t̄ = rata-rata t gardu ULP itu. ULP tanpa relokasi atau posko baru: ${F('RT<sub>after</sub> = RT<sub>before</sub>')}.`,
+        'UID dan Sumkal: rata-rata RT ULP ditimbang jumlah laporan. Per posko (tabel Detail posko): RT model = t gardu persentil 85 yang dilayani; posko yang tetap di lokasinya: after = before.']),
+    ].join('');
+  }
   const TUJX = { usulan: (t) => (t.no ? `usulan posko baru No. ${t.no}` : 'lokasi usulan posko baru'), sisa: () => 'lokasi tambahan (gardu belum terjangkau)', lisdes: () => 'lokasi tambahan (gardu lisdes belum terjangkau)', jauh: () => 'lokasi tambahan (gardu terjauh)' };
   function drawPData(w = 'p') {
     const pre = w === 'o' ? 'pk-odata' : 'pk-pdata'; if (!cur || !$(pre + '-tb')) return; const { D } = cur, O = optim(D); const S2 = PD[w], OV = w === 'o'; const ll = (la, lo) => `${(+la).toFixed(4)}, ${(+lo).toFixed(4)}`;
@@ -1115,7 +1138,7 @@
       oItems = RD.filter((r) => m(r.p.nama + ' ' + r.q.nama + ' ' + UNAME[r.p.uid])).sort(byTuj((a, b) => a.km - b.km));
       rows = oItems.map((r, oi) => `<tr data-oi="${oi}"><td><b>${esc(r.p.nama)}</b><small class="pk-l2">${esc(UNAME[r.p.uid])} · ${f1.format(r.km)} km dari ${esc(r.q.nama)}</small><small class="pk-l2 pk-tuj">${tujS(r)}</small></td><td class="num">${f0.format(r.gl)}</td></tr>`);
     }
-    $('pk-opt-thead').innerHTML = `<tr>${head}</tr>`; drawOptMap(); drawULP(); drawPData('o');
+    $('pk-opt-thead').innerHTML = `<tr>${head}</tr>`; drawOptMap(); drawULP(); drawPData('o'); drawMeth();
     $('pk-opt-tbody').innerHTML = rows.join('') || `<tr><td colspan="2" class="pk-muted">Tidak ada data.</td></tr>`;
     const tetapN = (al) => (O.tetap || []).filter((x) => x.alasan === al && (uid ? x.p.uid === uid : 1) && inD(x.p.uid));
     const tNote = optTab === 'hapus' || optTab === 'relok' ? (() => { const T2 = tetapN(optTab === 'hapus' ? 'tanpa' : 'dekat'); return T2.length ? ` · ${f0.format(T2.length)} posko dipertahankan karena melayani ${f0.format(T2.reduce((a2, x) => a2 + x.gL, 0))} gardu lisdes s.d. ${O.HZ}` : ''; })() : '';
