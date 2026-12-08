@@ -436,3 +436,6 @@
 #posko .pk-mb li{margin:2px 0}
 #posko .pk-mb code{font-family:inherit;background:#eef2f7;border-radius:4px;padding:0 4px;color:#1E3A5F}
 #posko #pk-ometh-b>.pk-mb{min-width:0}
+/* gangguan kode J kumulatif per UID */
+#posko .pk-kjblk{margin-top:10px;border-top:1px solid var(--color-border,#e3e8ef);padding-top:6px}
+#posko .pk-kjblk .pk-ur,#posko .pk-3col .pk-kjblk .pk-ur{grid-template-columns:minmax(4.6rem,1fr) 3.4rem 3.6rem 3.8rem;gap:4px}
