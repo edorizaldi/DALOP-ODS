@@ -650,10 +650,23 @@
       (LYm ? `<div class="pk-lisblk"><div class="pk-uh"><b>Penambahan gardu lisdes s.d. ${OPT.Y}</b><span>terhadap posko saat ini</span></div><div class="pk-ur pk-uth"><span>UID</span><span>Desa</span><span>Gardu</span><span>Pelang­gan</span><span>${OPT.S ? 'Terjang­kau' : '≤ ' + OPT.R + ' km'}</span></div>` +
         UIDS.map((u) => { const a = lisAgg(LN.filter((x) => x.uid === u)); if (!a.nD) return ''; return `<div class="pk-ur${u === uid ? ' on' : ''}" style="--uc:${UCOL[u]}"><span class="pk-un"><i></i>${esc(UNAME[u])}</span><span>${f0.format(a.nD)}</span><span>${f0.format(a.g)}</span><span>${f0.format(a.plg)}</span><span class="${a.gJ < a.g ? 'bad' : ''}" title="${f0.format(a.gJ)} dari ${f0.format(a.g)} gardu lisdes dalam ${RL()} posko saat ini">${f0.format(Math.round(a.g ? a.gJ / a.g * 100 : 0))}%</span></div>`; }).join('') +
         (() => { const a = lisAgg(LN); return `<div class="pk-ur pk-utot"><span class="pk-un">Sumkal</span><span>${f0.format(a.nD)}</span><span>${f0.format(a.g)}</span><span>${f0.format(a.plg)}</span><span>${f0.format(Math.round(a.g ? a.gJ / a.g * 100 : 0))}%</span></div>`; })() + '</div>' : '') +
-      `<button type="button" class="pk-listlink" id="pk-optlink" aria-controls="pk-opt-wrap" aria-expanded="false">Lihat optimasi posko${uid ? ' ' + esc(UNAME[uid]) : ''} →</button>`;
+      `<button type="button" class="pk-listlink" id="pk-optlink" aria-controls="pk-opt-wrap" aria-expanded="false">Lihat optimasi posko${uid ? ' ' + esc(UNAME[uid]) : ''} →</button>` +
+      (() => { const KJ = kodeJ(); if (!KJ) return ''; const BS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']; let tP = 0, tS = 0;
+        return `<div class="pk-kjblk"><div class="pk-uh"><b>Gangguan kode J kumulatif Jan–${BS[KJ.m - 1]} 2026</b><span>bidang Distribusi</span></div><div class="pk-ur pk-uth"><span>UID</span><span>Perma­nen</span><span>Sesaat</span><span>Total</span></div>` +
+          UIDS.map((u) => { const o = KJ.v[u] || { P: 0, S: 0 }; tP += o.P; tS += o.S; return `<div class="pk-ur${u === uid ? ' on' : ''}" style="--uc:${UCOL[u]}"><span class="pk-un">${esc(UNAME[u])}</span><span>${f0.format(o.P)}</span><span>${f0.format(o.S)}</span><span>${f0.format(o.P + o.S)}</span></div>`; }).join('') +
+          `<div class="pk-ur pk-utot"><span class="pk-un">Sumkal</span><span>${f0.format(tP)}</span><span>${f0.format(tS)}</span><span>${f0.format(tP + tS)}</span></div></div>`; })();
     drawMap(); drawTable(); drawPData(); drawOpt();
   }
 
+  // gangguan kode J bidang Distribusi per UID, kumulatif Januari s.d. bulan terakhir di database Event Padam Penyulang (gangguan_ps.js)
+  let kjC = null;
+  function kodeJ() {
+    const A = (window.__D && window.__D.gangguan_ps) || null; if (!A || !A.length) return null; if (kjC && kjC.src === A) return kjC;
+    const v = {}; let mx = 0;
+    A.forEach((r) => { if (r.KODE !== 'J' || r.BIDANG !== 'DISTRIBUSI' || (r.PS !== 'Permanen' && r.PS !== 'Sesaat')) return; const m = +r.BULAN_NO; if (!(m >= 1 && m <= 12)) return; mx = Math.max(mx, m);
+      const o = v[r.UNIT] || (v[r.UNIT] = { P: 0, S: 0 }); o[r.PS === 'Permanen' ? 'P' : 'S'] += Number(r.JUMLAH) || 0; });
+    return (kjC = { src: A, v, m: mx });
+  }
   function kabTip(k) {
     const n = k.posko.length; const rows = [[null, 'UID', UNAME[k.uid]], [null, 'Posko', f0.format(n)]];
     if (n) {
