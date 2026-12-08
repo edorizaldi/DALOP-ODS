@@ -651,27 +651,21 @@
     const KJ = kodeJ(), KG = (window.__D && window.__D.posko_kodeg) || null; const BS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
     const jv = (u) => (KJ && KJ.v[u]) || { P: 0, S: 0 }, gv = (u) => (KG && KG.uid[u] != null ? KG.uid[u] : null);
     const nm = (v, c) => `<td class="num${c ? ' ' + c : ''}">${v}</td>`; let tP = 0, tS = 0, tG = 0;
+    // kolom lisdes (bila proyeksi dipilih): desa, gardu, calon pelanggan, % gardu lisdes dalam radius posko saat ini
+    const lisC = (a) => (!LYm ? '' : a.nD ? nm(f0.format(a.nD), 'pk-l0') + nm(f0.format(a.g)) + nm(f0.format(a.plg)) + `<td class="num${a.gJ < a.g ? ' bad' : ''}" title="${f0.format(a.gJ)} dari ${f0.format(a.g)} gardu lisdes dalam ${RL()} posko saat ini">${f0.format(Math.round(a.g ? a.gJ / a.g * 100 : 0))}%</td>` : nm('–', 'pk-l0 z') + nm('–', 'z') + nm('–', 'z') + nm('–', 'z'));
     const kjB = KJ ? `Jan–${BS[KJ.m - 1]}` : '', kgB = KG && KG.akhir ? `Jan–${KG.akhir.slice(0, 3)}` : '';
-    $('pk-uid').innerHTML = `<div class="pk-pdhead"><div><h3>Posko, kab/kota dan gangguan per UID</h3><span class="ss-note">${uid ? '' : 'Klik UID untuk memperbesar peta dan tabel'}</span></div>${uid ? '<button type="button" class="pk-back" data-u="">← Seluruh Sumkal</button>' : ''}</div>
+    $('pk-uid').innerHTML = `<div class="pk-pdhead"><div><h3>Posko, kab/kota, gangguan${LYm ? ' dan lisdes' : ''} per UID</h3><span class="ss-note">${uid ? '' : 'Klik UID untuk memperbesar peta dan tabel'}</span></div>${uid ? '<button type="button" class="pk-back" data-u="">← Seluruh Sumkal</button>' : ''}</div>
       <div class="pk-pdscroll"><table class="pk-pdt pk-uidt"><thead>
-        <tr class="pk-ugrp"><th rowspan="2">UID</th><th colspan="4" class="pk-gh">Posko dan kab/kota</th><th colspan="4" class="pk-gh pk-gh2">Gangguan kumulatif 2026</th></tr>
-        <tr><th class="num">Kab/kota</th><th class="num">Posko</th><th class="num">Yantek</th><th class="num">Kab/kota tanpa posko</th><th class="num pk-g0">Permanen (J${kjB ? ' ' + kjB : ''})</th><th class="num">Sesaat (J${kjB ? ' ' + kjB : ''})</th><th class="num pk-kg">Kode G${kgB ? ' (' + kgB + ')' : ''}</th><th class="num">Total J</th></tr></thead><tbody>` +
+        <tr class="pk-ugrp"><th rowspan="2">UID</th><th colspan="4" class="pk-gh">Posko dan kab/kota</th><th colspan="4" class="pk-gh pk-gh2">Gangguan kumulatif 2026${kjB || kgB ? ` <small>(kode J ${kjB}${kgB ? ' · kode G ' + kgB : ''})</small>` : ''}</th>${LYm ? `<th colspan="4" class="pk-gh pk-gh3">Penambahan gardu lisdes s.d. ${OPT.Y}</th>` : ''}</tr>
+        <tr><th class="num">Kab/kota</th><th class="num">Posko</th><th class="num">Yantek</th><th class="num">Kab/kota tanpa posko</th><th class="num pk-g0">Permanen</th><th class="num">Sesaat</th><th class="num pk-kg">Kode G</th><th class="num">Total J</th>${LYm ? `<th class="num pk-l0">Desa</th><th class="num">Gardu</th><th class="num">Calon pelanggan</th><th class="num" title="gardu lisdes dalam ${RL()} posko saat ini">Terjangkau posko</th>` : ''}</tr></thead><tbody>` +
       UIDS.map((u) => { const o = D.per[u], j = jv(u), g = gv(u); tP += j.P; tS += j.S; tG += g || 0;
         return `<tr class="pk-urow${u === uid ? ' on' : ''}" data-hu="${u}" style="--uc:${UCOL[u]}"><td><button type="button" class="pk-ubtn" data-u="${u === uid ? '' : u}" aria-pressed="${u === uid}">${esc(UNAME[u])}</button></td>` +
           nm(f0.format(o.kab)) + nm(f0.format(o.posko)) + `<td class="num${o.yt ? '' : ' z'}" title="${o.ytNol ? f0.format(o.ytNol) + ' posko belum mengisi jumlah yantek' : ''}">${o.yt ? f0.format(o.yt) + (o.ytNol ? '*' : '') : '–'}</td>` + nm(o.kabNol ? f0.format(o.kabNol) : '–', o.kabNol ? 'bad' : 'z') +
-          nm(KJ ? f0.format(j.P) : '–', 'pk-g0') + nm(KJ ? f0.format(j.S) : '–') + nm(g != null ? f0.format(g) : '–', 'pk-kg') + nm(KJ ? f0.format(j.P + j.S) : '–') + '</tr>'; }).join('') +
+          nm(KJ ? f0.format(j.P) : '–', 'pk-g0') + nm(KJ ? f0.format(j.S) : '–') + nm(g != null ? f0.format(g) : '–', 'pk-kg') + nm(KJ ? f0.format(j.P + j.S) : '–') + lisC(lisAgg(LN.filter((x) => x.uid === u))) + '</tr>'; }).join('') +
       `<tr class="pk-utot"><td>Sumkal</td>${nm(f0.format(D.kab.length))}${nm(f0.format(D.posko.length))}${nm(f0.format(D.posko.reduce((a, x) => a + x.yt, 0)) + '*')}${nm(f0.format(D.kab.filter((k) => !k.posko.length).length), D.kab.some((k) => !k.posko.length) ? 'bad' : 'z')}` +
-        `${nm(KJ ? f0.format(tP) : '–', 'pk-g0')}${nm(KJ ? f0.format(tS) : '–')}${nm(KG ? f0.format(tG) : '–', 'pk-kg')}${nm(KJ ? f0.format(tP + tS) : '–')}</tr></tbody></table></div>` +
+        `${nm(KJ ? f0.format(tP) : '–', 'pk-g0')}${nm(KJ ? f0.format(tS) : '–')}${nm(KG ? f0.format(tG) : '–', 'pk-kg')}${nm(KJ ? f0.format(tP + tS) : '–')}${lisC(lisAgg(LN))}</tr></tbody></table></div>` +
       `<p class="pk-ufoot">${D.posko.some((x) => !x.yt) ? `* ${f0.format(D.posko.filter((x) => !x.yt).length)} posko belum mengisi jumlah yantek. ` : ''}Kode J: gangguan penyulang bidang Distribusi (database Event Padam Penyulang)${kjB ? ', ' + kjB + ' 2026' : ''}. Kode G: laporan gangguan pelanggan APKT (Rekapitulasi Gangguan All, laporan total)${KG ? ', ' + esc(KG.periode.replace(/-/g, ' ').replace(' SD TGL ', ' s.d. ')) : ''}.</p>` +
       `<button type="button" class="pk-listlink" id="pk-optlink" aria-controls="pk-opt-wrap" aria-expanded="false">Lihat optimasi posko${uid ? ' ' + esc(UNAME[uid]) : ''} →</button>`;
-    // tabel lisdes di bawah tabel Data posko (tampil bila proyeksi lisdes dipilih)
-    $('pk-lis').hidden = !LYm;
-    if (LYm) {
-      $('pk-lis-h').textContent = `Penambahan gardu lisdes s.d. ${OPT.Y}`; $('pk-lis-sub').textContent = `terhadap posko saat ini · terjangkau = dalam ${RL()} posko`;
-      $('pk-lis-th').innerHTML = '<tr><th>UID</th><th class="num">Desa</th><th class="num">Gardu</th><th class="num">Calon pelanggan</th><th class="num">Gardu terjangkau</th><th class="num">Terjangkau (%)</th></tr>';
-      const row = (name, a, on, cls) => `<tr class="${[on ? 'on' : '', cls || ''].join(' ').trim()}"><td>${name}</td>${nm(f0.format(a.nD))}${nm(f0.format(a.g))}${nm(f0.format(a.plg))}${nm(f0.format(a.gJ))}${nm(f0.format(Math.round(a.g ? a.gJ / a.g * 100 : 0)) + '%', a.gJ < a.g ? 'bad' : '')}</tr>`;
-      $('pk-lis-tb').innerHTML = UIDS.map((u) => { const a = lisAgg(LN.filter((x) => x.uid === u)); return a.nD ? row(esc(UNAME[u]), a, u === uid) : ''; }).join('') + row('Sumkal', lisAgg(LN), false, 'pk-utot');
-    }
     drawMap(); drawTable(); drawPData(); drawOpt();
   }
 

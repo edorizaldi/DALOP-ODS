@@ -467,3 +467,7 @@
 @media (max-width:60rem){#posko .pk-mapcard.pk-3col.pk-2col{grid-template-columns:1fr}}
 #posko.pk-optmode > .pk-uidwide,#posko.pk-optmode > .pk-lissec{display:none}
 #posko.ss-sec{align-content:start;grid-template-columns:minmax(0,1fr)}
+#posko .pk-uidt th.pk-gh3{border-bottom-color:#c9b3e8;color:#5B2E9C}
+#posko .pk-uidt .pk-l0,#posko .pk-uidt th.pk-gh3{border-left:2px solid #e3e8ef}
+#posko .pk-ubtn{white-space:nowrap}
+#posko .pk-uidt th.pk-gh small{font-weight:500;color:#6b7a8c}
