@@ -392,7 +392,8 @@
     // (sekali jalan ke posko terdekat, kecepatan kelas jalan, jarak dibatasi 50 km; gardu belum terjangkau ikut dihitung)
     let gs0 = 0, gs1 = 0, gc = 0; for (let k = 0; k < g.n; k++) { if (!inU(UIDS[g.uid[k]])) continue; gs0 += rtMin(O.SC[k], d0[k]) / 2; gs1 += rtMin(O.SC[k], d1[k]) / 2; gc++; }
     const gm0 = gc ? gs0 / gc : 0, gm1 = gc ? gs1 / gc : 0; const rtX0 = xn ? xr / xn : null;
-    const res = { rtE0: rtX0, rtE1: rtX0 == null ? null : Math.max(0, rtX0 + gm1 - gm0), gm0, gm1, rt0: c0 ? b0 / c0 : 0, rt1: c0 ? b1 / c0 : 0, rtN: cn ? bn / cn : 0, nN: cn, jt0: c0 ? j0 / c0 : 0, jt1: c0 ? j1 / c0 : 0, jtN: cn ? jn / cn : 0, rtX: xn ? xr / xn : null, rtw0: s0 ? k0 * a0 / s0 : 0, rtw1: s1 ? k0 * a1 / s1 : 0, nD: ds.length, gL: ds.reduce((a, x) => a + x.gardu, 0), gLJ: cov.reduce((a, x) => a + x.gardu, 0),
+    const UL = ulpBA(D, O).filter((o) => inU(o.uid) && o.prof); const uw = UL.reduce((a, o) => a + o.prof[3], 0); const rtE1 = uw ? UL.reduce((a, o) => a + o.prof[3] * o.rt1, 0) / uw : null;
+    const res = { rtE0: rtX0, rtE1: rtX0 == null ? null : rtE1, gm0, gm1, rt0: c0 ? b0 / c0 : 0, rt1: c0 ? b1 / c0 : 0, rtN: cn ? bn / cn : 0, nN: cn, jt0: c0 ? j0 / c0 : 0, jt1: c0 ? j1 / c0 : 0, jtN: cn ? jn / cn : 0, rtX: xn ? xr / xn : null, rtw0: s0 ? k0 * a0 / s0 : 0, rtw1: s1 ? k0 * a1 / s1 : 0, nD: ds.length, gL: ds.reduce((a, x) => a + x.gardu, 0), gLJ: cov.reduce((a, x) => a + x.gardu, 0),
       gLP: cov.filter((x) => x.p && x.p.src === 'lisdes').reduce((a, x) => a + x.gardu, 0), plgL: ds.reduce((a, x) => a + (x.plgT || x.plg), 0),
       nLP: LS.posko.filter((p) => inU(p.uid)).length, yL: (uid ? [uid] : UIDS).reduce((a, u) => a + Math.ceil(uidRatio(D, O, u) * cov.filter((x) => x.uid === u).reduce((b, x) => b + x.gardu, 0) - 1e-9), 0) };
     return (O._rs[ck] = res);
@@ -420,8 +421,8 @@
       if (a1[k] >= 0 && d1[k] <= r) ta[a1[k]].push(rtMin(SC[k], d1[k]) / 2); }
     const sm = (a) => { if (!a.length) return { n: 0, rt: 0, jt: 0 }; a.sort((x, y) => x - y); return { n: a.length, rt: a[Math.floor(0.85 * (a.length - 1))], jt: 2 * a[a.length - 1] }; };
     const b = tb.map(sm), af = ta.map(sm);
-    const byP = new Map(); PL.forEach((x, i) => { if (x.pi >= 0) byP.set(x.pi, i); }); const no = { n: 0, rt: 0, jt: 0 };
-    const res = { before: (i) => b[i], after: (i) => af[byP.get(i)] || no, afterL: (j) => af[j], rtB: (p) => (b[p.i].n ? b[p.i].rt : null), rtA: (p) => { const o = af[byP.get(p.i)]; return o && o.n ? o.rt : null; }, rtL: (j) => (af[j].n ? af[j].rt : null),
+    const byP = new Map(); PL.forEach((x, i) => { if (x.pi >= 0) byP.set(x.pi, i); }); const no = { n: 0, rt: 0, jt: 0 }; const ST0 = pStatus(O); // posko yang tetap di lokasinya: response time after = before
+    const res = { before: (i) => b[i], after: (i) => af[byP.get(i)] || no, afterL: (j) => af[j], rtB: (p) => (b[p.i].n ? b[p.i].rt : null), rtA: (p) => { const s0 = ST0.get(p.i); if (!(s0 && (s0.k === 2 || s0.k === 3)) && b[p.i].n) return b[p.i].rt; const o = af[byP.get(p.i)]; return o && o.n ? o.rt : null; }, rtL: (j) => (af[j].n ? af[j].rt : null),
       jtB: (p) => (b[p.i].n ? b[p.i].jt : null), jtA: (p) => { const o = af[byP.get(p.i)]; return o && o.n ? o.jt : null; }, jtL: (j) => (af[j].n ? af[j].jt : null), L: PL, b, af };
     return (O._pst = res);
   }
@@ -438,7 +439,8 @@
       if (x.src === 'baru') { o.baru++; o.ytAdd += Math.max(1, Math.ceil(uidRatio(D, O, x.uid) * PS.afterL(j).n)); } else o.masuk++; });
     for (let k = 0; k < g.n; k++) { let p = O.np[k] >= 0 ? D.posko[O.np[k]] : null; if (!p) { const tp = O.isJ[k] ? jTop(k) : null; p = tp && tp.length ? D.posko[tp[0][0]] : nearP(g.lat[k], g.lon[k], UIDS[g.uid[k]]); } if (!p) continue;
       const o = get(p); o.g++; if (O.np[k] >= 0) o.j0++; if (d1[k] <= rG(k)) o.j1++; o.t0 += rtMin(O.SC[k], d0[k]) / 2; o.t1 += rtMin(O.SC[k], d1[k]) / 2; }
-    U.forEach((o) => { o.rt0 = o.prof ? o.prof[4] : null; o.dt = o.g ? (o.t1 - o.t0) / o.g : 0; o.rt1 = o.rt0 == null ? null : Math.max(0, o.rt0 + o.dt); });
+    // ULP tanpa optimasi (tidak ada relokasi keluar/masuk dan posko baru): response time after = before
+    U.forEach((o) => { o.rt0 = o.prof ? o.prof[4] : null; o.opt = o.hapus + o.relok + o.masuk + o.baru > 0; o.dt = o.opt && o.g ? (o.t1 - o.t0) / o.g : 0; o.rt1 = o.rt0 == null ? null : Math.max(0, o.rt0 + o.dt); });
     return (O._ulp = [...U.values()]);
   }
   const PU = { sort: { k: 'uid', d: 1 } };
@@ -457,7 +459,7 @@
     const r0 = wN ? xr.reduce((a, o) => a + o.prof[3] * o.rt0, 0) / wN : null, r1 = wN ? xr.reduce((a, o) => a + o.prof[3] * o.rt1, 0) / wN : null;
     $('pk-oulp-h').textContent = `Before dan after optimasi per ULP · ${uid ? UNAME[uid] : 'Sumkal'}`;
     $('pk-oulp-sub').textContent = `${f0.format(all.length)} ULP · posko ${f0.format(S('p0'))} → ${f0.format(S('p1'))} · gardu terjangkau ${pc(S('j0'), S('g'))} → ${pc(S('j1'), S('g'))}` + (r0 != null ? ` · response time ${f1.format(r0)} → ${f1.format(r1)} menit` : '') +
-      `. Response time before = rekap ULP (Excel); after = before + perubahan waktu tempuh model rata-rata gardu ULP (sekali jalan ke posko terdekat, kecepatan kelas jalan). Gardu masuk ULP posko terdekatnya; posko baru dan tujuan relokasi masuk ULP posko terdekat lokasinya.`;
+      `. Response time before = rekap ULP (Excel); after = before + perubahan waktu tempuh model rata-rata gardu ULP (sekali jalan ke posko terdekat, kecepatan kelas jalan); ULP tanpa relokasi atau posko baru: after = before. Gardu masuk ULP posko terdekatnya; posko baru dan tujuan relokasi masuk ULP posko terdekat lokasinya.`;
     // pie: persentase posko sesudah optimasi per jenis optimasi
     const P = [['Tetap', S('tetap'), '#9AA8B8'], ['Relokasi (tidak ada gardu terdekat)', S('hapus'), '#E8791A'], ['Relokasi (posko berdekatan)', S('relok'), '#D0453A'], ['Dipertahankan (lisdes / response time)', S('pert'), '#2F9E5B'], ['Usulan posko baru', S('baru'), '#7B3FC4']].filter((x) => x[1] > 0);
     const tot = P.reduce((a, x) => a + x[1], 0); let a0 = -Math.PI / 2; const R2 = 70, cx = 80, cy = 80;
@@ -897,7 +899,7 @@
     yantek: 'Penambahan personel yantek: jumlah kebutuhan personel di setiap lokasi usulan posko baru (rasio per posko UID × gardu yang dijangkau, minimal 1 orang), dinaikkan bila perlu agar rasio per posko sesudah optimasi sama dengan atau lebih baik dari kondisi sebelum. Posko yang direlokasi membawa personelnya sendiri.',
     rasio: 'Rasio per posko = personel yantek / gardu yang dilayani. Sesudah optimasi dihitung dengan penambahan personel; persentase = perbaikan dibanding kondisi sebelum.',
     kab: 'Kab/kota tanpa posko sesudah optimasi: dihitung dari posko sekarang dikurangi posko yang pindah keluar, ditambah posko baru dan posko relokasi yang masuk ke kab/kota itu.',
-    rt: 'Response Time Yantek: sebelum = response time rekap ULP (Excel, rata-rata tertimbang jumlah laporan). Sesudah = rekap ULP + perubahan waktu tempuh model rata-rata semua gardu (sekali jalan ke posko terdekat ÷ kecepatan kelas jalan: kota padat 20, lintas antar kota 50, perbukitan 30, jalan rusak/desa 15 km/jam; gardu belum terjangkau ikut dihitung, jarak dibatasi 50 km). Waktu non-perjalanan dianggap tetap.',
+    rt: 'Response Time Yantek: sebelum = response time rekap ULP (Excel, rata-rata tertimbang jumlah laporan). Sesudah = rata-rata response time after per ULP: rekap ULP + perubahan waktu tempuh model rata-rata gardu ULP itu, hanya untuk ULP yang dioptimasi (ULP tanpa relokasi atau posko baru tetap sama dengan before) (sekali jalan ke posko terdekat ÷ kecepatan kelas jalan: kota padat 20, lintas antar kota 50, perbukitan 30, jalan rusak/desa 15 km/jam; gardu belum terjangkau ikut dihitung, jarak dibatasi 50 km). Waktu non-perjalanan dianggap tetap.',
     lisdes: 'Usulan posko lisdes: rencana listrik desa (sheet GAB) sampai tahun proyeksi. Desa lisdes yang lebih dari radius posko dari posko hasil optimasi dikelompokkan; lokasi dengan bobot kali gangguan × pelanggan terbesar (minimal 10 gardu lisdes) menjadi usulan posko di tahun operasi desanya. Jarak = garis lurus × faktor jalan UID + 2/3 radius desa.',
     desa: 'Desa lisdes: desa GRID dengan gardu baru dari rencana listrik desa sampai tahun proyeksi, dengan status terjangkau posko (≤ radius) sesudah optimasi dan usulan posko lisdes. Pelanggan lisdes tumbuh 0,35 × laju pelanggan UID.' });
   // ---------- peta optimasi: usulan penambahan = titik oranye; relokasi = animasi pindah dari lokasi lama ke lokasi usulan ----------
