@@ -17,8 +17,8 @@
   const short = (n) => String(n || '').replace(/^Kabupaten\s+/i, 'Kab. ');
 
   // ---------- muat data saat tab dibuka ----------
-  const DATA_V = '20261207a';
-  const LAZY = ['posko_yantek', 'wilayah_kab', 'wilayah_kec', 'posko_jalan_kal', 'posko_jalan_sum', 'posko_gangguan', 'posko_lisdes', 'posko_profil', ...UIDS.map((u) => 'hx_geo_' + u)];
+  const DATA_V = '20261208k';
+  const LAZY = ['posko_yantek', 'wilayah_kab', 'wilayah_kec', 'posko_jalan_kal', 'posko_jalan_sum', 'posko_gangguan', 'posko_lisdes', 'posko_profil', 'posko_kodeg', ...UIDS.map((u) => 'hx_geo_' + u)];
   // pemuatan berkas data: bila satu berkas tidak selesai dalam 25 detik (mis. CDN pratinjau lambat), dicoba ulang sampai 2 kali
   const loading = new Set(), tries = {}, gagal = new Set();
   const need = () => {
@@ -657,10 +657,14 @@
         UIDS.map((u) => { const a = lisAgg(LN.filter((x) => x.uid === u)); if (!a.nD) return ''; return `<div class="pk-ur${u === uid ? ' on' : ''}" style="--uc:${UCOL[u]}"><span class="pk-un"><i></i>${esc(UNAME[u])}</span><span>${f0.format(a.nD)}</span><span>${f0.format(a.g)}</span><span>${f0.format(a.plg)}</span><span class="${a.gJ < a.g ? 'bad' : ''}" title="${f0.format(a.gJ)} dari ${f0.format(a.g)} gardu lisdes dalam ${RL()} posko saat ini">${f0.format(Math.round(a.g ? a.gJ / a.g * 100 : 0))}%</span></div>`; }).join('') +
         (() => { const a = lisAgg(LN); return `<div class="pk-ur pk-utot"><span class="pk-un">Sumkal</span><span>${f0.format(a.nD)}</span><span>${f0.format(a.g)}</span><span>${f0.format(a.plg)}</span><span>${f0.format(Math.round(a.g ? a.gJ / a.g * 100 : 0))}%</span></div>`; })() + '</div>' : '') +
       `<button type="button" class="pk-listlink" id="pk-optlink" aria-controls="pk-opt-wrap" aria-expanded="false">Lihat optimasi posko${uid ? ' ' + esc(UNAME[uid]) : ''} →</button>` +
-      (() => { const KJ = kodeJ(); if (!KJ) return ''; const BS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']; let tP = 0, tS = 0;
-        return `<div class="pk-kjblk"><div class="pk-uh"><b>Gangguan kode J kumulatif Jan–${BS[KJ.m - 1]} 2026</b><span>bidang Distribusi</span></div><div class="pk-ur pk-uth"><span>UID</span><span>Perma­nen</span><span>Sesaat</span><span>Total</span></div>` +
-          UIDS.map((u) => { const o = KJ.v[u] || { P: 0, S: 0 }; tP += o.P; tS += o.S; return `<div class="pk-ur${u === uid ? ' on' : ''}" style="--uc:${UCOL[u]}"><span class="pk-un">${esc(UNAME[u])}</span><span>${f0.format(o.P)}</span><span>${f0.format(o.S)}</span><span>${f0.format(o.P + o.S)}</span></div>`; }).join('') +
-          `<div class="pk-ur pk-utot"><span class="pk-un">Sumkal</span><span>${f0.format(tP)}</span><span>${f0.format(tS)}</span><span>${f0.format(tP + tS)}</span></div></div>`; })();
+      (() => { const KJ = kodeJ(); if (!KJ) return ''; const BS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']; let tP = 0, tS = 0, tG = 0;
+        // kode G = laporan gangguan pelanggan APKT per UID (posko_kodeg.js, Laporan Rekapitulasi Gangguan All kolom Laporan Total)
+        const KG = (window.__D && window.__D.posko_kodeg) || null; const gv = (u) => (KG && KG.uid[u] != null ? KG.uid[u] : null);
+        const gB = KG && KG.akhir ? KG.akhir.slice(0, 3) : '';
+        return `<div class="pk-kjblk"><div class="pk-uh"><b>Gangguan kumulatif 2026</b><span>kode J Jan–${BS[KJ.m - 1]} · kode G Jan–${esc(gB)}</span></div><div class="pk-ur pk-uth"><span>UID</span><span>Perma­nen</span><span>Sesaat</span><span>Kode G</span><span>Total J</span></div>` +
+          UIDS.map((u) => { const o = KJ.v[u] || { P: 0, S: 0 }, g = gv(u); tP += o.P; tS += o.S; tG += g || 0; return `<div class="pk-ur${u === uid ? ' on' : ''}" style="--uc:${UCOL[u]}"><span class="pk-un">${esc(UNAME[u])}</span><span>${f0.format(o.P)}</span><span>${f0.format(o.S)}</span><span class="pk-kg">${g != null ? f0.format(g) : '–'}</span><span>${f0.format(o.P + o.S)}</span></div>`; }).join('') +
+          `<div class="pk-ur pk-utot"><span class="pk-un">Sumkal</span><span>${f0.format(tP)}</span><span>${f0.format(tS)}</span><span class="pk-kg">${KG ? f0.format(tG) : '–'}</span><span>${f0.format(tP + tS)}</span></div>` +
+          `<p class="pk-ufoot">Kode J: gangguan penyulang bidang Distribusi (database Event Padam Penyulang), Jan–${BS[KJ.m - 1]} 2026. Kode G: laporan gangguan pelanggan APKT (Rekapitulasi Gangguan All, laporan total)${KG ? ', ' + esc(KG.periode.replace(/-/g, ' ').replace(' SD TGL ', ' s.d. ')) : ''}.</p></div>`; })()
     drawMap(); drawTable(); drawPData(); drawOpt();
   }
 
