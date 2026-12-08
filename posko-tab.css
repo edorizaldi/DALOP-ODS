@@ -409,3 +409,30 @@
 #posko .pk-pdscroll{overflow:auto;max-width:100%}
 #posko .pk-pdt th{white-space:normal;min-width:3.5rem;vertical-align:bottom;line-height:1.25}
 #posko #pk-odata .pk-pdt{min-width:72rem}
+/* before/after optimasi per ULP + pie */
+#posko .pk-optview #pk-oulp{margin-top:14px}
+#posko .pk-ulpgrid{display:grid;grid-template-columns:minmax(0,1fr) 16rem;gap:14px;align-items:start}
+@media (max-width:64rem){#posko .pk-ulpgrid{grid-template-columns:1fr}}
+#posko #pk-oulp .pk-pdt{min-width:62rem}
+#posko #pk-oulp .pk-pdt small{color:#4b5b6e}
+#posko .pk-pie{margin:0;padding:10px 12px;border:1px solid var(--color-border,#e3e8ef);border-radius:10px;background:#fbfcfe;text-align:center}
+#posko .pk-pie figcaption{font-size:12.5px;font-weight:700;color:#1E3A5F;margin-bottom:6px}
+#posko .pk-pie .pk-pie-n{font:700 16px/1 var(--font-sans,system-ui);fill:#1E3A5F}
+#posko .pk-pie .pk-pie-l{font:11px/1 var(--font-sans,system-ui);fill:#5b6b7f}
+#posko .pk-pie ul{list-style:none;margin:8px 0 0;padding:0;text-align:left;font-size:12px}
+#posko .pk-pie li{display:grid;grid-template-columns:12px 1fr auto;column-gap:6px;align-items:baseline;padding:3px 0;border-bottom:1px solid #eef1f5}
+#posko .pk-pie li i{width:10px;height:10px;border-radius:2px;display:inline-block;align-self:center}
+#posko .pk-pie li b{color:#1E3A5F}
+#posko .pk-pie li em{grid-column:2/4;font-style:normal;color:#7b8794;font-size:11px}
+#posko .pk-o3 .pk-optuid td.pk-good{color:#2F7D3B;font-weight:600}
+/* tanpa kotak warna di tabel Posko dan kab/kota per UID */
+#pk-uid .pk-un i{display:none}
+/* rumus dan skema optimasi */
+#posko .pk-meth{margin-top:14px}
+#posko .pk-meth h3{margin:0 0 8px;font-size:15px;color:#1E3A5F}
+#posko #pk-ometh-b{display:grid;grid-template-columns:repeat(auto-fit,minmax(20rem,1fr));gap:10px 18px}
+#posko .pk-mb h4{margin:4px 0 4px;font-size:13px;color:#1E3A5F}
+#posko .pk-mb ol{margin:0;padding-left:18px;font-size:12.5px;line-height:1.5;color:#33404f}
+#posko .pk-mb li{margin:2px 0}
+#posko .pk-mb code{font-family:inherit;background:#eef2f7;border-radius:4px;padding:0 4px;color:#1E3A5F}
+#posko #pk-ometh-b>.pk-mb{min-width:0}
