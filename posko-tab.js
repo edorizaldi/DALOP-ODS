@@ -1050,9 +1050,9 @@
     add('in', 'io', M, 80, 600, 66, 'Input data', [`${N(SO.nG)} gardu distribusi · ${N(SO.nP)} posko (${N(SO.Y)} personel yantek)`, 'peta jalan, sungai, dan penyeberangan (OpenStreetMap)']);
     // tahap 1-3 digambar sebagai sub-flowchart di dalam kotak grup bernomor (garis putus-putus)
     const NW = new Set(); const nw = (id, ...r) => { add(id, ...r); NW.add(id); };
-    const gg = gardu(), Jl = jalan(), fs = new Set(), nk = [0, 0, 0, 0], KPI = { 15: 0, 20: 1, 30: 2, 40: 3 }; let nNo = 0;
+    const gg = gardu(), Jl = jalan(), fs = new Set(), nk = [0, 0, 0, 0], KPI = { 15: 0, 20: 1, 30: 2, 40: 3 }; let nNo = 0; const RX = rMax();
     for (let k = 0; k < gg.n; k++) { const u = UIDS[gg.uid[k]]; if (!inU(u)) continue; fs.add(Math.floor(gg.ref[k] / 65536));
-      const jg = Jl && Jl.g[u]; const kp = jg && jg.r && gg.li[k] < jg.n ? jg.r[gg.li[k]] : densKp(gg.lat[k], gg.lon[k]); nk[KPI[kp] ?? 1]++; if (jg && gg.li[k] < jg.n && jg.p[gg.li[k] * Jl.K] < 0) nNo++; }
+      const jg = Jl && Jl.g[u]; const kp = jg && jg.r && gg.li[k] < jg.n ? jg.r[gg.li[k]] : densKp(gg.lat[k], gg.lon[k]); nk[KPI[kp] ?? 1]++; if (jg && gg.li[k] < jg.n) { const o = gg.li[k] * Jl.K; if (jg.p[o] < 0 || jg.d[o] / 10 > RX) nNo++; } }
     const KJ = kodeJ(), KG = window.__D.posko_kodeg || null; let tJ = 0, tG = 0;
     UIDS.forEach((u) => { if (!inU(u)) return; const j = (KJ && KJ.v[u]) || { P: 0, S: 0 }; tJ += j.P + j.S; tG += (KG && KG.uid[u]) || 0; });
     const PP = D.posko.filter((p) => inU(p.uid)); let nDk = 0; PP.forEach((p) => { if (PP.some((q) => q !== p && q.uid === p.uid && hv(p.lat, p.lon, q.lat, q.lon) < OPT.TH)) nDk++; });
@@ -1070,8 +1070,8 @@
     nw('pC', 'proc', Rc, 536, 270, 62, 'Cek posko berdekatan', [`UID sama, garis lurus < ${OPT.TH} km`, `${N(nDk)} posko`]);
     nw('G3', 'grp', M, 640, 990, 326, '3 · Perhitungan jarak tempuh');
     nw('ta', 'proc', 165, 670, 270, 62, 'Hubungkan ke titik jalan', ['semua gardu dan posko → jalan terdekat', 'jalan, sungai, penyeberangan (OSM)']);
-    nw('dR', 'dec', M, 659, 240, 84, ['Ada posko ≤ 50 km', 'setara lewat jaringan?']);
-    nw('tc', 'proc', Rc, 670, 270, 62, 'Tanpa rute ke posko', [`${N(nNo)} gardu`, 'pulau tanpa penyeberangan / > 50 km'], 'warn');
+    nw('dR', 'dec', M, 659, 250, 84, [`Ada posko ≤ ${RX} km setara`, '(radius maksimum)?']);
+    nw('tc', 'proc', Rc, 670, 270, 62, 'Di luar radius maksimum', [`${N(nNo)} gardu`, `tidak ada posko ≤ ${RX} km setara (${f0.format(RX * 1.5)} menit)`], 'warn');
     nw('tb', 'proc', M, 770, 300, 94, 'Cari rute tercepat', ['jalan · perahu sungai · penyeberangan', 't = Σ (ruas ÷ v kelas ruas) × 60', 'v: kota 20 · antar kota 50', 'perbukitan 30 · desa 15 km/jam']);
     nw('td', 'proc', M, 890, 340, 62, 'Jarak tempuh gardu → posko terdekat', ['UID sama · km setara = t × 40 km/jam', `rata-rata waktu tempuh saat ini ${f1.format(gm0)} menit`], 'ok');
     add('q1', 'dec', M, 258, 250, 92, ['Jarak tempuh', OPT.S ? '≤ radius kepadatan?' : `≤ ${OPT.R} km?`]);
