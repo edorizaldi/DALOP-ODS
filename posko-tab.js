@@ -1101,7 +1101,7 @@
     const Rk = OPT.S ? 'batas cluster gardu' : `${f0.format(OPT.R * 1.5)} menit`;
     const L = 165, M = 490, Rc = 815, W = 980; const S = {}; const shapes = [], arrows = [];
     const add = (id, kind, cx, y, w, h, title, rows = [], cls = '') => { S[id] = { id, kind, cx, y, w, h, title: [].concat(title), rows, cls, l: cx - w / 2, r: cx + w / 2, b: y + h, m: y + h / 2 }; shapes.push(S[id]); };
-    const go = (pts, lab, lp) => arrows.push({ pts, lab, lp });
+    const go = (pts, lab, lp, nh) => arrows.push({ pts, lab, lp, nh });
     // urutan dan isi kotak mengikuti "Rumus dan skema perhitungan optimasi" di bawah flowchart
     add('start', 'term', M, 10, 170, 42, 'Mulai');
     add('in', 'io', M, 76, 640, 82, 'Input data', [`${N(SO.nG)} gardu distribusi · ${N(SO.nP)} posko (${N(SO.Y)} personel yantek)`, 'peta jalan, sungai, penyeberangan (OpenStreetMap) · gangguan kode J dan kode G', 'response time rekap ULP · desa lisdes s.d. 2029']);
@@ -1113,20 +1113,26 @@
     const nf0 = new Int32Array(gg.feeders.length); for (let k = 0; k < gg.n; k++) nf0[Math.floor(gg.ref[k] / 65536)]++;
     for (let k = 0; k < gg.n; k++) { const u = UIDS[gg.uid[k]]; if (!inU(u)) continue; const fi = Math.floor(gg.ref[k] / 65536); fs.add(fi); woT += W0[k];
       const x = GG0 && GG0.f ? (GG0.f[u] || {})[gg.feeders[fi].kode] : null; if (x) woJ += (x[0] + x[1]) * GG0.tahunan / nf0[fi]; }
-    add('cl', 'proc', M, 176, 800, 132, 'Identifikasi gardu: beban WO dan cluster kepadatan', [`${N(SO.nG)} gardu distribusi di ${N(fs.size)} penyulang · atribut: koordinat, UID, ULP, penyulang induk`,
-      'WO gardu per tahun = gangguan kode J penyulang (P + S) ÷ jumlah gardu penyulang + kode G per gardu', `total ${N(Math.round(woT))} WO per tahun: kode J ${N(Math.round(woJ))} · kode G ${N(Math.round(woT - woJ))}`,
-      `kepadatan = jumlah gardu dalam radius 10 km · kuartil se-Sumkal P25 = ${JQ[0]}, P75 = ${JQ[1]} gardu`,
-      `dalam kota ≥ P75: ${N(ncl[0])} gardu (${mn(0)} menit) · perbatasan P25–P75: ${N(ncl[1])} (${mn(1)} menit)`, `terpencil < P25: ${N(ncl[2])} (${mn(2)} menit) · kepulauan (tanpa rute darat ke posko): ${N(ncl[3])} (${mn(3)} menit)`]);
-    // identifikasi posko: jumlah, personel, WO/posko/shift, pasangan posko berdekatan
+    // tahap 1-3 digambar sebagai sub-flowchart di dalam kotak grup (garis putus-putus)
+    const NW = new Set(); const nw = (id, ...r) => { add(id, ...r); NW.add(id); };
     const PP = D.posko.filter((p) => inU(p.uid)); let nDk = 0; PP.forEach((p) => { if (PP.some((q) => q !== p && q.uid === p.uid && hv(p.lat, p.lon, q.lat, q.lon) < OPT.TH)) nDk++; });
-    add('pp', 'proc', M, 334, 800, 100, 'Identifikasi posko', [`${N(SO.nP)} posko · ${N(SO.Y)} personel yantek · rata-rata ${f1.format(SO.nP ? SO.Y / SO.nP : 0)} personel per posko`,
-      'atribut: koordinat, UID, ULP, kab/kota, jumlah personel yantek',
-      `WO/posko/shift = (kode J + kode G) ÷ 365 hari ÷ 3 shift ÷ jumlah posko = ${f1.format(SO.nP ? woT / 365 / 3 / SO.nP : 0)}`,
-      `posko berdekatan (UID sama, garis lurus < ${OPT.TH} km dari posko lain): ${N(nDk)} posko`]);
-    add('p1', 'proc', M, 460, 800, 116, 'Hitung waktu tempuh gardu ke posko terdekat (UID sama)', ['gardu dan posko dihubungkan ke titik jalan terdekat di peta OpenStreetMap: jalan, perahu sungai, kapal penyeberangan',
-      'rute tercepat, sekali jalan: t = Σ (panjang ruas ÷ kecepatan kelas ruas) × 60 menit',
-      'kecepatan kelas ruas: kota padat 20 · lintas antar kota 50 · perbukitan 30 · jalan rusak/desa 15 km/jam',
-      `km setara = t × 40/60 · rata-rata waktu tempuh gardu saat ini ${RS.gm0 != null ? f1.format(RS.gm0) : '–'} menit`, 'lokasi tanpa rute di peta: garis lurus × faktor jalan UID']);
+    nw('G1', 'grp', M, 176, 990, 302, '1 · Identifikasi gardu');
+    nw('ga', 'proc', 165, 206, 270, 62, 'Data gardu', [`${N(SO.nG)} gardu · ${N(fs.size)} penyulang`, 'koordinat, UID, ULP, penyulang']);
+    nw('gb', 'proc', M, 206, 270, 62, 'Hitung WO per gardu', ['(P + S) ÷ gardu penyulang + kode G', `${N(Math.round(woT))} WO per tahun`]);
+    nw('gc', 'proc', Rc, 206, 270, 62, 'Hitung kepadatan gardu', ['jumlah gardu dalam radius 10 km', `P25 = ${JQ[0]} · P75 = ${JQ[1]} gardu`]);
+    nw('dA', 'dec', 130, 300, 210, 84, ['Ada rute darat', 'ke posko?']); nw('dB', 'dec', 400, 300, 210, 84, ['Kepadatan', '≥ P75?']); nw('dC', 'dec', 670, 300, 210, 84, ['Kepadatan', '≥ P25?']);
+    nw('c3', 'proc', 130, 410, 180, 54, 'Kepulauan', [`${N(ncl[3])} gardu · ${mn(3)} menit`]); nw('c0', 'proc', 400, 410, 180, 54, 'Dalam kota', [`${N(ncl[0])} gardu · ${mn(0)} menit`]);
+    nw('c1', 'proc', 670, 410, 180, 54, 'Perbatasan', [`${N(ncl[1])} gardu · ${mn(1)} menit`]); nw('c2', 'proc', 880, 410, 180, 54, 'Terpencil', [`${N(ncl[2])} gardu · ${mn(2)} menit`]);
+    nw('G2', 'grp', M, 506, 990, 112, '2 · Identifikasi posko');
+    nw('pA', 'proc', 165, 536, 270, 62, 'Data posko', [`${N(SO.nP)} posko · ${N(SO.Y)} personel`, `rata-rata ${f1.format(SO.nP ? SO.Y / SO.nP : 0)} personel per posko`]);
+    nw('pB', 'proc', M, 536, 270, 62, 'Hitung WO/posko/shift', ['Σ WO ÷ 365 ÷ 3 shift ÷ posko', `= ${f1.format(SO.nP ? woT / 365 / 3 / SO.nP : 0)} WO`]);
+    nw('pC', 'proc', Rc, 536, 270, 62, 'Cek posko berdekatan', [`UID sama, garis lurus < ${OPT.TH} km`, `${N(nDk)} posko`]);
+    nw('G3', 'grp', M, 640, 990, 290, '3 · Perhitungan waktu tempuh');
+    nw('ta', 'proc', 165, 670, 270, 62, 'Hubungkan ke titik jalan', ['gardu dan posko → jalan terdekat', 'peta OpenStreetMap']);
+    nw('dR', 'dec', M, 659, 200, 84, ['Ada rute', 'di peta?']);
+    nw('tb', 'proc', Rc, 654, 270, 94, 'Cari rute tercepat', ['jalan · perahu sungai · penyeberangan', 't = Σ (ruas ÷ v kelas ruas) × 60', 'v: kota 20 · antar kota 50', 'perbukitan 30 · desa 15 km/jam']);
+    nw('tc', 'proc', M, 770, 270, 54, 'Garis lurus × faktor jalan UID', ['km setara × 1,5 menit']);
+    nw('td', 'proc', M, 850, 340, 62, 'Waktu tempuh gardu → posko terdekat', ['UID sama · km setara = t × 40/60', `rata-rata saat ini ${RS.gm0 != null ? f1.format(RS.gm0) : '–'} menit`], 'ok');
     const dy = 0; add('q1', 'dec', M, 286, 320, 92, ['Waktu tempuh', OPT.S ? '≤ batas cluster gardu?' : `≤ ${f0.format(OPT.R * 1.5)} menit?`]);
     add('g1', 'proc', L, 400, 280, 54, 'Gardu terjangkau', [`${N(SO.nJ)} gardu (${P(SO.nJ, SO.nG)})`], 'ok');
     add('g2', 'proc', Rc, 400, 280, 54, 'Gardu belum terjangkau', [`${N(SO.nG - SO.nJ)} gardu`], 'warn');
@@ -1152,9 +1158,17 @@
       rt0 != null && rt1 != null ? `response time ${f1.format(rt0)} → ${f1.format(rt1)} menit (rata-rata ULP ditimbang jumlah laporan)` : 'response time: data rekap ULP tidak tersedia',
       `masih belum terjangkau ± ${N(SO.nG - SO.nJ1)} gardu, karena: jalan memutar / menyeberang sungai sehingga`, `waktu tempuh > batas jangkauan (${Rk}), tidak ada rute di peta (pulau, pedalaman),`, '> 2 km dari jalan yang tercatat di peta, atau tersebar (< 10 gardu)']);
     add('end', 'term', M, 1608, 170, 42, 'Selesai');
-    const CH = 314; shapes.forEach((o) => { if (!['cl', 'pp', 'p1'].includes(o.id) && o.y >= 286) { o.y += CH; o.b += CH; o.m += CH; } });
+    const CH = 664; shapes.forEach((o) => { if (!NW.has(o.id) && o.y >= 286) { o.y += CH; o.b += CH; o.m += CH; } });
     const s0 = S; const X = (id, side) => { const o = s0[id]; return side === 'b' ? [o.cx, o.b] : side === 't' ? [o.cx, o.y] : side === 'l' ? [o.l, o.m] : [o.r, o.m]; };
-    go([X('start', 'b'), X('in', 't')]); go([X('in', 'b'), X('cl', 't')]); go([X('cl', 'b'), X('pp', 't')]); go([X('pp', 'b'), X('p1', 't')]); go([X('p1', 'b'), X('q1', 't')]);
+    go([X('start', 'b'), X('in', 't')]); go([X('in', 'b'), [M, 190], [260, 190], [260, s0.ga.y]]);
+    go([X('ga', 'r'), X('gb', 'l')]); go([X('gb', 'r'), X('gc', 'l')]); go([X('gc', 'b'), [Rc, 284], [130, 284], X('dA', 't')]);
+    go([X('dA', 'r'), X('dB', 'l')], 'Ya', [s0.dA.r + 4, s0.dA.m - 6]); go([X('dA', 'b'), X('c3', 't')], 'Tidak', [136, s0.dA.b + 14]);
+    go([X('dB', 'r'), X('dC', 'l')], 'Tidak', [s0.dB.r + 4, s0.dB.m - 6]); go([X('dB', 'b'), X('c0', 't')], 'Ya', [406, s0.dB.b + 14]);
+    go([X('dC', 'b'), X('c1', 't')], 'Ya', [676, s0.dC.b + 14]); go([X('dC', 'r'), [880, s0.dC.m], X('c2', 't')], 'Tidak', [s0.dC.r + 4, s0.dC.m - 6]);
+    ['c3', 'c0', 'c1', 'c2'].forEach((id) => go([X(id, 'b'), [s0[id].cx, 490]], '', null, 1)); go([[130, 490], [880, 490]], '', null, 1); go([[260, 490], [260, s0.pA.y]]);
+    go([X('pA', 'r'), X('pB', 'l')]); go([X('pB', 'r'), X('pC', 'l')]); go([X('pC', 'b'), [Rc, 624], [260, 624], [260, s0.ta.y]]);
+    go([X('ta', 'r'), X('dR', 'l')]); go([X('dR', 'r'), X('tb', 'l')], 'Ya', [s0.dR.r + 4, s0.dR.m - 6]); go([X('dR', 'b'), X('tc', 't')], 'Tidak', [M + 6, s0.dR.b + 14]);
+    go([X('tc', 'b'), X('td', 't')]); go([X('tb', 'b'), [Rc, s0.td.m], X('td', 'r')]); go([X('td', 'b'), X('q1', 't')]);
     go([X('q1', 'l'), [L, s0.q1.m], X('g1', 't')], 'Ya', [L + 8, s0.q1.m - 6]); go([X('q1', 'r'), [Rc, s0.q1.m], X('g2', 't')], 'Tidak', [Rc - 44, s0.q1.m - 6]);
     go([X('g1', 'b'), X('q2', 't')]); go([X('g2', 'b'), X('k1', 't')]);
     go([X('q2', 'r'), [s0.rl.l, s0.q2.m]], 'Tidak', [s0.q2.r + 6, s0.q2.m - 6]);
@@ -1178,9 +1192,10 @@
     go([X('yt', 'b'), X('rt', 't')]); go([X('rt', 'b'), X('out', 't')]); go([X('out', 'b'), X('end', 't')]);
     const H = 1662 + CH;
     let svg = `<svg viewBox="-24 0 ${W + 32} ${H}" width="100%" role="img" aria-label="Flowchart skema optimasi posko"><defs><marker id="pkar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4b5b6e"/></marker></defs>`;
-    arrows.forEach((a2) => { svg += `<polyline class="fl-ln" points="${a2.pts.map((p2) => p2.join(',')).join(' ')}" marker-end="url(#pkar)"/>`; if (a2.lab) svg += `<text class="fl-lab" x="${a2.lp[0]}" y="${a2.lp[1]}">${esc(a2.lab)}</text>`; });
+    arrows.forEach((a2) => { svg += `<polyline class="fl-ln" points="${a2.pts.map((p2) => p2.join(',')).join(' ')}"${a2.nh ? '' : ' marker-end="url(#pkar)"'}/>`; if (a2.lab) svg += `<text class="fl-lab" x="${a2.lp[0]}" y="${a2.lp[1]}">${esc(a2.lab)}</text>`; });
     shapes.forEach((o) => {
       const k = o.kind;
+      if (k === 'grp') { svg += `<rect x="${o.l}" y="${o.y}" width="${o.w}" height="${o.h}" rx="8" fill="none" stroke="#8a99ab" stroke-dasharray="6 4"/><text class="fl-t" x="${o.l + 12}" y="${o.y + 20}" fill="#1E3A5F">${esc(o.title[0])}</text>`; return; }
       if (k === 'term') svg += `<rect class="fl-b fl-term" x="${o.l}" y="${o.y}" width="${o.w}" height="${o.h}" rx="${o.h / 2}"/>`;
       else if (k === 'io') { const sk = 18; svg += `<path class="fl-b fl-io" d="M${o.l + sk} ${o.y}H${o.r}L${o.r - sk} ${o.b}H${o.l}Z"/>`; }
       else if (k === 'dec') svg += `<path class="fl-b fl-dec" d="M${o.cx} ${o.y}L${o.r} ${o.m}L${o.cx} ${o.b}L${o.l} ${o.m}Z"/>`;
