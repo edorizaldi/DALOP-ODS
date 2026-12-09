@@ -1087,10 +1087,11 @@
     add('lu', 'proc', Rc, 714, 280, 54, 'Lokasi usulan', [`${N(Tall.length)} lokasi`]);
     add('pi', 'proc', M, 836, 280, 72, 'Isi lokasi usulan terdekat', ['satu lokasi untuk satu posko', `${N(SO.filled)} posko`]);
     add('ps', 'proc', L, 828, 280, 86, 'Pindah ke kelompok gardu', ['belum terjangkau terdekat (≥ 1 km)', 'jarak: garis lurus × faktor jalan UID', `${N(toU)} posko`]);
-    add('pb', 'proc', Rc, 836, 280, 72, 'Usulan penambahan posko baru', [`${N(SO.baru)} lokasi yang tidak diisi relokasi`, `butuh ${N(SO.ytNew)} personel yantek`], 'add');
-    add('out', 'io', M, 958, 760, 132, 'Output: hasil optimasi', [`gardu terjangkau ${N(SO.nJ1)} (${P(SO.nJ1, SO.nG)}) · posko ${N(SO.nP1)} · +${N(SO.addY)} personel yantek`,
+    add('q6', 'dec', Rc, 792, 250, 92, ['Diisi posko relokasi', 'terdekat di UID sama?']);
+    add('pb', 'proc', Rc, 910, 280, 72, 'Usulan penambahan posko baru', [`${N(SO.baru)} lokasi yang tidak diisi relokasi`, `butuh ${N(SO.ytNew)} personel yantek`], 'add');
+    add('out', 'io', M, 1040, 760, 132, 'Output: hasil optimasi', [`gardu terjangkau ${N(SO.nJ1)} (${P(SO.nJ1, SO.nG)}) · posko ${N(SO.nP1)} · +${N(SO.addY)} personel yantek`,
       `masih belum terjangkau ± ${N(SO.nG - SO.nJ1)} gardu, karena: jalan memutar / menyeberang sungai sehingga`, `jarak tempuh > ${OPT.S ? 'radius' : OPT.R + ' km'}, tidak ada rute di peta (pulau, pedalaman),`, '> 2 km dari jalan yang tercatat di peta, atau tersebar (< 10 gardu)']);
-    add('end', 'term', M, 1118, 170, 42, 'Selesai');
+    add('end', 'term', M, 1200, 170, 42, 'Selesai');
     const CH = 722; shapes.forEach((o) => { if (!NW.has(o.id) && o.y >= 258) { o.y += CH; o.b += CH; o.m += CH; } });
     const s0 = S; const X = (id, side) => { const o = s0[id]; return side === 'b' ? [o.cx, o.b] : side === 't' ? [o.cx, o.y] : side === 'l' ? [o.l, o.m] : [o.r, o.m]; };
     go([X('start', 'b'), X('in', 't')]); go([X('in', 'b'), [M, 190], [260, 190], [260, s0.ga.y]]);
@@ -1111,16 +1112,16 @@
     go([X('k1', 'b'), X('q4', 't')]); go([X('q4', 'b'), X('lu', 't')], 'Ya', [Rc + 6, s0.q4.b + 14]);
     go([X('q4', 'r'), [W - 8, s0.q4.m], [W - 8, s0.out.y + 30], [s0.out.r - 18, s0.out.y + 30]], 'Tidak', [s0.q4.r + 4, s0.q4.m - 6]);
     go([X('rl', 'b'), X('q5', 't')]);
-    go([X('lu', 'l'), [s0.q5.r, s0.lu.m]]);
     go([X('q5', 'b'), X('pi', 't')], 'Ya', [M + 6, s0.q5.b + 14]);
     go([X('q5', 'l'), [s0.q5.l - 24, s0.q5.m], [s0.q5.l - 24, s0.ps.y - 14], [L, s0.ps.y - 14], X('ps', 't')], 'Tidak', [s0.q5.l - 20, s0.q5.m + 20]);
-    go([X('lu', 'b'), X('pb', 't')], 'sisa', [Rc + 6, s0.lu.b + 18]);
+    go([X('lu', 'b'), X('q6', 't')]); go([X('q6', 'b'), X('pb', 't')], 'Tidak', [Rc + 6, s0.q6.b + 14]);
+    go([X('q6', 'l'), [s0.pi.r + 30, s0.q6.m], [s0.pi.r + 30, s0.pi.m], X('pi', 'r')], 'Ya', [s0.q6.l - 30, s0.q6.m - 6]);
     go([X('tp', 'l'), [L - 150, s0.tp.m], [L - 150, s0.out.y + 30], [s0.out.l + 26, s0.out.y + 30]]);
     go([X('ps', 'b'), [L, s0.out.y - 8], [s0.out.l + 120, s0.out.y - 8], [s0.out.l + 120, s0.out.y]]);
     go([X('pi', 'b'), X('out', 't')]); go([X('pb', 'b'), [Rc, s0.out.y - 8], [s0.out.r - 120, s0.out.y - 8], [s0.out.r - 120, s0.out.y]]);
     go([X('g1', 'l'), [L - 165, s0.g1.m], [L - 165, s0.out.y + 60], [s0.out.l + 14, s0.out.y + 60]]);
     go([X('out', 'b'), X('end', 't')]);
-    const H = 1172 + CH;
+    const H = 1254 + CH;
     let svg = `<svg viewBox="-24 0 ${W + 32} ${H}" width="100%" role="img" aria-label="Flowchart skema optimasi posko"><defs><marker id="pkar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4b5b6e"/></marker></defs>`;
     arrows.forEach((a2) => { svg += `<polyline class="fl-ln" points="${a2.pts.map((p2) => p2.join(',')).join(' ')}"${a2.nh ? '' : ' marker-end="url(#pkar)"'}/>`; if (a2.lab) svg += `<text class="fl-lab" x="${a2.lp[0]}" y="${a2.lp[1]}">${esc(a2.lab)}</text>`; });
     shapes.forEach((o) => {
