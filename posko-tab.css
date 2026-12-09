@@ -472,3 +472,24 @@
 #posko .pk-ubtn{white-space:nowrap}
 #posko .pk-uidt th.pk-gh small{font-weight:500;color:#6b7a8c}
 #posko .pk-uidt td.pk-tj,#posko .pk-uidt td.pk-tjg{font-weight:600}
+/* sub tab halaman posko */
+#posko .pk-subtabs{margin:0 0 12px}
+#posko .pk-subtabs [role=tablist]{display:flex;flex-wrap:wrap;gap:4px;padding:4px;background:#fff;border:1px solid #dde3ea;border-radius:12px;width:max-content;max-width:100%}
+#posko .pk-subtabs button{all:unset;cursor:pointer;padding:7px 14px;border-radius:9px;font-size:13.5px;font-weight:600;color:#3d4a5a;white-space:nowrap}
+#posko .pk-subtabs button:hover{background:#f1f5fa;color:#1E3A5F}
+#posko .pk-subtabs button[aria-selected=true]{background:#1E3A5F;color:#fff}
+#posko .pk-subtabs button:focus-visible{outline:2px solid #1d5fa8;outline-offset:2px}
+#posko.pk-alt > .pk-hero:not(.pk-ohero),#posko.pk-alt > .pk-main,#posko.pk-alt > #pk-msg{display:none}
+#posko .pk-flowsec[hidden],#posko .pk-kalk[hidden]{display:none}
+#posko .pk-flowsec{padding:0;margin-top:0;overflow:hidden}
+#posko .pk-flowsec .pk-flowhead{position:static;border-radius:inherit}
+#posko .pk-flowsec .pk-flowbody{max-height:none;overflow-x:auto}
+#posko .pk-kalk{margin-top:0}
+#posko .pk-ubtn.pk-ubsum{--uc:#1E3A5F;font-weight:700}
+#posko .pk-uidt tr.pk-utot.on td{background:#eaf2fb}
+#posko .pk-meth[hidden]{display:none}
+#posko .pk-meth{margin-top:14px}
+#posko .pk-lisbar button.pk-lnone[aria-pressed="true"]{background:#1E3A5F;border-color:#1E3A5F}
+#posko .pk-lisbar button.pk-lnone{margin-right:4px}
+#posko .pk-uidt th.pk-gh4{border-bottom-color:#9fd0b3;color:#1f6b45}
+#posko .pk-uidt .pk-r0,#posko .pk-uidt th.pk-gh4{border-left:2px solid #e3e8ef}
