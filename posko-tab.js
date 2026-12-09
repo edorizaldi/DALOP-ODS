@@ -127,7 +127,7 @@
   // >= 600 -> 15 km, >= 150 -> 20 km, >= 30 -> 30 km, < 30 -> 40 km; sama dengan tools/jarak_jalan/jarak.py)
   const KP = [[600, 15], [150, 20], [30, 30], [0, 40]]; let GGd = null; const rgCache = {};
   const rKey = () => OPT.S || OPT.R; const rMax = () => (OPT.S ? 40 : OPT.R);
-  const RL = () => (OPT.S ? 'radius sesuai kepadatan (15–40 km)' : `${OPT.R} km`);
+  const RL = () => (OPT.S ? 'radius sesuai kepadatan (15–40 km setara ≈ 23–60 menit)' : `${OPT.R} km setara (≈ ${OPT.R * 1.5} menit)`);
   function rPt(la, lo) { if (!OPT.S) return OPT.R; const g = gardu(); GGd = GGd || gridOf(g.lat, g.lon, g.n); let c = 0; within(GGd, g.lat, g.lon, la, lo, 10, () => { c++; }); return KP.find(([a]) => c >= a)[1]; }
   function rgArr() { if (!OPT.S) return null; if (rgCache[OPT.S]) return rgCache[OPT.S]; const g = gardu(), J = jalan(), a = new Uint8Array(g.n);
     for (let k = 0; k < g.n; k++) { const jg = J && J.g[UIDS[g.uid[k]]]; a[k] = jg && jg.r && g.li[k] < jg.n ? jg.r[g.li[k]] : rPt(g.lat[k], g.lon[k]); } return (rgCache[OPT.S] = a); }
@@ -146,7 +146,8 @@
       c[k] = kp === 15 ? 0 : kp === 40 || (viaAir[k] & 3) ? 3 : ratio >= 1.5 ? 2 : 1; }
     return c;
   }
-  const tw = (cls, d) => (d / VK[cls][1]) * 60;
+  // jarak tempuh (km setara) sudah berbasis waktu per kelas ruas: menit = km setara × 60 ÷ 40
+  const tw = (cls, d) => d * 1.5;
   function optim(D) {
     const key = rKey() + '|' + OPT.TH; if (optCache.has(key)) return optCache.get(key);
     const g = gardu(), n = g.n, R = rMax(), RA = rgArr(), Rk = (k) => (RA ? RA[k] : R);
@@ -486,11 +487,11 @@
   }
   // keterangan rumus di bawah tabel Detail posko (nilai parameter mengikuti pilihan radius dan jarak posko berdekatan)
   function drawMeth() {
-    const el = $('pk-ometh-b'); if (!el) return; const Rt = OPT.S ? 'radius sesuai kepadatan gardu (padat ≥ 600 gardu dalam 10 km: 15 km, sedang ≥ 150: 20 km, jarang ≥ 30: 30 km, sangat jarang &lt; 30: 40 km)' : `radius ${OPT.R} km`;
+    const el = $('pk-ometh-b'); if (!el) return; const Rt = OPT.S ? 'radius sesuai kepadatan gardu (padat ≥ 600 gardu dalam 10 km: 15 km ≈ 23 menit, sedang ≥ 150: 20 km ≈ 30 menit, jarang ≥ 30: 30 km ≈ 45 menit, terpencil &lt; 30: 40 km ≈ 60 menit)' : `radius ${OPT.R} km ≈ ${f0.format(OPT.R * 1.5)} menit`;
     const KGp = () => { const K = window.__D.posko_kodeg; return K && K.periode ? K.periode.replace(/-/g, ' ').replace(' SD TGL ', ' s.d. ') : 'Jan–Nov 2026'; };
     const B = (h, rows) => `<div class="pk-mb"><h4>${h}</h4><ol>${rows.map((r) => `<li>${r}</li>`).join('')}</ol></div>`; const F = (x) => `<code>${x}</code>`;
     el.innerHTML = [
-      B('Usulan penambahan', [`Gardu <b>belum terjangkau</b> = gardu yang jarak tempuhnya ke posko terdekat (UID sama) lebih dari ${Rt}. Jarak tempuh dari peta jalan OpenStreetMap, termasuk sungai dan penyeberangan.`,
+      B('Usulan penambahan', [`Gardu <b>belum terjangkau</b> = gardu yang jarak tempuhnya ke posko terdekat (UID sama) lebih dari ${Rt}. Jarak tempuh = waktu tempuh rute tercepat di peta OpenStreetMap (jalan, sungai, penyeberangan) dengan kecepatan per kelas ruas yang sama dengan response time (lihat blok Response time after), dinyatakan dalam ${F('km setara = menit × 40 ÷ 60')}: 1 km setara = 1,5 menit.`,
         `Bobot gardu ${F('w = w<sub>J</sub> + β × g × (Σ w<sub>J</sub> ÷ Σ g)')}, Σ per UID, β = 1. ${F('w<sub>J</sub> = (P + 0,15 × S) × pelanggan per gardu UID')}: P dan S = gangguan kode J permanen dan sesaat penyulang gardu itu per tahun (Jan–Okt 2026 disetahunkan).`,
         `g = laporan gangguan pelanggan kode G per gardu per tahun: laporan ULP (APKT, ${esc(KGp())}) dibagi jumlah gardu di ULP itu, disetahunkan; ULP gardu = ULP penyulangnya. Faktor Σ w<sub>J</sub> ÷ Σ g menyetarakan satuan, sehingga dengan β = 1 kode G dan gangguan penyulang masing-masing menyumbang separuh bobot total UID.`,
         `Lokasi usulan dipilih bertahap: titik yang ${F('Σ w')} gardu belum terjangkau dalam radiusnya terbesar, dengan syarat minimal ${F('10 gardu')}; gardu yang sudah dijangkau tidak dihitung lagi, ulangi sampai tidak ada titik yang memenuhi.`,
@@ -506,7 +507,7 @@
         `Total tambahan ${F('= maks(Σ yantek posko baru, ⌈r × gardu terjangkau sesudah − personel sekarang⌉)')}, agar rasio personel per gardu tidak turun. Proyeksi lisdes menambah ${F('⌈r × gardu lisdes terjangkau⌉')}.`]),
       B('Response time after', [`Waktu tempuh model gardu ke posko terdekat, sekali jalan, dalam menit: ${F('t = Σ (d<sub>i</sub> ÷ v<sub>i</sub>) × 60')}, d<sub>i</sub> = panjang ruas jalan ke-i (km) pada rute tercepat peta OpenStreetMap, v<sub>i</sub> = kecepatan kelas ruas itu (km/jam).`,
         `Kelas ruas: <b>kota padat 20</b> (semua jalan di wilayah ≥ 600 gardu dalam 10 km, jalan lokal di wilayah ≥ 150 gardu); <b>lintas antar kota 50</b> (jalan arteri: primary, secondary, trunk); <b>perbukitan 30</b> (jalan arteri berkelok, panjang ≥ 1,4 × garis lurus per 2 km, dan jalan kolektor/tertiary); <b>jalan rusak/desa 15</b> (jalan lokal di luar kota, track, akses gardu ke jalan). Sungai dan penyeberangan: kecepatan angkutan air plus waktu tunggu dermaga.`,
-        `Sekali jalan karena response time dihitung sejak laporan masuk sampai yantek tiba di lokasi. Gardu yang lebih dari 50 km dari posko dihitung 50 km ÷ kecepatan kelas gardu; lokasi tanpa data rute memakai garis lurus × faktor jalan UID.`,
+        `Sekali jalan karena response time dihitung sejak laporan masuk sampai yantek tiba di lokasi. Gardu yang lebih dari 50 km setara dari posko dihitung 75 menit; lokasi tanpa data rute memakai garis lurus × faktor jalan UID (km setara), lalu × 1,5 menit.`,
         `Per ULP: ${F('RT<sub>after</sub> = RT<sub>before</sub> + (t̄<sub>sesudah</sub> − t̄<sub>sebelum</sub>)')}; RT<sub>before</sub> = response time rekap ULP (Excel), t̄ = rata-rata t gardu ULP itu. Waktu non-perjalanan (dispatch, persiapan, mencari titik gangguan) ada di RT<sub>before</sub> dan dianggap tetap, sehingga yang berubah hanya selisih waktu tempuh. ULP tanpa relokasi atau posko baru: ${F('RT<sub>after</sub> = RT<sub>before</sub>')}.`,
         'UID dan Sumkal: rata-rata RT ULP ditimbang jumlah laporan. Per posko (tabel Detail posko): RT model = t gardu persentil 85 yang dilayani; posko yang tetap di lokasinya: after = before.']),
     ].join('');
@@ -1057,9 +1058,10 @@
     // urutan dan isi kotak mengikuti "Rumus dan skema perhitungan optimasi" di bawah flowchart
     add('start', 'term', M, 10, 170, 42, 'Mulai');
     add('in', 'io', M, 80, 640, 82, 'Input data', [`${N(SO.nG)} gardu distribusi · ${N(SO.nP)} posko (${N(SO.Y)} personel yantek)`, 'peta jalan, sungai, penyeberangan (OpenStreetMap) · gangguan kode J dan kode G', 'response time rekap ULP · desa lisdes s.d. 2029']);
-    add('p1', 'proc', M, 190, 560, OPT.S ? 106 : 72, 'Hitung jarak tempuh gardu ke posko terdekat (UID sama)', ['rute tercepat peta jalan, sungai, dan penyeberangan', 'km setara jalan = waktu tempuh × 40 km/jam']
-      .concat(OPT.S ? ['radius tiap gardu sesuai jumlah gardu dalam 10 km:', '≥ 600 → 15 km · ≥ 150 → 20 km · ≥ 30 → 30 km · < 30 → 40 km'] : []));
-    const dy = OPT.S ? 34 : 0; add('q1', 'dec', M, 286 + dy, OPT.S ? 320 : 270, 92, ['Jarak tempuh', OPT.S ? '≤ radius kepadatan gardu?' : `≤ ${OPT.R} km?`]);
+    add('p1', 'proc', M, 190, 700, OPT.S ? 106 : 88, 'Hitung waktu tempuh gardu ke posko terdekat (UID sama)', ['lewat rute tercepat: jalan, perahu sungai, kapal penyeberangan', 'kecepatan per kelas jalan: kota 20 · antar kota 50 · perbukitan 30 · desa 15 km/jam',
+      OPT.S ? 'batas jangkauan sesuai kepadatan (jumlah gardu dalam 10 km):' : `batas jangkauan ${OPT.R} km setara = ${f0.format(OPT.R * 1.5)} menit (1 km setara = 1,5 menit)`]
+      .concat(OPT.S ? ['≥ 600: 15 km (23 menit) · ≥ 150: 20 km (30 menit) · ≥ 30: 30 km (45 menit) · < 30: 40 km (60 menit)'] : []));
+    const dy = OPT.S ? 34 : 16; add('q1', 'dec', M, 286 + dy, 320, 92, ['Waktu tempuh', OPT.S ? '≤ batas jangkauan?' : `≤ ${f0.format(OPT.R * 1.5)} menit?`]);
     add('g1', 'proc', L, 400, 280, 54, 'Gardu terjangkau', [`${N(SO.nJ)} gardu (${P(SO.nJ, SO.nG)})`], 'ok');
     add('g2', 'proc', Rc, 400, 280, 54, 'Gardu belum terjangkau', [`${N(SO.nG - SO.nJ)} gardu`], 'warn');
     add('q2', 'dec', L, 480, 250, 92, ['Posko melayani', '≥ 1 gardu?']);
@@ -1081,7 +1083,7 @@
       'RT after ULP = RT rekap ULP + (t̄ sesudah − t̄ sebelum); ULP tanpa relokasi/posko baru: tetap']);
     add('out', 'io', M, 1410, 800, 150, 'Output: hasil optimasi', [`gardu terjangkau ${N(SO.nJ1)} (${P(SO.nJ1, SO.nG)}) · posko ${N(SO.nP1)} · +${N(SO.addY)} personel yantek`,
       rt0 != null && rt1 != null ? `response time ${f1.format(rt0)} → ${f1.format(rt1)} menit (rata-rata ULP ditimbang jumlah laporan)` : 'response time: data rekap ULP tidak tersedia',
-      `masih belum terjangkau ± ${N(SO.nG - SO.nJ1)} gardu, karena: jalan memutar / menyeberang sungai sehingga`, `jarak tempuh > ${Rk}, tidak ada rute di peta (pulau, pedalaman),`, '> 2 km dari jalan yang tercatat di peta, atau tersebar (< 10 gardu)']);
+      `masih belum terjangkau ± ${N(SO.nG - SO.nJ1)} gardu, karena: jalan memutar / menyeberang sungai sehingga`, `waktu tempuh > batas jangkauan (${Rk}), tidak ada rute di peta (pulau, pedalaman),`, '> 2 km dari jalan yang tercatat di peta, atau tersebar (< 10 gardu)']);
     add('end', 'term', M, 1590, 170, 42, 'Selesai');
     if (dy) shapes.forEach((o) => { if (o.y >= 400) { o.y += dy; o.b += dy; o.m += dy; } });
     const s0 = S; const X = (id, side) => { const o = s0[id]; return side === 'b' ? [o.cx, o.b] : side === 't' ? [o.cx, o.y] : side === 'l' ? [o.l, o.m] : [o.r, o.m]; };
@@ -1123,7 +1125,7 @@
     const lg = [['term', 'Terminal (mulai/selesai)'], ['io', 'Input / output'], ['proc', 'Proses'], ['dec', 'Keputusan (ya/tidak)']];
     svg += '</svg>';
     $('pk-flow-body').innerHTML = `<div class="fl-legend">${lg.map(([k, t2]) => `<span><i class="fl-i-${k}"></i>${t2}</span>`).join('')}</div>` + svg;
-    $('pk-flow-sub').textContent = `${sc ? UNAME[sc] : 'Seluruh Sumkal'} · ${OPT.S ? 'radius sesuai kepadatan gardu (padat 15, sedang 20, jarang 30, sangat jarang 40 km)' : 'radius ' + OPT.R + ' km'} jarak tempuh · posko berdekatan < ${OPT.TH} km`;
+    $('pk-flow-sub').textContent = `${sc ? UNAME[sc] : 'Seluruh Sumkal'} · ${OPT.S ? 'radius sesuai kepadatan gardu (padat 15, sedang 20, jarang 30, terpencil 40 km setara ≈ 23–60 menit)' : 'radius ' + OPT.R + ' km setara ≈ ' + f0.format(OPT.R * 1.5) + ' menit'} · posko berdekatan < ${OPT.TH} km`;
   }
   // baris tabel -> sorot di peta optimasi
   $('pk-opt-tbody').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-oi]'); if (!tr || !omap) return; const x = oItems[+tr.dataset.oi]; if (!x) return;
