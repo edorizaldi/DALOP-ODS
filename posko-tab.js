@@ -110,7 +110,7 @@
   const jalan = () => {
     if (JJ) return JJ.g ? JJ : null; const parts = ['posko_jalan_kal', 'posko_jalan_sum'].map((k) => window.__D[k]).filter((x) => x && x.g);
     if (!parts.length) return null; JJ = { R: parts[0].R, K: parts[0].K, g: {}, tambah: {}, sisa: {} };
-    parts.forEach((x) => { Object.entries(x.g).forEach(([u, o]) => { const p = Int32Array.from(b64(o.p, Uint16Array), (v) => (v === 65535 ? -1 : v)); JJ.g[u] = { n: o.n, p, d: b64(o.d, Uint16Array), c: b64(o.c, Uint8Array), f: b64(o.f, Uint8Array), u: o.u || {}, r: o.r ? b64(o.r, Uint8Array) : null, cs: o.cs ? b64(o.cs, Uint8Array) : null, t: o.t ? b64(o.t, Uint16Array) : null }; });
+    parts.forEach((x) => { Object.entries(x.g).forEach(([u, o]) => { const p = Int32Array.from(b64(o.p, Uint16Array), (v) => (v === 65535 ? -1 : v)); JJ.g[u] = { n: o.n, p, d: b64(o.d, Uint16Array), c: b64(o.c, Uint8Array), f: b64(o.f, Uint8Array), u: o.u || {}, r: o.r ? b64(o.r, Uint8Array) : null, cs: o.cs ? b64(o.cs, Uint8Array) : null, t: o.t ? b64(o.t, Uint16Array) : null, k: o.k ? b64(o.k, Uint8Array) : null }; });
       x.R.concat(Object.keys(x.S || {})).forEach((R) => { (JJ.tambah[R] = JJ.tambah[R] || []).push(...(x.tambah[R] || [])); JJ.sisa[R] = Object.assign(JJ.sisa[R] || {}, x.sisa[R] || {}); }); JJ.S = Object.assign(JJ.S || {}, x.S || {}); });
     return JJ; };
   const jTop = (k) => { const J = jalan(); const jg = J && J.g[UIDS[G.uid[k]]]; if (!jg || G.li[k] >= jg.n) return null; const o = G.li[k] * J.K, r = [];
@@ -121,13 +121,13 @@
   const gridOf = (lats, lons, n) => { const m = new Map(); for (let i = 0; i < n; i++) { const k = Math.floor(lats[i] / CELL) * 4096 + Math.floor(lons[i] / CELL); let a = m.get(k); if (!a) m.set(k, a = []); a.push(i); } return m; };
   const within = (grid, lats, lons, la, lo, km, cb) => { const rc = Math.ceil(km / 111 / CELL) + 1, cy = Math.floor(la / CELL), cx = Math.floor(lo / CELL);
     for (let y = cy - rc; y <= cy + rc; y++) for (let x = cx - rc; x <= cx + rc; x++) { const a = grid.get(y * 4096 + x); if (!a) continue; for (const i of a) { const d = hv(la, lo, lats[i], lons[i]); if (d <= km) cb(i, d); } } };
-  // bawaan: radius sesuai kepadatan gardu (15–40 km)
+  // bawaan: batas jangkauan sesuai cluster gardu (30 / 60 menit)
   const OPT = { R: 20, S: 'kp', TH: 3, Y: 2026 }; const optCache = new Map();
   // skema radius: OPT.S = '' (seragam OPT.R km) atau 'kp' (kepadatan gardu: jumlah gardu dalam 10 km garis lurus
   // >= 600 -> 15 km, >= 150 -> 20 km, >= 30 -> 30 km, < 30 -> 40 km; sama dengan tools/jarak_jalan/jarak.py)
   const KP = [[600, 15], [150, 20], [30, 30], [0, 40]]; let GGd = null; const rgCache = {};
   const rKey = () => OPT.S || OPT.R; const rMax = () => (OPT.S ? 40 : OPT.R);
-  const RL = () => (OPT.S ? 'radius sesuai kepadatan (15–40 km setara ≈ 23–60 menit)' : `${OPT.R} km setara (≈ ${OPT.R * 1.5} menit)`);
+  const RL = () => (OPT.S ? 'batas sesuai cluster gardu (kota/perbatasan 30 menit, terpencil/kepulauan 60 menit)' : `${OPT.R} km setara (≈ ${OPT.R * 1.5} menit)`);
   function rPt(la, lo) { if (!OPT.S) return OPT.R; const g = gardu(); GGd = GGd || gridOf(g.lat, g.lon, g.n); let c = 0; within(GGd, g.lat, g.lon, la, lo, 10, () => { c++; }); return KP.find(([a]) => c >= a)[1]; }
   function rgArr() { if (!OPT.S) return null; if (rgCache[OPT.S]) return rgCache[OPT.S]; const g = gardu(), J = jalan(), a = new Uint8Array(g.n);
     for (let k = 0; k < g.n; k++) { const jg = J && J.g[UIDS[g.uid[k]]]; a[k] = jg && jg.r && g.li[k] < jg.n ? jg.r[g.li[k]] : rPt(g.lat[k], g.lon[k]); } return (rgCache[OPT.S] = a); }
@@ -287,7 +287,41 @@
   // Lisdes (posko_lisdes.js): satu desa = satu titik berbobot jumlah gardunya; λ desa = gardu × κ × rata-rata λ 20 gardu terdekat;
   // jarak = garis lurus × faktor jalan UID + 2/3 radius desa; pelanggan lisdes tumbuh γ × laju pelanggan UID.
   const GP = { alpha: 0.15, beta: 1, kappa: 1.2, gamma: 0.35, v: 40, cap: 50, min: 10, y0: 2026 };
-  let GW = null;
+  let GW = null, WOG = null, CLG = null;
+  // beban WO per gardu per tahun = gangguan kode J penyulang (permanen + sesaat, disetahunkan) ÷ jumlah gardu penyulang + kode G per gardu
+  function woG() {
+    if (WOG) return WOG; const g = gardu(), GG = window.__D.posko_gangguan, KG = window.__D.posko_kodeg; const w = new Float64Array(g.n);
+    const nf = new Int32Array(g.feeders.length); for (let k = 0; k < g.n; k++) nf[Math.floor(g.ref[k] / 65536)]++;
+    const gm = {}; if (KG && KG.fg) UIDS.forEach((u) => { const v = Object.values(KG.fg[u] || {}); gm[u] = v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; });
+    for (let k = 0; k < g.n; k++) { const u = UIDS[g.uid[k]], fi = Math.floor(g.ref[k] / 65536), fk = g.feeders[fi].kode;
+      const x = GG && GG.f ? (GG.f[u] || {})[fk] : null; const gv = KG && KG.fg ? (KG.fg[u] || {})[fk] : null;
+      w[k] = (x ? (x[0] + x[1]) * GG.tahunan / nf[fi] : 0) + (gv != null ? gv : gm[u] || 0); }
+    return (WOG = w);
+  }
+  // cluster gardu (posko_jalan_*.js 'k'): 0 dalam kota, 1 perbatasan, 2 terpencil, 3 kepulauan; batas jangkauan 30/30/60/60 menit
+  const CLN = ['Dalam kota', 'Perbatasan', 'Terpencil', 'Kepulauan'];
+  function clG() {
+    if (CLG) return CLG; const g = gardu(), J = jalan(); const c = new Uint8Array(g.n).fill(1);
+    if (J) for (let k = 0; k < g.n; k++) { const jg = J.g[UIDS[g.uid[k]]]; if (jg && jg.k && g.li[k] < jg.n) c[k] = jg.k[g.li[k]]; }
+    return (CLG = c);
+  }
+  // evaluasi yantek posko (sebelum optimasi): beban WO posko = Σ WO gardu yang dilayani; rasio UID ρ = personel ÷ WO gardu terjangkau;
+  // kebutuhan = maks(6, ⌈ρ × WO⌉); kelebihan = personel − kebutuhan (posko yang tetap di lokasinya) dikumpulkan per UID untuk posko baru.
+  // kelas posko dari kuartil beban WO se-Sumkal: ≥ P75 dalam kota, < P25 terpencil, selainnya perbatasan; kepulauan bila gardunya mayoritas kepulauan
+  const YMIN = 6;
+  function yEval(D, O) {
+    if (O._ye) return O._ye; const g = gardu(), W = woG(), C = clG(); const nP = D.posko.length;
+    const wo = new Float64Array(nP), cc = Array.from({ length: nP }, () => [0, 0, 0, 0]); const woU = {}, woUn = {}, nUn = {};
+    for (let k = 0; k < g.n; k++) { const u = UIDS[g.uid[k]], p = O.np[k]; if (p >= 0) { wo[p] += W[k]; cc[p][C[k]]++; woU[u] = (woU[u] || 0) + W[k]; } else { woUn[u] = (woUn[u] || 0) + W[k]; nUn[u] = (nUn[u] || 0) + 1; } }
+    const rho = {}, woNew = {}; UIDS.forEach((u) => { const Y = D.posko.reduce((a, x) => a + (x.uid === u ? x.yt : 0), 0); rho[u] = woU[u] ? Y / woU[u] : 0; woNew[u] = nUn[u] ? woUn[u] / nUn[u] : 0; });
+    const srt = Array.from(wo).filter((v) => v > 0).sort((a, b) => a - b); const qq = (f) => (srt.length ? srt[Math.min(srt.length - 1, Math.floor(f * srt.length))] : 0); const q25 = qq(0.25), q75 = qq(0.75);
+    const moved = new Set([...O.hapus, ...O.relok].map((x) => x.p.i));
+    const need = new Int32Array(nP), sur = new Int32Array(nP), cls = new Uint8Array(nP), dom = new Uint8Array(nP), mis = new Uint8Array(nP); const pool = {}, kur = {};
+    D.posko.forEach((p, i) => { const cnt = cc[i], tot = cnt[0] + cnt[1] + cnt[2] + cnt[3]; dom[i] = tot ? cnt.indexOf(Math.max(...cnt)) : 1;
+      cls[i] = tot && cnt[3] * 2 > tot ? 3 : wo[i] >= q75 ? 0 : wo[i] < q25 ? 2 : 1; mis[i] = tot && cls[i] !== dom[i] ? 1 : 0;
+      need[i] = Math.max(YMIN, Math.ceil(rho[p.uid] * wo[i] - 1e-9)); sur[i] = p.yt && !moved.has(i) ? Math.max(0, p.yt - need[i]) : 0; pool[p.uid] = (pool[p.uid] || 0) + sur[i]; if (p.yt && !moved.has(i)) kur[p.uid] = (kur[p.uid] || 0) + Math.max(0, need[i] - p.yt); });
+    return (O._ye = { wo, need, sur, cls, dom, mis, rho, woNew, pool, kur, q25, q75 });
+  }
   function gW() {
     if (GW) return GW; const g = gardu(), GG = window.__D.posko_gangguan; const w = new Float64Array(g.n).fill(1);
     if (!GG || !GG.f) return (GW = w);
@@ -452,7 +486,7 @@
     const nearP = (la, lo, uid) => { let b = null, bd = Infinity; within(O.pg, O.pLat, O.pLon, la, lo, 60, (i, d) => { if (D.posko[i].uid === uid && d < bd) { bd = d; b = D.posko[i]; } }); return b; };
     D.posko.forEach((p) => { const o = get(p); o.p0++; o.yt0 += p.yt; const s0 = ST.get(p.i); if (!s0) o.tetap++; else if (s0.k === 2) o.hapus++; else if (s0.k === 3) o.relok++; else o.pert++; if (!s0 || s0.k === 1 || s0.k === 5) o.p1++; });
     PL.forEach((x, j) => { if (x.src === 'ada') return; const ref = x.t && x.t.p ? x.t.p : nearP(x.lat, x.lon, x.uid); if (!ref) return; const o = get(ref); o.p1++;
-      if (x.src === 'baru') { o.baru++; o.ytAdd += Math.max(1, Math.ceil(uidRatio(D, O, x.uid) * PS.afterL(j).n)); } else o.masuk++; });
+      if (x.src === 'baru') { o.baru++; o.ytAdd += ytNeedG(D, O, x.uid, PS.afterL(j).n); } else o.masuk++; });
     for (let k = 0; k < g.n; k++) { let p = O.np[k] >= 0 ? D.posko[O.np[k]] : null; if (!p) { const tp = O.isJ[k] ? jTop(k) : null; p = tp && tp.length ? D.posko[tp[0][0]] : nearP(g.lat[k], g.lon[k], UIDS[g.uid[k]]); } if (!p) continue;
       const o = get(p); o.g++; if (O.np[k] >= 0) o.j0++; if (d1[k] <= rG(k)) o.j1++; o.t0 += t0[k]; o.t1 += t1[k]; }
     // ULP tanpa optimasi (tidak ada relokasi keluar/masuk dan posko baru): response time after = before
@@ -487,10 +521,14 @@
   }
   // keterangan rumus di bawah tabel Detail posko (nilai parameter mengikuti pilihan radius dan jarak posko berdekatan)
   function drawMeth() {
-    const el = $('pk-ometh-b'); if (!el) return; const Rt = OPT.S ? 'radius sesuai kepadatan gardu (padat ≥ 600 gardu dalam 10 km: 15 km ≈ 23 menit, sedang ≥ 150: 20 km ≈ 30 menit, jarang ≥ 30: 30 km ≈ 45 menit, terpencil &lt; 30: 40 km ≈ 60 menit)' : `radius ${OPT.R} km ≈ ${f0.format(OPT.R * 1.5)} menit`;
+    const el = $('pk-ometh-b'); if (!el) return; const Rt = OPT.S ? 'batas sesuai cluster gardu (dalam kota dan perbatasan 30 menit, terpencil dan kepulauan 60 menit)' : `batas ${OPT.R} km setara ≈ ${f0.format(OPT.R * 1.5)} menit`;
     const KGp = () => { const K = window.__D.posko_kodeg; return K && K.periode ? K.periode.replace(/-/g, ' ').replace(' SD TGL ', ' s.d. ') : 'Jan–Nov 2026'; };
     const B = (h, rows) => `<div class="pk-mb"><h4>${h}</h4><ol>${rows.map((r) => `<li>${r}</li>`).join('')}</ol></div>`; const F = (x) => `<code>${x}</code>`;
+    const J = jalan(), KS = J && J.S && J.S.kp && J.S.kp.q ? J.S.kp.q.map((v) => f0.format(Math.round(v))) : ['91', '986'];
     el.innerHTML = [
+      B('Cluster gardu dan batas jangkauan', [`Tiap gardu dihitung jumlah gardu dalam ${F('10 km')} garis lurus di sekitarnya; kuartil se-Sumkal: P25 = ${KS[0]}, P75 = ${KS[1]} gardu.`,
+        `<b>Dalam kota</b> ≥ P75 (25% terpadat) dan <b>perbatasan</b> P25–P75: batas ${F('30 menit')} (20 km setara). <b>Terpencil</b> &lt; P25 (25% terjarang): ${F('60 menit')} (40 km setara).`,
+        `<b>Kepulauan</b>: gardu tanpa rute darat ke posko mana pun (harus menyeberang): ${F('60 menit')}. Pilihan "20 km": semua gardu 30 menit.`]),
       B('Usulan penambahan', [`Gardu <b>belum terjangkau</b> = gardu yang jarak tempuhnya ke posko terdekat (UID sama) lebih dari ${Rt}. Jarak tempuh = waktu tempuh rute tercepat di peta OpenStreetMap (jalan, sungai, penyeberangan) dengan kecepatan per kelas ruas yang sama dengan response time (lihat blok Response time after), dinyatakan dalam ${F('km setara = menit × 40 ÷ 60')}: 1 km setara = 1,5 menit.`,
         `Bobot gardu ${F('w = w<sub>J</sub> + β × g × (Σ w<sub>J</sub> ÷ Σ g)')}, Σ per UID, β = 1. ${F('w<sub>J</sub> = (P + 0,15 × S) × pelanggan per gardu UID')}: P dan S = gangguan kode J permanen dan sesaat penyulang gardu itu per tahun (Jan–Okt 2026 disetahunkan).`,
         `g = laporan gangguan pelanggan kode G per gardu per tahun: laporan ULP (APKT, ${esc(KGp())}) dibagi jumlah gardu di ULP itu, disetahunkan; ULP gardu = ULP penyulangnya. Faktor Σ w<sub>J</sub> ÷ Σ g menyetarakan satuan, sehingga dengan β = 1 kode G dan gangguan penyulang masing-masing menyumbang separuh bobot total UID.`,
@@ -502,9 +540,10 @@
       B('Perlu relokasi (terdapat posko berdekatan)', [`Pasangan posko di UID yang sama dengan jarak garis lurus &lt; ${F(OPT.TH + ' km')}; yang dipindah = posko dengan gardu dilayani lebih sedikit.`,
         `Syarat: posko penampung tidak boleh memburuk ${F('jangkau terjauh pp = 2 × t<sub>maks</sub>')} (t<sub>maks</sub> = waktu tempuh sekali jalan ke gardu terjauh, lihat rumus t di blok Response time after), tidak ada gardu yang lepas dari radius, dan tidak ada gardu lisdes yang kehilangan jangkauan.`,
         'Bila syarat tidak terpenuhi, pasangannya yang dipindah bila aman; bila keduanya tidak aman: <i>Dipertahankan (response time)</i>. Tujuan relokasi sama dengan kategori tidak ada gardu terdekat.']),
-      B('Penambahan yantek', [`Rasio UID ${F('r = personel yantek ÷ gardu terjangkau sebelum optimasi')}.`,
-        `Yantek posko baru ${F('= maks(1, ⌈r × gardu dilayani posko baru⌉)')}; posko relokasi membawa personelnya sendiri.`,
-        `Total tambahan ${F('= maks(Σ yantek posko baru, ⌈r × gardu terjangkau sesudah − personel sekarang⌉)')}, agar rasio personel per gardu tidak turun. Proyeksi lisdes menambah ${F('⌈r × gardu lisdes terjangkau⌉')}.`]),
+      B('Evaluasi dan penambahan yantek', [`Beban WO gardu per tahun ${F('= (P + S) penyulang ÷ gardu penyulang + kode G per gardu')}; beban WO posko = Σ WO gardu yang dilayani.`,
+        `Rasio UID ${F('ρ = personel yantek ÷ WO gardu terjangkau')}. Kebutuhan posko ${F('= maks(6, ⌈ρ × WO posko⌉)')}; 6 = 3 shift × 1 regu 2 orang.`,
+        `Kelas posko dari kuartil beban WO se-Sumkal (dalam kota ≥ P75, perbatasan, terpencil &lt; P25). Kelas posko ≠ cluster gardu yang dilayani: tidak direlokasi, cukup evaluasi jumlah yantek.`,
+        `Kelebihan ${F('= personel − kebutuhan')} (posko yang tetap) dikumpulkan per UID. Posko baru butuh ${F('maks(6, ⌈ρ × WO gardu yang dijangkau⌉)')}; diisi dari kelebihan UID yang sama, sisanya ${F('tambahan personel baru')}. Posko relokasi membawa personelnya sendiri; lisdes menambah ${F('⌈r × gardu lisdes terjangkau⌉')}.`]),
       B('Response time after', [`Waktu tempuh model gardu ke posko terdekat, sekali jalan, dalam menit: ${F('t = Σ (d<sub>i</sub> ÷ v<sub>i</sub>) × 60')}, d<sub>i</sub> = panjang ruas jalan ke-i (km) pada rute tercepat peta OpenStreetMap, v<sub>i</sub> = kecepatan kelas ruas itu (km/jam).`,
         `Kelas ruas: <b>kota padat 20</b> (semua jalan di wilayah ≥ 600 gardu dalam 10 km, jalan lokal di wilayah ≥ 150 gardu); <b>lintas antar kota 50</b> (jalan arteri: primary, secondary, trunk); <b>perbukitan 30</b> (jalan arteri berkelok, panjang ≥ 1,4 × garis lurus per 2 km, dan jalan kolektor/tertiary); <b>jalan rusak/desa 15</b> (jalan lokal di luar kota, track, akses gardu ke jalan). Sungai dan penyeberangan: kecepatan angkutan air plus waktu tunggu dermaga.`,
         `Sekali jalan karena response time dihitung sejak laporan masuk sampai yantek tiba di lokasi. Gardu yang lebih dari 50 km setara dari posko dihitung 75 menit; lokasi tanpa data rute memakai garis lurus × faktor jalan UID (km setara), lalu × 1,5 menit.`,
@@ -521,7 +560,7 @@
     const exist = D.posko.filter((p) => !uid || p.uid === uid);
     // usulan penambahan (posko baru, bukan lokasi yang diisi relokasi): yantek dibutuhkan = rasio per posko UID × gardu dilayani, minimal 1
     const baru = OV ? PS.L.map((x, j) => ({ x, j })).filter(({ x }) => x.src === 'baru' && (!uid || x.uid === uid)).map(({ x, j }) => { const a2 = PS.afterL(j), np2 = x.t.p || {};
-      return { isNew: 1, i: 'n' + j, j, t: x.t, uid: x.uid, lat: x.lat, lon: x.lon, nama: `Usulan posko baru No. ${x.t.no}${x.t.kab ? ' · ' + short(x.t.kab.n) : ''}`, up3: np2.up3 || '', ulp: np2.ulp || '', vendor: '', yt: Math.max(1, Math.ceil(uidRatio(D, O, x.uid) * a2.n)), prof: null, ref: np2 }; }) : [];
+      return { isNew: 1, i: 'n' + j, j, t: x.t, uid: x.uid, lat: x.lat, lon: x.lon, nama: `Usulan posko baru No. ${x.t.no}${x.t.kab ? ' · ' + short(x.t.kab.n) : ''}`, up3: np2.up3 || '', ulp: np2.ulp || '', vendor: '', yt: ytNeedG(D, O, x.uid, a2.n), prof: null, ref: np2 }; }) : [];
     const all = exist.concat(baru);
     const seen = new Map(); exist.forEach((p) => { if (p.prof && p.prof[5] === 'ulp') seen.set(p.uid + '|' + p.prof[6], p.prof); });
     let lt = 0, ls = 0, rn = 0, rs = 0; seen.forEach((x) => { lt += x[0]; ls += x[1]; rn += x[3]; rs += x[3] * x[4]; });
@@ -536,11 +575,11 @@
         ` · response time model rata-rata posko yang tetap di lokasinya ${f1.format(RS2.rt0)} → ${f1.format(RS2.rt1)} menit (rekap ULP ${RS2.rtX != null ? f1.format(RS2.rtX) : '–'} menit), waktu jangkau terjauh pp ${f0.format(Math.round(RS2.jt0))} → ${f0.format(Math.round(RS2.jt1))} menit${RS2.nN ? `; posko baru/relokasi di lokasi baru ${f1.format(RS2.rtN)} menit` : ''}. Response time model = jarak tempuh sekali jalan ke gardu persentil 85 yang dilayani ÷ kecepatan kelas jalan (kota padat 20, lintas antar kota 50, perbukitan 30, jalan rusak/desa 15 km/jam); jangkau terjauh pp = gardu terjauh × 2, dipakai sebagai syarat relokasi (tidak boleh memburuk).`; }
     else if (seen.size) sub += ` · laporan selesai ${f1.format(lt ? ls / lt * 100 : 0)}% dari ${f0.format(lt)} laporan · response time rata-rata ${f1.format(rn ? rs / rn : 0)} menit (${f0.format(seen.size)} ULP, ${(PFm.periode || '').replace('Periode ', '')}). Profil laporan dan response time per ULP, sama untuk semua posko di ULP itu; * = rata-rata UP3`;
     $(pre + '-sub').textContent = sub;
-    const cols = OV ? [['no', 'No', 0], ...(uid ? [] : [['uid', 'UID', 0]]), ['nama', 'Posko', 0], ['ulp', 'UP3 · ULP', 0], ['vendor', 'Vendor pelaksana', 0], ['yt', 'Yantek', 1], ['g0', 'Gardu sebelum', 1], ['g1', 'Gardu setelah', 1], ['st', 'Status optimasi', 0], ['rx', 'RT rekap ULP', 1], ['r0', 'RT model sebelum', 1], ['r1', 'RT model setelah', 1], ['j1', 'Jangkau terjauh pp', 1]]
+    const cols = OV ? [['no', 'No', 0], ...(uid ? [] : [['uid', 'UID', 0]]), ['nama', 'Posko', 0], ['ulp', 'UP3 · ULP', 0], ['vendor', 'Vendor pelaksana', 0], ['yt', 'Yantek', 1], ['wo', 'Beban WO/ tahun', 1], ['kl', 'Kelas posko · gardu', 0], ['yk', 'Kebutuhan yantek', 1], ['ys', 'Kelebihan → posko baru', 1], ['g0', 'Gardu sebelum', 1], ['g1', 'Gardu setelah', 1], ['st', 'Status optimasi', 0], ['rx', 'RT rekap ULP', 1], ['r0', 'RT model sebelum', 1], ['r1', 'RT model setelah', 1], ['j1', 'Jangkau terjauh pp', 1]]
       : [['no', 'No', 0], ...(uid ? [] : [['uid', 'UID', 0]]), ['nama', 'Posko', 0], ['ulp', 'UP3 · ULP', 0], ['vendor', 'Vendor pelaksana', 0], ['yt', 'Yantek', 1], ['gardu', 'Gardu dilayani', 1], ['lap', 'Laporan ULP', 1], ['sel', 'Selesai ULP (%)', 1], ['rt', 'Response time ULP (menit)', 1]];
-    const nn = (v) => (v == null ? -1 : v);
+    const nn = (v) => (v == null ? -1 : v); const YE = OV ? yEval(D, O) : null;
     const val = { uid: (p) => UIDS.indexOf(p.uid), nama: (p) => p.nama.toLowerCase(), ulp: (p) => (p.up3 + ' ' + p.ulp).toLowerCase(), vendor: (p) => p.vendor.toLowerCase(), yt: (p) => p.yt, gardu: (p) => O.load[p.i], st: (p) => stOf(p).k, lap: (p) => (p.prof ? p.prof[0] : -1), sel: (p) => (p.prof ? p.prof[2] : -1), rt: (p) => (p.prof ? p.prof[4] : -1),
-      g0: (p) => nn(g0(p)), g1: (p) => nn(g1(p)), r0: (p) => nn(r0(p)), r1: (p) => nn(r1(p)), rx: (p) => (p.prof ? p.prof[4] : -1), j1: (p) => nn(j1(p)) };
+      wo: (p) => (p.isNew ? -1 : YE.wo[p.i]), kl: (p) => (p.isNew ? 9 : YE.cls[p.i] * 4 + YE.dom[p.i]), yk: (p) => (p.isNew ? p.yt : YE.need[p.i]), ys: (p) => (p.isNew ? -1 : YE.sur[p.i]), g0: (p) => nn(g0(p)), g1: (p) => nn(g1(p)), r0: (p) => nn(r0(p)), r1: (p) => nn(r1(p)), rx: (p) => (p.prof ? p.prof[4] : -1), j1: (p) => nn(j1(p)) };
     const L2 = all.filter((p) => !q || (p.nama + ' ' + p.up3 + ' ' + p.ulp + ' ' + p.vendor + ' ' + UNAME[p.uid] + (OV ? ' ' + stOf(p).l : '')).toLowerCase().includes(q));
     const f = val[S2.sort.k] || val.uid; const ix = (p) => (p.isNew ? 1e6 + p.j : p.i); L2.sort((a, b) => { const x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : ix(a) - ix(b)) * S2.sort.d; });
     $(pre + '-th').innerHTML = '<tr>' + cols.map(([k, l, nm]) => `<th class="${nm ? 'num' : ''}"${k === 'no' ? '' : ` data-sk="${k}" tabindex="0" aria-sort="${S2.sort.k === k ? (S2.sort.d > 0 ? 'ascending' : 'descending') : 'none'}"`}>${l}${S2.sort.k === k ? (S2.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr>';
@@ -556,7 +595,9 @@
       const head = `<tr ${at}${p.isNew ? ' class="pk-newrow"' : ''}><td class="num">${n + 1}</td>${uid ? '' : `<td>${esc(UNAME[p.uid])}</td>`}<td><b>${esc(p.nama)}</b></td><td>${p.isNew ? `<span class="pk-muted">dekat </span>` : ''}${esc(p.up3 || '–')} · ${esc(p.ulp || '–')}</td><td>${esc(p.vendor || '–')}</td><td class="num"${p.isNew ? ' title="yantek dibutuhkan"' : ''}>${p.yt ? f0.format(p.yt) : '–'}</td>`;
       if (OV) { const a0 = g0(p), a1 = g1(p), t0 = r0(p), t1 = r1(p);
         const u0 = j0(p), u1 = j1(p);
-        return head + `<td class="num">${num(a0)}</td><td class="num ${dCls(a0, a1)}">${num(a1)}</td>` + stCell(p) + `<td class="num pk-muted">${x ? f1.format(x[4]) + (x[5] === 'up3' ? '*' : '') : '–'}</td><td class="num">${num(t0, 1)}</td><td class="num ${dCls(t0, t1, 1)}">${num(t1, 1)}</td><td class="num ${dCls(u0, u1, 1)}">${u0 == null ? '' : num(Math.round(u0)) + ' → '}${u1 == null ? '–' : num(Math.round(u1))}</td></tr>`; }
+        const ye = p.isNew ? `<td class="num pk-muted">–</td><td>Usulan baru</td><td class="num">${f0.format(p.yt)}</td><td class="num pk-muted">–</td>`
+          : `<td class="num">${f0.format(Math.round(YE.wo[p.i]))}</td><td class="${YE.mis[p.i] ? 'pk-warn' : ''}"${YE.mis[p.i] ? ' title="kelas posko (beban WO) berbeda dengan cluster gardu yang dilayani: evaluasi jumlah yantek"' : ''}>${CLN[YE.cls[p.i]]}<small class="pk-l2">gardu: ${CLN[YE.dom[p.i]].toLowerCase()}</small></td><td class="num">${f0.format(YE.need[p.i])}</td><td class="num ${YE.sur[p.i] ? 'pk-good' : 'pk-muted'}">${YE.sur[p.i] ? '−' + f0.format(YE.sur[p.i]) : '–'}</td>`;
+        return head + ye + `<td class="num">${num(a0)}</td><td class="num ${dCls(a0, a1)}">${num(a1)}</td>` + stCell(p) + `<td class="num pk-muted">${x ? f1.format(x[4]) + (x[5] === 'up3' ? '*' : '') : '–'}</td><td class="num">${num(t0, 1)}</td><td class="num ${dCls(t0, t1, 1)}">${num(t1, 1)}</td><td class="num ${dCls(u0, u1, 1)}">${u0 == null ? '' : num(Math.round(u0)) + ' → '}${u1 == null ? '–' : num(Math.round(u1))}</td></tr>`; }
       return head + `<td class="num">${f0.format(O.load[p.i])}</td>` + (x ? `<td class="num" title="${esc(x[6])}">${f0.format(x[0])}${x[5] === 'up3' ? '<sup title="rata-rata UP3">*</sup>' : ''}</td><td class="num ${cSel(x[2])}">${f1.format(x[2])}%</td><td class="num">${f1.format(x[4])}</td>` : '<td class="num pk-muted" colspan="3">tidak ada di rekap</td>') + '</tr>'; }).join('') || `<tr><td colspan="${cols.length}" class="pk-muted">Tidak ada posko yang cocok.</td></tr>`;
   }
   // ---------- interaksi ----------
@@ -624,7 +665,9 @@
   //  sesudah = semua usulan posko baru dibangun (yang tidak diisi relokasi menjadi posko baru) dan semua relokasi dijalankan.
   //  Rasio per posko = personel yantek / gardu yang dilayani (gardu terjangkau posko).
   const uidRatio = (D, O, u) => { if (!O._rU) O._rU = {}; if (O._rU[u] == null) { const Y = D.posko.reduce((a, x) => a + (x.uid === u ? x.yt : 0), 0); O._rU[u] = O.per[u].jangkau ? Y / O.per[u].jangkau : 0; } return O._rU[u]; };
-  const ytNeed = (D, O, t) => Math.max(1, Math.ceil(uidRatio(D, O, t.uid) * t.gardu)); // personel yantek dibutuhkan satu lokasi usulan
+  // personel yantek satu posko baru = maks(6, ⌈ρ UID × WO gardu yang dijangkau⌉); WO gardu baru = rata-rata WO gardu belum terjangkau UID
+  const ytNeedG = (D, O, u, ng) => { const Y = yEval(D, O); return Math.max(YMIN, Math.ceil(Y.rho[u] * Y.woNew[u] * ng - 1e-9)); };
+  const ytNeed = (D, O, t) => ytNeedG(D, O, t.uid, t.gardu);
   function optSummary(D, O, uid, t = OPT.Y) {
     const inU = (u) => !uid || u === uid; const us = uid ? [uid] : UIDS; const sum = (f) => us.reduce((a, u) => a + O.per[u][f], 0);
     const nG = sum('gardu'), nJ = sum('jangkau'); const PS = D.posko.filter((x) => inU(x.uid)); const nP = PS.length; const Y = PS.reduce((a, x) => a + x.yt, 0);
@@ -634,17 +677,19 @@
     const tambahG = T.reduce((a, t) => a + t.gardu, 0) + M.reduce((a, x) => a + (x.to && x.to.t.kind === 'sisa' ? x.to.t.gardu : 0), 0);
     const nJ1 = Math.min(nG, nJ + tambahG), nP1 = nP + baru;
     const r0 = nJ ? Y / nJ : 0;
-    // personel untuk posko baru = jumlah kebutuhan tiap lokasi usulan (rasio UID × gardu dijangkau, minimal 1),
-    // dinaikkan bila perlu agar rasio sesudah optimasi tidak lebih rendah dari sebelum
-    const ytNew = T.reduce((a, t) => a + (t.from ? 0 : ytNeed(D, O, t)), 0); // posko relokasi membawa personelnya sendiri
-    const addY = Math.max(ytNew, Math.ceil(r0 * nJ1 - Y - 1e-9), 0); const r1 = nJ1 ? (Y + addY) / nJ1 : 0;
+    // personel untuk posko baru = Σ kebutuhan tiap posko baru (berbasis WO, minimal 6); diisi lebih dulu dari kelebihan personel
+    // posko lain di UID yang sama (evaluasi yantek), sisanya tambahan personel baru. Posko relokasi membawa personelnya sendiri.
+    const YE = yEval(D, O); let ytNew = 0, pindah = 0, addY = 0;
+    us.forEach((u) => { const nu = T.reduce((a, t) => a + (t.uid === u && !t.from ? ytNeed(D, O, t) : 0), 0); const pu = Math.min(nu, YE.pool[u] || 0); ytNew += nu; pindah += pu; addY += nu - pu; });
+    const surplus = us.reduce((a, u) => a + (YE.pool[u] || 0), 0), kurang = us.reduce((a, u) => a + (YE.kur[u] || 0), 0); const nMis = D.posko.filter((p) => inU(p.uid) && YE.mis[p.i]).length;
+    const r1 = nJ1 ? (Y + addY) / nJ1 : 0;
     const cnt = new Map(K.map((k) => [k, k.posko.length]));
     M.forEach((x) => { if (x.p.kab && cnt.has(x.p.kab)) cnt.set(x.p.kab, cnt.get(x.p.kab) - 1); const kb = x.to && x.to.t.kab; if (kb && cnt.has(kb)) cnt.set(kb, cnt.get(kb) + 1); });
     T.forEach((t) => { if (!t.from && t.kab && cnt.has(t.kab)) cnt.set(t.kab, cnt.get(t.kab) + 1); });
     const k1 = [...cnt.values()].filter((v) => v <= 0).length;
     // proyeksi tahun t: gardu, posko dan personel lisdes ikut dihitung; Response Time Yantek sebelum (kondisi kini) dan sesudah
-    const L = rtSum(D, O, uid, t); const nGt = nG + L.gL, nJt = nJ1 + L.gLJ, nPt = nP1 + L.nLP, addYt = Math.max(addY + L.yL, Math.ceil(r0 * nJt - Y - 1e-9), 0); const r1t = nJt ? (Y + addYt) / nJt : 0;
-    return { ytNew, nG, nJ, nJ1, nP, nP1, baru, filled, nM: M.length, Y, addY, r0, r1, k0, k1, nK: K.length, tambahG, t, L, nGt, nJt, nPt, addYt, r1t };
+    const L = rtSum(D, O, uid, t); const nGt = nG + L.gL, nJt = nJ1 + L.gLJ, nPt = nP1 + L.nLP, addYt = addY + L.yL; const r1t = nJt ? (Y + addYt) / nJt : 0;
+    return { ytNew, pindah, surplus, kurang, nMis, nG, nJ, nJ1, nP, nP1, baru, filled, nM: M.length, Y, addY, r0, r1, k0, k1, nK: K.length, tambahG, t, L, nGt, nJt, nPt, addYt, r1t };
   }
   const pct = (a, b) => (b ? (a - b) / b * 100 : 0); const sg = (v, d = 1) => (v > 0 ? '+' : v < 0 ? '−' : '±') + new Intl.NumberFormat('id-ID', { maximumFractionDigits: d, minimumFractionDigits: d }).format(Math.abs(v));
   const f3 = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
@@ -1051,17 +1096,20 @@
     const nTetap = SO.nP - nH - nR; const TT = (O.tetap || []).filter((x) => inU(x.p.uid)); const nTL = TT.filter((x) => x.alasan !== 'rt').length, nTR = TT.length - nTL;
     const N = (v) => f0.format(v), P = (a2, b2) => f1.format(b2 ? a2 / b2 * 100 : 0) + '%'; const RS = SO.L || {};
     const rt0 = RS.rtE0 != null ? RS.rtE0 : RS.gm0, rt1 = RS.rtE1 != null ? RS.rtE1 : RS.gm1;
-    const Rk = OPT.S ? 'radius kepadatan' : `${OPT.R} km`;
+    const Rk = OPT.S ? 'batas cluster gardu' : `${f0.format(OPT.R * 1.5)} menit`;
     const L = 165, M = 490, Rc = 815, W = 980; const S = {}; const shapes = [], arrows = [];
     const add = (id, kind, cx, y, w, h, title, rows = [], cls = '') => { S[id] = { id, kind, cx, y, w, h, title: [].concat(title), rows, cls, l: cx - w / 2, r: cx + w / 2, b: y + h, m: y + h / 2 }; shapes.push(S[id]); };
     const go = (pts, lab, lp) => arrows.push({ pts, lab, lp });
     // urutan dan isi kotak mengikuti "Rumus dan skema perhitungan optimasi" di bawah flowchart
     add('start', 'term', M, 10, 170, 42, 'Mulai');
-    add('in', 'io', M, 80, 640, 82, 'Input data', [`${N(SO.nG)} gardu distribusi · ${N(SO.nP)} posko (${N(SO.Y)} personel yantek)`, 'peta jalan, sungai, penyeberangan (OpenStreetMap) · gangguan kode J dan kode G', 'response time rekap ULP · desa lisdes s.d. 2029']);
-    add('p1', 'proc', M, 190, 700, OPT.S ? 106 : 88, 'Hitung waktu tempuh gardu ke posko terdekat (UID sama)', ['lewat rute tercepat: jalan, perahu sungai, kapal penyeberangan', 'kecepatan per kelas jalan: kota 20 · antar kota 50 · perbukitan 30 · desa 15 km/jam',
-      OPT.S ? 'batas jangkauan sesuai kepadatan (jumlah gardu dalam 10 km):' : `batas jangkauan ${OPT.R} km setara = ${f0.format(OPT.R * 1.5)} menit (1 km setara = 1,5 menit)`]
-      .concat(OPT.S ? ['≥ 600: 15 km (23 menit) · ≥ 150: 20 km (30 menit) · ≥ 30: 30 km (45 menit) · < 30: 40 km (60 menit)'] : []));
-    const dy = OPT.S ? 34 : 16; add('q1', 'dec', M, 286 + dy, 320, 92, ['Waktu tempuh', OPT.S ? '≤ batas jangkauan?' : `≤ ${f0.format(OPT.R * 1.5)} menit?`]);
+    add('in', 'io', M, 76, 640, 82, 'Input data', [`${N(SO.nG)} gardu distribusi · ${N(SO.nP)} posko (${N(SO.Y)} personel yantek)`, 'peta jalan, sungai, penyeberangan (OpenStreetMap) · gangguan kode J dan kode G', 'response time rekap ULP · desa lisdes s.d. 2029']);
+    // cluster gardu dari kuartil kepadatan se-Sumkal (posko_jalan_*.js 'k') dan batas jangkauan per cluster
+    const CG = clG(), gg = gardu(), ncl = [0, 0, 0, 0]; for (let k = 0; k < gg.n; k++) if (inU(UIDS[gg.uid[k]])) ncl[CG[k]]++;
+    const JQ = (() => { const J2 = jalan(); return J2 && J2.S && J2.S.kp && J2.S.kp.q ? J2.S.kp.q.map((v) => N(Math.round(v))) : ['91', '986']; })(); const mn = (c) => (OPT.S ? (c >= 2 ? 60 : 30) : f0.format(OPT.R * 1.5));
+    add('cl', 'proc', M, 176, 760, 104, 'Tentukan cluster gardu (kuartil kepadatan se-Sumkal)', [`tiap gardu: jumlah gardu dalam radius 10 km · P25 = ${JQ[0]}, P75 = ${JQ[1]} gardu`,
+      `dalam kota ≥ P75: ${N(ncl[0])} gardu (${mn(0)} menit) · perbatasan P25–P75: ${N(ncl[1])} (${mn(1)} menit)`, `terpencil < P25: ${N(ncl[2])} (${mn(2)} menit) · kepulauan (tanpa rute darat ke posko): ${N(ncl[3])} (${mn(3)} menit)`]);
+    add('p1', 'proc', M, 190, 700, 72, 'Hitung waktu tempuh gardu ke posko terdekat (UID sama)', ['lewat rute tercepat: jalan, perahu sungai, kapal penyeberangan', 'kecepatan per kelas jalan: kota 20 · antar kota 50 · perbukitan 30 · desa 15 km/jam']);
+    const dy = 0; add('q1', 'dec', M, 286, 320, 92, ['Waktu tempuh', OPT.S ? '≤ batas cluster gardu?' : `≤ ${f0.format(OPT.R * 1.5)} menit?`]);
     add('g1', 'proc', L, 400, 280, 54, 'Gardu terjangkau', [`${N(SO.nJ)} gardu (${P(SO.nJ, SO.nG)})`], 'ok');
     add('g2', 'proc', Rc, 400, 280, 54, 'Gardu belum terjangkau', [`${N(SO.nG - SO.nJ)} gardu`], 'warn');
     add('q2', 'dec', L, 480, 250, 92, ['Posko melayani', '≥ 1 gardu?']);
@@ -1070,24 +1118,25 @@
     add('q3', 'dec', L, 590, 250, 92, ['Ada posko lain', `< ${OPT.TH} km?`]);
     add('q4', 'dec', Rc, 604, 250, 92, ['Menjangkau', '≥ 10 gardu?']);
     add('qs', 'dec', M, 680, 360, 130, ['Gardu dan lisdes s.d. 2029', 'tetap terjangkau, dan', 'penampung tidak memburuk', '(2 × t maks)?']);
-    add('tp', 'proc', L, 700, 280, 90, 'Posko tetap di lokasi', [`tidak dioptimasi: ${N(nTetap - nTL - nTR)}`, `dipertahankan untuk lisdes: ${N(nTL)}`, `dipertahankan (response time): ${N(nTR)}`]);
+    add('tp', 'proc', L, 700, 280, 108, 'Posko tetap di lokasi', [`tidak dioptimasi: ${N(nTetap - nTL - nTR)}`, `dipertahankan untuk lisdes: ${N(nTL)}`, `dipertahankan (response time): ${N(nTR)}`, `kelebihan yantek → posko baru: ${N(SO.pindah)}`]);
     add('lu', 'proc', Rc, 730, 280, 54, 'Lokasi usulan', [`${N(Tall.length)} lokasi`]);
     add('rx', 'proc', M, 834, 300, 54, 'Posko direlokasi', [`tidak ada gardu terdekat ${N(nH)} · berdekatan ${N(nR)}`], 'bad');
     add('q5', 'dec', M, 912, 250, 92, ['Ada lokasi usulan', 'kosong di UID sama?']);
     add('pi', 'proc', M, 1030, 280, 72, 'Isi lokasi usulan terdekat', ['satu lokasi untuk satu posko', `${N(SO.filled)} posko`]);
     add('ps', 'proc', L, 1030, 290, 88, 'Pindah ke lokasi tambahan', ['kelompok gardu belum terjangkau', '→ gardu lisdes → gardu terjauh', `${N(toU)} posko`]);
     add('pb', 'proc', Rc, 1030, 280, 72, 'Usulan posko baru', [`${N(SO.baru)} lokasi tidak diisi relokasi`, `butuh ${N(SO.ytNew)} personel yantek`], 'add');
-    add('yt', 'proc', M, 1160, 800, 86, 'Hitung tambahan personel yantek', ['r = personel ÷ gardu terjangkau UID · posko baru = maks(1, ⌈r × gardu dilayani⌉)',
-      `total = maks(Σ yantek posko baru, ⌈r × gardu terjangkau sesudah − personel⌉) = +${N(SO.addY)} personel`]);
-    add('rt', 'proc', M, 1276, 800, 104, 'Hitung response time (RT) after', ['t gardu = Σ (panjang ruas ÷ kecepatan kelas ruas) × 60 menit, sekali jalan', 'kota padat 20 · lintas antar kota 50 · perbukitan 30 · jalan rusak/desa 15 km/jam',
+    add('yt', 'proc', M, 1160, 800, 104, 'Evaluasi dan tambahan personel yantek', ['beban WO posko = Σ WO gardu dilayani (kode J + kode G) · ρ = personel ÷ WO UID · kebutuhan = maks(6, ⌈ρ × WO⌉)',
+      `kelas posko (kuartil WO) ≠ cluster gardu: ${N(SO.nMis)} posko → evaluasi yantek · kelebihan ${N(SO.surplus)} · kekurangan ${N(SO.kurang)} personel`,
+      `posko baru butuh ${N(SO.ytNew)} · diisi kelebihan posko lain UID sama ${N(SO.pindah)} · tambahan baru +${N(SO.addY)} personel`]);
+    add('rt', 'proc', M, 1294, 800, 104, 'Hitung response time (RT) after', ['t gardu = Σ (panjang ruas ÷ kecepatan kelas ruas) × 60 menit, sekali jalan', 'kota padat 20 · lintas antar kota 50 · perbukitan 30 · jalan rusak/desa 15 km/jam',
       'RT after ULP = RT rekap ULP + (t̄ sesudah − t̄ sebelum); ULP tanpa relokasi/posko baru: tetap']);
-    add('out', 'io', M, 1410, 800, 150, 'Output: hasil optimasi', [`gardu terjangkau ${N(SO.nJ1)} (${P(SO.nJ1, SO.nG)}) · posko ${N(SO.nP1)} · +${N(SO.addY)} personel yantek`,
+    add('out', 'io', M, 1428, 800, 150, 'Output: hasil optimasi', [`gardu terjangkau ${N(SO.nJ1)} (${P(SO.nJ1, SO.nG)}) · posko ${N(SO.nP1)} · +${N(SO.addY)} personel yantek`,
       rt0 != null && rt1 != null ? `response time ${f1.format(rt0)} → ${f1.format(rt1)} menit (rata-rata ULP ditimbang jumlah laporan)` : 'response time: data rekap ULP tidak tersedia',
       `masih belum terjangkau ± ${N(SO.nG - SO.nJ1)} gardu, karena: jalan memutar / menyeberang sungai sehingga`, `waktu tempuh > batas jangkauan (${Rk}), tidak ada rute di peta (pulau, pedalaman),`, '> 2 km dari jalan yang tercatat di peta, atau tersebar (< 10 gardu)']);
-    add('end', 'term', M, 1590, 170, 42, 'Selesai');
-    if (dy) shapes.forEach((o) => { if (o.y >= 400) { o.y += dy; o.b += dy; o.m += dy; } });
+    add('end', 'term', M, 1608, 170, 42, 'Selesai');
+    const CH = 128; shapes.forEach((o) => { if (o.id !== 'cl' && o.y >= 176) { o.y += CH; o.b += CH; o.m += CH; } });
     const s0 = S; const X = (id, side) => { const o = s0[id]; return side === 'b' ? [o.cx, o.b] : side === 't' ? [o.cx, o.y] : side === 'l' ? [o.l, o.m] : [o.r, o.m]; };
-    go([X('start', 'b'), X('in', 't')]); go([X('in', 'b'), X('p1', 't')]); go([X('p1', 'b'), X('q1', 't')]);
+    go([X('start', 'b'), X('in', 't')]); go([X('in', 'b'), X('cl', 't')]); go([X('cl', 'b'), X('p1', 't')]); go([X('p1', 'b'), X('q1', 't')]);
     go([X('q1', 'l'), [L, s0.q1.m], X('g1', 't')], 'Ya', [L + 8, s0.q1.m - 6]); go([X('q1', 'r'), [Rc, s0.q1.m], X('g2', 't')], 'Tidak', [Rc - 44, s0.q1.m - 6]);
     go([X('g1', 'b'), X('q2', 't')]); go([X('g2', 'b'), X('k1', 't')]);
     go([X('q2', 'r'), [s0.rl.l, s0.q2.m]], 'Tidak', [s0.q2.r + 6, s0.q2.m - 6]);
@@ -1109,7 +1158,7 @@
     go([X('ps', 'b'), [L, s0.yt.y - 10], [s0.yt.l + 120, s0.yt.y - 10], [s0.yt.l + 120, s0.yt.y]]);
     go([X('pi', 'b'), X('yt', 't')]); go([X('pb', 'b'), [Rc, s0.yt.y - 10], [s0.yt.r - 120, s0.yt.y - 10], [s0.yt.r - 120, s0.yt.y]]);
     go([X('yt', 'b'), X('rt', 't')]); go([X('rt', 'b'), X('out', 't')]); go([X('out', 'b'), X('end', 't')]);
-    const H = 1644 + dy;
+    const H = 1662 + CH;
     let svg = `<svg viewBox="-24 0 ${W + 32} ${H}" width="100%" role="img" aria-label="Flowchart skema optimasi posko"><defs><marker id="pkar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4b5b6e"/></marker></defs>`;
     arrows.forEach((a2) => { svg += `<polyline class="fl-ln" points="${a2.pts.map((p2) => p2.join(',')).join(' ')}" marker-end="url(#pkar)"/>`; if (a2.lab) svg += `<text class="fl-lab" x="${a2.lp[0]}" y="${a2.lp[1]}">${esc(a2.lab)}</text>`; });
     shapes.forEach((o) => {
@@ -1125,7 +1174,7 @@
     const lg = [['term', 'Terminal (mulai/selesai)'], ['io', 'Input / output'], ['proc', 'Proses'], ['dec', 'Keputusan (ya/tidak)']];
     svg += '</svg>';
     $('pk-flow-body').innerHTML = `<div class="fl-legend">${lg.map(([k, t2]) => `<span><i class="fl-i-${k}"></i>${t2}</span>`).join('')}</div>` + svg;
-    $('pk-flow-sub').textContent = `${sc ? UNAME[sc] : 'Seluruh Sumkal'} · ${OPT.S ? 'radius sesuai kepadatan gardu (padat 15, sedang 20, jarang 30, terpencil 40 km setara ≈ 23–60 menit)' : 'radius ' + OPT.R + ' km setara ≈ ' + f0.format(OPT.R * 1.5) + ' menit'} · posko berdekatan < ${OPT.TH} km`;
+    $('pk-flow-sub').textContent = `${sc ? UNAME[sc] : 'Seluruh Sumkal'} · ${OPT.S ? 'batas jangkauan sesuai cluster gardu (30 / 60 menit)' : 'batas ' + OPT.R + ' km setara ≈ ' + f0.format(OPT.R * 1.5) + ' menit'} · posko berdekatan < ${OPT.TH} km`;
   }
   // baris tabel -> sorot di peta optimasi
   $('pk-opt-tbody').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-oi]'); if (!tr || !omap) return; const x = oItems[+tr.dataset.oi]; if (!x) return;
@@ -1158,7 +1207,7 @@
     $('pk-opt-sum').innerHTML = [
       ['Gardu terjangkau posko', `${f1.format(SO.nGt ? SO.nJt / SO.nGt * 100 : 0)}%`, `${sg(pct(SO.nJt, SO.nJ))}% dari sebelum (${f0.format(SO.nJ)} → ${f0.format(SO.nJt)} gardu)${lisTxt}`, 'good', 'jangkau'],
       ['Total posko yantek', f0.format(SO.nPt), `${sg(pct(SO.nPt, SO.nP))}% dari sebelum (${f0.format(SO.nP)}): +${f0.format(SO.baru)} posko baru${LY ? `, +${f0.format(Lz.nLP)} posko lisdes` : ''}, ${f0.format(SO.nM)} posko direlokasi`, '', 'posko'],
-      ['Penambahan personel yantek', `+${f0.format(SO.addYt)}`, `${sg(pct(SO.Y + SO.addYt, SO.Y))}% dari ${f0.format(SO.Y)} personel, untuk ${f0.format(SO.baru)} posko baru${LY ? ` dan ${f0.format(Lz.gLJ)} gardu lisdes` : ''}; rasio per posko tidak turun`, 'warn', 'yantek'],
+      ['Penambahan personel yantek', `+${f0.format(SO.addYt)}`, `${sg(pct(SO.Y + SO.addYt, SO.Y))}% dari ${f0.format(SO.Y)} personel, kebutuhan ${f0.format(SO.ytNew)} personel untuk ${f0.format(SO.baru)} posko baru, ${f0.format(SO.pindah)} diisi dari kelebihan posko lain (kelebihan ${f0.format(SO.surplus)}, kekurangan di posko beban WO tinggi ${f0.format(SO.kurang)})${LY ? `; termasuk ${f0.format(Lz.gLJ)} gardu lisdes` : ''}`, 'warn', 'yantek'],
       ['Rasio per posko', f3.format(SO.r1t), `${sg(pct(SO.r1t, SO.r0), 2)}% dari sebelum (${f3.format(SO.r0)} personel / gardu dilayani)`, 'good', 'rasio'],
       ['Kab/kota tanpa posko', f0.format(SO.k1), SO.k0 ? (SO.k1 <= SO.k0 ? `perbaikan ${f1.format(-pct(SO.k1, SO.k0) || 0)}% dari sebelum (${f0.format(SO.k0)})` : `memburuk ${f1.format(pct(SO.k1, SO.k0))}% dari sebelum (${f0.format(SO.k0)})`) : (SO.k1 ? `sebelumnya 0; ${f0.format(SO.k1)} kab/kota kehilangan posko karena relokasi` : 'sebelum dan sesudah: semua kab/kota punya posko'), SO.k1 > SO.k0 ? 'bad' : '', 'kab'],
       ['Response Time Yantek', `${Lz.rtE1 != null ? f1.format(Lz.rtE1) : f1.format(Lz.gm1)} menit`, Lz.rtE0 != null ? `${sg(Lz.rtE1 - Lz.rtE0)} menit dari sebelum (${f1.format(Lz.rtE0)} menit, rekap ULP ${((((window.__D.posko_profil || {}).periode) || '').match(/([A-Za-z]+ \d{4})\s*$/) || ['', ''])[1]}) · waktu tempuh model rata-rata gardu ${f1.format(Lz.gm0)} → ${f1.format(Lz.gm1)} menit` : `waktu tempuh model rata-rata gardu ${f1.format(Lz.gm0)} → ${f1.format(Lz.gm1)} menit`, (Lz.rtE1 ?? Lz.gm1) <= (Lz.rtE0 ?? Lz.gm0) ? 'good' : 'warn', 'rt'],
@@ -1201,7 +1250,7 @@
     } else if (optTab === 'lisdes') {
       head = '<th>Usulan posko lisdes</th><th class="num">Gardu lisdes terjangkau</th><th class="num" title="Personel yantek dibutuhkan = rasio per posko UID × gardu lisdes yang dijangkau (minimal 1)">Yantek dibutuh­kan</th>';
       oItems = LPd.filter((x) => m(UNAME[x.uid] + ' ' + x.desa + ' ' + x.kec + ' ' + x.kab)).sort((a2, b2) => a2.y - b2.y || b2.gardu - a2.gardu);
-      const yN = (x) => Math.max(1, Math.ceil(uidRatio(D, O, x.uid) * x.gardu)); ytTot = oItems.reduce((a2, x) => a2 + yN(x), 0);
+      const yN = (x) => ytNeedG(D, O, x.uid, x.gardu); ytTot = oItems.reduce((a2, x) => a2 + yN(x), 0);
       rows = oItems.map((x, oi) => `<tr data-oi="${oi}"><td><b>${x.y} · Desa ${esc(x.desa)}</b><small class="pk-l2">${esc(UNAME[x.uid])} · Kec. ${esc(x.kec)}, ${esc(x.kab)} · ${ll(x.lat, x.lon)}</small><small class="pk-l2">menjangkau ${f0.format(x.nDesa)} desa lisdes · ${f0.format(x.plg)} calon pelanggan</small></td><td class="num"><b>${f0.format(x.gardu)}</b></td><td class="num"><b>${f0.format(yN(x))}</b></td></tr>`);
     } else if (optTab === 'desa') {
       head = '<th>Desa lisdes</th><th class="num">Gardu</th><th class="num" title="Jarak ke posko terdekat sesudah optimasi (garis lurus × faktor jalan + 2/3 radius desa)">Jarak posko</th>';
