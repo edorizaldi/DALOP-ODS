@@ -1050,9 +1050,9 @@
     add('in', 'io', M, 80, 600, 66, 'Input data', [`${N(SO.nG)} gardu distribusi · ${N(SO.nP)} posko (${N(SO.Y)} personel yantek)`, 'peta jalan, sungai, dan penyeberangan (OpenStreetMap)']);
     // tahap 1-3 digambar sebagai sub-flowchart di dalam kotak grup bernomor (garis putus-putus)
     const NW = new Set(); const nw = (id, ...r) => { add(id, ...r); NW.add(id); };
-    const gg = gardu(), Jl = jalan(), fs = new Set(), nk = [0, 0, 0, 0], KPI = { 15: 0, 20: 1, 30: 2, 40: 3 };
+    const gg = gardu(), Jl = jalan(), fs = new Set(), nk = [0, 0, 0, 0], KPI = { 15: 0, 20: 1, 30: 2, 40: 3 }; let nNo = 0;
     for (let k = 0; k < gg.n; k++) { const u = UIDS[gg.uid[k]]; if (!inU(u)) continue; fs.add(Math.floor(gg.ref[k] / 65536));
-      const jg = Jl && Jl.g[u]; const kp = jg && jg.r && gg.li[k] < jg.n ? jg.r[gg.li[k]] : densKp(gg.lat[k], gg.lon[k]); nk[KPI[kp] ?? 1]++; }
+      const jg = Jl && Jl.g[u]; const kp = jg && jg.r && gg.li[k] < jg.n ? jg.r[gg.li[k]] : densKp(gg.lat[k], gg.lon[k]); nk[KPI[kp] ?? 1]++; if (jg && gg.li[k] < jg.n && jg.p[gg.li[k] * Jl.K] < 0) nNo++; }
     const KJ = kodeJ(), KG = window.__D.posko_kodeg || null; let tJ = 0, tG = 0;
     UIDS.forEach((u) => { if (!inU(u)) return; const j = (KJ && KJ.v[u]) || { P: 0, S: 0 }; tJ += j.P + j.S; tG += (KG && KG.uid[u]) || 0; });
     const PP = D.posko.filter((p) => inU(p.uid)); let nDk = 0; PP.forEach((p) => { if (PP.some((q) => q !== p && q.uid === p.uid && hv(p.lat, p.lon, q.lat, q.lon) < OPT.TH)) nDk++; });
@@ -1068,12 +1068,12 @@
     nw('pA', 'proc', 165, 536, 270, 62, 'Data posko', [`${N(SO.nP)} posko · ${N(SO.Y)} personel`, `rata-rata ${f1.format(SO.nP ? SO.Y / SO.nP : 0)} personel per posko`]);
     nw('pB', 'proc', M, 536, 270, 62, 'Hitung WO/posko/shift', ['(kode J + kode G) ÷ 365 ÷ 3 shift ÷ posko', `= ${f1.format(SO.nP ? (tJ + tG) / 365 / 3 / SO.nP : 0)} WO`]);
     nw('pC', 'proc', Rc, 536, 270, 62, 'Cek posko berdekatan', [`UID sama, garis lurus < ${OPT.TH} km`, `${N(nDk)} posko`]);
-    nw('G3', 'grp', M, 640, 990, 290, '3 · Perhitungan jarak tempuh');
-    nw('ta', 'proc', 165, 670, 270, 62, 'Hubungkan ke titik jalan', ['gardu dan posko → jalan terdekat', 'peta OpenStreetMap']);
-    nw('dR', 'dec', M, 659, 200, 84, ['Ada rute', 'di peta?']);
-    nw('tb', 'proc', Rc, 654, 270, 94, 'Cari rute tercepat', ['jalan · perahu sungai · penyeberangan', 't = Σ (ruas ÷ v kelas ruas) × 60', 'v: kota 20 · antar kota 50', 'perbukitan 30 · desa 15 km/jam']);
-    nw('tc', 'proc', M, 770, 270, 54, 'Garis lurus × faktor jalan UID', ['faktor = median jarak jalan ÷ garis lurus']);
-    nw('td', 'proc', M, 850, 340, 62, 'Jarak tempuh gardu → posko terdekat', ['UID sama · km setara = t × 40 km/jam', `rata-rata waktu tempuh saat ini ${f1.format(gm0)} menit`], 'ok');
+    nw('G3', 'grp', M, 640, 990, 326, '3 · Perhitungan jarak tempuh');
+    nw('ta', 'proc', 165, 670, 270, 62, 'Hubungkan ke titik jalan', ['semua gardu dan posko → jalan terdekat', 'jalan, sungai, penyeberangan (OSM)']);
+    nw('dR', 'dec', M, 659, 240, 84, ['Ada posko ≤ 50 km', 'setara lewat jaringan?']);
+    nw('tc', 'proc', Rc, 670, 270, 62, 'Tanpa rute ke posko', [`${N(nNo)} gardu`, 'pulau tanpa penyeberangan / > 50 km'], 'warn');
+    nw('tb', 'proc', M, 770, 300, 94, 'Cari rute tercepat', ['jalan · perahu sungai · penyeberangan', 't = Σ (ruas ÷ v kelas ruas) × 60', 'v: kota 20 · antar kota 50', 'perbukitan 30 · desa 15 km/jam']);
+    nw('td', 'proc', M, 890, 340, 62, 'Jarak tempuh gardu → posko terdekat', ['UID sama · km setara = t × 40 km/jam', `rata-rata waktu tempuh saat ini ${f1.format(gm0)} menit`], 'ok');
     add('q1', 'dec', M, 258, 250, 92, ['Jarak tempuh', OPT.S ? '≤ radius kepadatan?' : `≤ ${OPT.R} km?`]);
     add('g1', 'proc', L, 380, 280, 54, 'Gardu terjangkau', [`${N(SO.nJ)} gardu (${P(SO.nJ, SO.nG)})`], 'ok');
     add('g2', 'proc', Rc, 380, 280, 54, 'Gardu belum terjangkau', [`${N(SO.nG - SO.nJ)} gardu`], 'warn');
@@ -1086,12 +1086,12 @@
     add('q5', 'dec', M, 700, 250, 92, ['Ada lokasi usulan', 'kosong di UID sama?']);
     add('lu', 'proc', Rc, 714, 280, 54, 'Lokasi usulan', [`${N(Tall.length)} lokasi`]);
     add('pi', 'proc', M, 836, 280, 72, 'Isi lokasi usulan terdekat', ['satu lokasi untuk satu posko', `${N(SO.filled)} posko`]);
-    add('ps', 'proc', L, 836, 280, 72, 'Pindah ke kelompok gardu', ['belum terjangkau terdekat (≥ 1 km)', `${N(toU)} posko`]);
+    add('ps', 'proc', L, 828, 280, 86, 'Pindah ke kelompok gardu', ['belum terjangkau terdekat (≥ 1 km)', 'jarak: garis lurus × faktor jalan UID', `${N(toU)} posko`]);
     add('pb', 'proc', Rc, 836, 280, 72, 'Usulan penambahan posko baru', [`${N(SO.baru)} lokasi yang tidak diisi relokasi`, `butuh ${N(SO.ytNew)} personel yantek`], 'add');
     add('out', 'io', M, 958, 760, 132, 'Output: hasil optimasi', [`gardu terjangkau ${N(SO.nJ1)} (${P(SO.nJ1, SO.nG)}) · posko ${N(SO.nP1)} · +${N(SO.addY)} personel yantek`,
       `masih belum terjangkau ± ${N(SO.nG - SO.nJ1)} gardu, karena: jalan memutar / menyeberang sungai sehingga`, `jarak tempuh > ${OPT.S ? 'radius' : OPT.R + ' km'}, tidak ada rute di peta (pulau, pedalaman),`, '> 2 km dari jalan yang tercatat di peta, atau tersebar (< 10 gardu)']);
     add('end', 'term', M, 1118, 170, 42, 'Selesai');
-    const CH = 692; shapes.forEach((o) => { if (!NW.has(o.id) && o.y >= 258) { o.y += CH; o.b += CH; o.m += CH; } });
+    const CH = 722; shapes.forEach((o) => { if (!NW.has(o.id) && o.y >= 258) { o.y += CH; o.b += CH; o.m += CH; } });
     const s0 = S; const X = (id, side) => { const o = s0[id]; return side === 'b' ? [o.cx, o.b] : side === 't' ? [o.cx, o.y] : side === 'l' ? [o.l, o.m] : [o.r, o.m]; };
     go([X('start', 'b'), X('in', 't')]); go([X('in', 'b'), [M, 190], [260, 190], [260, s0.ga.y]]);
     go([X('ga', 'r'), X('gb', 'l')]); go([X('gb', 'r'), X('gc', 'l')]); go([X('gc', 'b'), [Rc, 284], [130, 284], X('dA', 't')]);
@@ -1100,8 +1100,8 @@
     go([X('dC', 'b'), X('c2', 't')], 'Ya', [676, s0.dC.b + 14]); go([X('dC', 'r'), [880, s0.dC.m], X('c3', 't')], 'Tidak', [s0.dC.r + 4, s0.dC.m - 6]);
     ['c0', 'c1', 'c2', 'c3'].forEach((id) => go([X(id, 'b'), [s0[id].cx, 490]], '', null, 1)); go([[130, 490], [880, 490]], '', null, 1); go([[260, 490], [260, s0.pA.y]]);
     go([X('pA', 'r'), X('pB', 'l')]); go([X('pB', 'r'), X('pC', 'l')]); go([X('pC', 'b'), [Rc, 624], [260, 624], [260, s0.ta.y]]);
-    go([X('ta', 'r'), X('dR', 'l')]); go([X('dR', 'r'), X('tb', 'l')], 'Ya', [s0.dR.r + 4, s0.dR.m - 6]); go([X('dR', 'b'), X('tc', 't')], 'Tidak', [M + 6, s0.dR.b + 14]);
-    go([X('tc', 'b'), X('td', 't')]); go([X('tb', 'b'), [Rc, s0.td.m], X('td', 'r')]); go([X('td', 'b'), X('q1', 't')]);
+    go([X('ta', 'r'), X('dR', 'l')]); go([X('dR', 'r'), X('tc', 'l')], 'Tidak', [s0.dR.r + 4, s0.dR.m - 6]); go([X('dR', 'b'), X('tb', 't')], 'Ya', [M + 6, s0.dR.b + 14]);
+    go([X('tb', 'b'), X('td', 't')]); go([X('td', 'b'), X('q1', 't')]); go([[Rc + 60, s0.tc.b], [Rc + 60, s0.g2.y]], 'langsung', [Rc + 66, s0.tc.b + 40]);
     go([X('q1', 'l'), [L, s0.q1.m], X('g1', 't')], 'Ya', [L + 8, s0.q1.m - 6]); go([X('q1', 'r'), [Rc, s0.q1.m], X('g2', 't')], 'Tidak', [Rc - 44, s0.q1.m - 6]);
     go([X('g1', 'b'), X('q2', 't')]); go([X('g2', 'b'), X('k1', 't')]);
     go([X('q2', 'r'), [s0.rl.l, s0.q2.m]], 'Tidak', [s0.q2.r + 6, s0.q2.m - 6]);
