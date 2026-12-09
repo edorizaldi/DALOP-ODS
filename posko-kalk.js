@@ -31,13 +31,16 @@
       ['seragam', 'Seragam per 6 bulan', 'Rp', 50000], ['jamsos', 'Jamsostek per bulan', 'Rp', 5000], ['thr', 'THR', '× upah jam', 0.5], ['pesangon', 'Pesangon', '× upah jam', 0.5]]],
     ['Kendaraan dan BBM', [['motor', 'Harga motor', 'Rp', 1000000], ['mobil', 'Harga mobil', 'Rp', 10000000], ['umurKend', 'Umur pakai kendaraan', 'bulan', 6],
       ['bbm', 'Harga BBM', 'Rp/liter', 500], ['kec', 'Kecepatan', 'km/jam', 5], ['kmlMotor', 'Motor', 'km/liter', 1], ['kmlMobil', 'Mobil', 'km/liter', 1]]],
-    ['Alat, serkom dan durasi', [['serkom', 'Serkom per 3 tahun', 'Rp', 500000], ['apd', 'Alat kerja dan APD per jam', 'Rp', 100],
+    ['Alat, serkom dan durasi', [['serkom', 'Serkom per 3 tahun', 'Rp', 500000], ['apd', 'Alat kerja dan APD per jam', 'Rp', 100, 1],
       ['jJp', 'Durasi WO J permanen', 'jam', 0.5], ['jJs', 'Durasi WO J sesaat', 'jam', 0.5], ['jG', 'Durasi WO kode G', 'jam', 0.5]]],
   ];
-  let P = null, ump = null, ctx = null, sel = '';
+  let P = null, ump = null, ctx = null, sel = '', apd = [], apdUmur = false;
+  // alat kerja dan APD per jam: Excel membagi setiap harga dengan 720 x 24 jam; opsi umur ekonomis membagi dengan 720 x umur (bulan)
+  const apdItem = (x) => x[2] / (720 * (apdUmur && x[3] > 0 ? x[3] : 24));
+  const apdSum = () => apd.reduce((a, x) => a + apdItem(x), 0);
 
   function reset(K) {
-    P = Object.assign({}, DEF); P.apd = K ? K.apd.reduce((a, x) => a + x[2], 0) / (720 * 24) : 0; ump = Object.assign({}, K ? K.ump : {});
+    P = Object.assign({}, DEF); apd = K ? K.apd.map((x) => x.slice()) : []; apdUmur = false; P.apd = apdSum(); ump = Object.assign({}, K ? K.ump : {});
   }
   function hargaJam(u) {
     const E = P.koef * (ump[u] || 0) / P.jamBln, F = P.seragam / (720 * 6), G = P.jamsos / (12 * 720), H = P.thr * E, I = P.pesangon * E;
@@ -65,22 +68,33 @@
     const el = $('pk-kalk-b'); if (!el || el.dataset.ok) return; el.dataset.ok = '1';
     const K = ctx.kk;
     el.innerHTML = `<div class="pk-kgrid"><form class="pk-kin" id="pk-kin" autocomplete="off">` +
-      FIELDS.map(([h, fs]) => `<fieldset><legend>${h}</legend>` + fs.map(([k, l, s, st]) => `<label><span>${l}</span><input type="number" min="0" step="${st}" data-k="${k}" inputmode="decimal"><small>${s}</small></label>`).join('') + '</fieldset>').join('') +
+      FIELDS.map(([h, fs]) => `<fieldset><legend>${h}</legend>` + fs.map(([k, l, s, st, ro]) => `<label><span>${l}</span><input type="number" min="0" step="${st}" data-k="${k}" inputmode="decimal"${ro ? ' readonly title="Dihitung dari daftar Alat kerja dan APD di bawah"' : ''}><small>${s}</small></label>`).join('') + '</fieldset>').join('') +
       `<fieldset><legend>Skenario</legend><label><span>Regu kode G</span><select data-k="reguG"><option value="motor">100% regu motor</option><option value="mobil">100% regu mobil</option><option value="campur">Campuran motor + mobil</option></select></label>` +
       `<label class="pk-kcamp" id="pk-kcamp" hidden><span title="sisanya regu mobil">Porsi regu motor</span><input type="number" min="0" max="100" step="5" data-k="pMotor" inputmode="decimal"><small>% motor</small></label>` +
       `<label><span>Volume gangguan</span><select data-k="vol"><option value="kum">Kumulatif data</option><option value="thn">Disetahunkan</option></select></label>` +
       `<button type="button" class="pk-kreset" id="pk-kreset">Kembalikan asumsi Excel</button></fieldset></form>` +
       `<div class="pk-kout"><div class="pk-pdscroll"><table class="pk-pdt pk-ktab"><thead id="pk-kth"></thead><tbody id="pk-ktb"></tbody></table></div><p class="pk-ufoot">† UMP belum terverifikasi (rata-rata Kalselteng dan Kaltimra). ‡ Rata-rata UMP UID. Biaya Sumkal = jumlah biaya UID. Volume: kode J dari database Event Padam Penyulang (bidang Distribusi), kode G dari rekap APKT; AO Yantek 2027 dari RKAP 2027 (baris 1. Yantek). Selisih merah = biaya melebihi AO.</p><div id="pk-kdet" class="pk-kdet"></div></div></div>` +
-      `<details class="pk-kapd"><summary>Alat kerja dan APD (${K ? f0.format(K.apd.length) : 0} item)</summary><div class="pk-pdscroll"><table class="pk-pdt"><thead><tr><th>Nama alat</th><th>Satuan</th><th class="num">Harga satuan (Rp)</th><th class="num">Umur ekonomis (bulan)</th><th class="num">Per jam (Rp)</th></tr></thead><tbody>` +
-      (K ? K.apd.map((x) => `<tr><td>${esc(x[0])}</td><td>${esc(x[1])}</td><td class="num">${rpR(x[2])}</td><td class="num">${x[3] || '–'}</td><td class="num">${f2.format(x[2] / (720 * 24))}</td></tr>`).join('') : '') +
-      `</tbody></table></div><p class="pk-ufoot">Seperti di Excel, harga per jam setiap alat = harga satuan ÷ (720 × 24 jam), tanpa memakai kolom umur ekonomis.</p></details>`;
+      `<details class="pk-kapd" id="pk-kapd"><summary>Alat kerja dan APD (${f0.format(apd.length)} item) · harga satuan dan umur ekonomis bisa diubah</summary>` +
+      `<label class="pk-kumur"><input type="checkbox" id="pk-kumur"> Hitung per jam dengan umur ekonomis tiap alat (harga ÷ (720 × umur)); bila tidak dicentang mengikuti Excel: harga ÷ (720 × 24)</label>` +
+      `<div class="pk-pdscroll"><table class="pk-pdt pk-kapt"><thead><tr><th>Nama alat</th><th>Satuan</th><th class="num">Harga satuan (Rp)</th><th class="num">Umur ekonomis (bulan)</th><th class="num">Per jam (Rp)</th></tr></thead><tbody id="pk-kapb"></tbody></table></div></details>`;
     const f = $('pk-kin');
     f.addEventListener('input', (e) => { const k = e.target.dataset.k; if (!k) return; const v = e.target.tagName === 'SELECT' ? e.target.value : parseFloat(e.target.value); if (e.target.tagName === 'SELECT' || (Number.isFinite(v) && v >= 0)) { P[k] = v; camp(); calc(); } });
-    $('pk-kreset').addEventListener('click', () => { reset(ctx.kk); fill(); calc(); });
+    $('pk-kreset').addEventListener('click', () => { reset(ctx.kk); fill(); apdRows(); calc(); });
+    $('pk-kapb').addEventListener('input', (e) => { const i = +e.target.dataset.ai, f = +e.target.dataset.af; const v = parseFloat(e.target.value); if (!(i >= 0) || !Number.isFinite(v) || v < 0) return;
+      apd[i][f] = v; P.apd = apdSum(); apdTot(); e.target.closest('tr').cells[4].textContent = f2.format(apdItem(apd[i])); fill(); calc(); });
+    $('pk-kumur').addEventListener('change', (e) => { apdUmur = e.target.checked; P.apd = apdSum(); apdRows(); fill(); calc(); });
+    apdRows();
     $('pk-ktb').addEventListener('input', (e) => { const u = e.target.dataset.ump; const v = parseFloat(e.target.value); if (u && Number.isFinite(v) && v > 0) { ump[u] = v; calc(true); } });
     $('pk-ktb').addEventListener('click', (e) => { const r = e.target.closest('tr[data-ku]'); if (!r || e.target.tagName === 'INPUT') return; sel = sel === r.dataset.ku ? '' : r.dataset.ku; calc(); });
     fill();
   }
+  function apdRows() {
+    const b = $('pk-kapb'); if (!b) return; $('pk-kumur').checked = apdUmur;
+    b.innerHTML = apd.map((x, i) => `<tr><td>${esc(x[0])}</td><td>${esc(x[1])}</td><td class="num"><input class="pk-kai" type="number" min="0" step="1000" data-ai="${i}" data-af="2" value="${Math.round(x[2])}" aria-label="Harga satuan ${esc(x[0])}"></td>` +
+      `<td class="num"><input class="pk-kai pk-kaiu" type="number" min="0" step="1" data-ai="${i}" data-af="3" value="${x[3] || ''}" placeholder="–" aria-label="Umur ekonomis ${esc(x[0])}"></td><td class="num">${f2.format(apdItem(x))}</td></tr>`).join('') +
+      `<tr class="pk-utot"><td colspan="4">Jumlah per jam (Q)</td><td class="num" id="pk-kapq">${f2.format(apdSum())}</td></tr>`;
+  }
+  function apdTot() { const q = $('pk-kapq'); if (q) q.textContent = f2.format(apdSum()); }
   function camp() { const c = $('pk-kcamp'); if (c) c.hidden = P.reguG !== 'campur'; }
   function fill() {
     document.querySelectorAll('#pk-kin [data-k]').forEach((i) => { const v = P[i.dataset.k]; i.value = typeof v === 'number' ? +v.toFixed(2) : v; }); camp();
@@ -129,7 +143,7 @@
       L('<b>Harga jasa per jam (K)</b>', `<b>${r(h.K)}</b>`, `(E + F + G + H + I) × ROK ${f2.format(P.rok)}`) +
       L('Motor (L)', r(h.L), `${rpR(P.motor)} ÷ (${f0.format(P.umurKend)} × 720)`) + L('Mobil (M)', r(h.M), `${rpR(P.mobil)} ÷ (${f0.format(P.umurKend)} × 720)`) +
       L('BBM motor (N)', r(h.N), `${f0.format(P.kec)} km/jam ÷ ${f0.format(P.kmlMotor)} km/l × ${rpR(P.bbm)}`) + L('BBM mobil (O)', r(h.O), `${f0.format(P.kec)} km/jam ÷ ${f0.format(P.kmlMobil)} km/l × ${rpR(P.bbm)}`) +
-      L('Serkom (P)', r(h.Ps), `${rpR(P.serkom)} ÷ (36 × 720)`) + L('Alat kerja dan APD (Q)', r(h.Q), 'Σ harga alat ÷ (720 × 24)') +
+      L('Serkom (P)', r(h.Ps), `${rpR(P.serkom)} ÷ (36 × 720)`) + L('Alat kerja dan APD (Q)', r(h.Q), apdUmur ? 'Σ harga alat ÷ (720 × umur ekonomis)' : 'Σ harga alat ÷ (720 × 24)') +
       L('<b>Regu motor per jam (R)</b>', `<b>${r(h.R)}</b>`, 'Q + P + N + L') + L('<b>Regu mobil per jam (S)</b>', `<b>${r(h.S)}</b>`, 'Q + P + O + M') +
       L('WO J permanen', `<b>${r(h.jp)}</b>`, `(S + K) × ${f1.format(P.jJp)} jam`) + L('WO J sesaat', `<b>${r(h.js)}</b>`, `(S + K) × ${f1.format(P.jJs)} jam`) +
       L('WO kode G', `<b>${r(h.g)}</b>`, P.reguG === 'campur' ? `(${f0.format(wMotor() * 100)}% × R + ${f0.format(100 - wMotor() * 100)}% × S + K) × ${f1.format(P.jG)} jam` : `(${P.reguG === 'mobil' ? 'S' : 'R'} + K) × ${f1.format(P.jG)} jam`) + '</tbody></table>';

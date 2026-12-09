@@ -491,3 +491,5 @@
 #posko .pk-meth{margin-top:14px}
 #posko .pk-lisbar button.pk-lnone[aria-pressed="true"]{background:#1E3A5F;border-color:#1E3A5F}
 #posko .pk-lisbar button.pk-lnone{margin-right:4px}
+#posko .pk-uidt th.pk-gh4{border-bottom-color:#9fd0b3;color:#1f6b45}
+#posko .pk-uidt .pk-r0,#posko .pk-uidt th.pk-gh4{border-left:2px solid #e3e8ef}

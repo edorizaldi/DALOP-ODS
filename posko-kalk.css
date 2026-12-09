@@ -39,3 +39,11 @@
 #posko .pk-kapd{margin-top:12px;font-size:12px}
 #posko .pk-kapd summary{cursor:pointer;font-weight:600;color:#1E3A5F}
 #posko .pk-kapd .pk-pdscroll{max-height:22rem;overflow:auto;margin-top:6px}
+#posko .pk-kin input[readonly]{background:#f3f6fa;color:#3d4a5a}
+#posko .pk-kapd summary{margin-bottom:4px}
+#posko .pk-kumur{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:12px;color:#3d4a5a}
+#posko .pk-kapt td,#posko .pk-kapt th{padding:3px 8px;font-size:12px}
+#posko .pk-kai{font:inherit;font-size:12px;width:7.5rem;padding:2px 6px;border:1px solid #cfd8e3;border-radius:6px;text-align:right;box-sizing:border-box}
+#posko .pk-kai.pk-kaiu{width:4.5rem}
+#posko .pk-kai:focus{outline:2px solid #1d5fa8;outline-offset:0;border-color:#1d5fa8}
+#posko .pk-kapt tr.pk-utot td{font-weight:700;border-top:1px solid #c9d6e6}
