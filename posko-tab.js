@@ -1078,12 +1078,12 @@
     add('g1', 'proc', L, 380, 280, 54, 'Gardu terjangkau', [`${N(SO.nJ)} gardu (${P(SO.nJ, SO.nG)})`], 'ok');
     add('g2', 'proc', Rc, 380, 280, 54, 'Gardu belum terjangkau', [`${N(SO.nG - SO.nJ)} gardu`], 'warn');
     add('q2', 'dec', L, 466, 250, 92, ['Posko menjadi posko', 'terdekat gardu?']);
-    add('k1', 'proc', Rc, 476, 280, 72, 'Kelompokkan gardu belum terjangkau', ['pilih lokasi dengan bobot', 'gangguan × pelanggan terbesar']);
+    add('k1', 'proc', Rc, 476, 280, 72, 'Kelompokkan gardu belum terjangkau', ['pilih lokasi dengan bobot', 'gangguan (kode J dan G)']);
     add('q3', 'dec', L, 590, 250, 92, ['Ada posko lain', `< ${OPT.TH} km?`]);
     add('rl', 'proc', M, 488, 260, 168, 'Posko perlu relokasi', [`tidak ada gardu terdekat: ${N(nH)}`, `posko berdekatan: ${N(nR)}`, '(yang gardunya lebih sedikit)', `dipertahankan untuk lisdes: ${N(nTL)}`], 'bad');
     add('q4', 'dec', Rc, 590, 250, 92, ['Menjangkau', '≥ 10 gardu?']);
     add('tp', 'proc', L, 714, 280, 54, 'Posko tetap', [`${N(nTetap)} posko`]);
-    add('q5', 'dec', M, 700, 250, 92, ['Ada lokasi usulan', 'kosong di UID sama?']);
+    add('q5', 'dec', M, 700, 290, 96, ['Masih ada lokasi usulan', 'belum terisi di UID ini?']);
     add('lu', 'proc', Rc, 714, 280, 54, 'Lokasi usulan', [`${N(Tall.length)} lokasi`]);
     add('pi', 'proc', M, 836, 280, 72, 'Isi lokasi usulan terdekat', ['satu lokasi untuk satu posko', `${N(SO.filled)} posko`]);
     add('ps', 'proc', L, 828, 280, 86, 'Pindah ke kelompok gardu', ['belum terjangkau terdekat (≥ 1 km)', 'jarak: garis lurus × faktor jalan UID', `${N(toU)} posko`]);
