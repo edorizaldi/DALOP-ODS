@@ -485,3 +485,7 @@
 #posko .pk-flowsec .pk-flowhead{position:static;border-radius:inherit}
 #posko .pk-flowsec .pk-flowbody{max-height:none;overflow-x:auto}
 #posko .pk-kalk{margin-top:0}
+#posko .pk-ubtn.pk-ubsum{--uc:#1E3A5F;font-weight:700}
+#posko .pk-uidt tr.pk-utot.on td{background:#eaf2fb}
+#posko .pk-meth[hidden]{display:none}
+#posko .pk-meth{margin-top:14px}

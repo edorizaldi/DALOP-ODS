@@ -15,7 +15,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 <link rel="stylesheet" href="slides-tab.css">
 <link rel="stylesheet" href="kondisi-tab.css?v=20261203d">
 <link rel="stylesheet" href="hirarki-tab.css">
-<link rel="stylesheet" href="posko-tab.css?v=20261209u">
+<link rel="stylesheet" href="posko-tab.css?v=20261209v">
 <link rel="stylesheet" href="posko-kalk.css?v=20261209a">
 <link rel="stylesheet" href="workplan-tab.css">
 <link rel="stylesheet" href="gangguan-ps-tab.css?v=20261116ig">
@@ -1794,11 +1794,12 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
       <div class="pk-flowhead"><h2 id="pk-flow-h">Flowchart skema optimasi posko</h2><span class="ss-note" id="pk-flow-sub"></span></div>
       <div class="pk-flowbody" id="pk-flow-body"></div>
     </section>
+    <section class="pk-pdata pk-meth" id="pk-ometh" aria-labelledby="pk-ometh-h" hidden><h3 id="pk-ometh-h">Rumus dan skema perhitungan optimasi</h3><div id="pk-ometh-b"></div></section>
     <div class="pk-optview" id="pk-opt-wrap" hidden>
       <header class="ss-hero pk-hero pk-ohero">
         <div class="ss-hero-main">
           <h1 class="ss-title">Optimasi Posko</h1>
-          <div class="pk-ocontrols"><button type="button" class="pk-back" id="pk-opt-back">← Kembali ke Pemantauan Posko</button><label class="pk-sel" data-pop="Radius posko: gardu masuk ke posko terdekat bila jarak tempuhnya tidak lebih dari radius ini. Jarak tempuh dihitung dari peta jalan OpenStreetMap, termasuk perahu di sungai dan kapal penyeberangan, dalam km setara jalan (waktu tempuh × 40 km/jam). Pilihan Sesuai kepadatan gardu: radius tiap gardu mengikuti jumlah gardu dalam 10 km di sekitarnya: padat (≥ 600) 15 km, sedang (≥ 150) 20 km, jarang (≥ 30) 30 km, sangat jarang/terpencil (&lt; 30) 40 km.">Radius posko <select id="pk-opt-r"><option value="20" selected>20 km</option><option value="kp">Sesuai kepadatan gardu (15–40 km)</option></select></label><label class="pk-sel" data-pop="Posko berdekatan: dua posko yang jaraknya (garis lurus) kurang dari batas ini dianggap berdekatan; posko yang gardunya lebih sedikit diusulkan relokasi.">Posko berdekatan <select id="pk-opt-th"><option value="2">&lt; 2 km</option><option value="3" selected>&lt; 3 km</option><option value="5">&lt; 5 km</option></select></label><div class="pk-lisbar pk-lisopt" role="group" aria-label="Proyeksi lisdes" data-pop="Proyeksi lisdes: pilih tahun untuk menambahkan desa lisdes (rencana listrik desa sampai tahun itu). Klik lagi untuk kembali ke kondisi kini."><span>Lisdes</span><button type="button" data-ly="2027" aria-pressed="false">Proyeksi 2027</button><button type="button" data-ly="2028" aria-pressed="false">Proyeksi 2028</button><button type="button" data-ly="2029" aria-pressed="false">Proyeksi 2029</button></div></div>
+          <div class="pk-ocontrols"><label class="pk-sel" data-pop="Radius posko: gardu masuk ke posko terdekat bila jarak tempuhnya tidak lebih dari radius ini. Jarak tempuh dihitung dari peta jalan OpenStreetMap, termasuk perahu di sungai dan kapal penyeberangan, dalam km setara jalan (waktu tempuh × 40 km/jam). Pilihan Sesuai kepadatan gardu: radius tiap gardu mengikuti jumlah gardu dalam 10 km di sekitarnya: padat (≥ 600) 15 km, sedang (≥ 150) 20 km, jarang (≥ 30) 30 km, sangat jarang/terpencil (&lt; 30) 40 km.">Radius posko <select id="pk-opt-r"><option value="20" selected>20 km</option><option value="kp">Sesuai kepadatan gardu (15–40 km)</option></select></label><label class="pk-sel" data-pop="Posko berdekatan: dua posko yang jaraknya (garis lurus) kurang dari batas ini dianggap berdekatan; posko yang gardunya lebih sedikit diusulkan relokasi.">Posko berdekatan <select id="pk-opt-th"><option value="2">&lt; 2 km</option><option value="3" selected>&lt; 3 km</option><option value="5">&lt; 5 km</option></select></label><div class="pk-lisbar pk-lisopt" role="group" aria-label="Proyeksi lisdes" data-pop="Proyeksi lisdes: pilih tahun untuk menambahkan desa lisdes (rencana listrik desa sampai tahun itu). Klik lagi untuk kembali ke kondisi kini."><span>Lisdes</span><button type="button" data-ly="2027" aria-pressed="false">Proyeksi 2027</button><button type="button" data-ly="2028" aria-pressed="false">Proyeksi 2028</button><button type="button" data-ly="2029" aria-pressed="false">Proyeksi 2029</button></div></div>
         </div>
         <div class="pk-kpi" id="pk-opt-sum" aria-label="Kondisi sesudah optimasi dibanding sebelum"></div>
       </header>
@@ -1806,7 +1807,6 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
         <aside class="pk-ouid">
           <div class="pk-uh"><b>Optimasi per UID</b><span>klik UID untuk menyaring</span></div>
           <div class="pk-tblscroll pk-optuid"><table class="pk-tbl"><tbody id="pk-opt-uid"></tbody></table></div>
-          <button type="button" class="pk-listlink pk-flowlink" id="pk-flow-open">Lihat flowchart skema optimasi →</button>
           <p class="ss-note pk-onote">Hasil ini usulan awal untuk dikaji, bukan keputusan. Arahkan kursor ke kotak di atas atau pilihan kategori untuk penjelasan.</p>
         </aside>
         <section class="pk-kabside" aria-label="Detail optimasi">
@@ -1834,7 +1834,6 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
         <div class="pk-pdhead"><div><h3 id="pk-odata-h">Detail posko</h3><span class="ss-note" id="pk-odata-sub"></span></div><input type="search" id="pk-odata-q" placeholder="Cari posko, UP3, ULP, vendor atau status" aria-label="Cari detail posko"></div>
         <div class="pk-pdscroll"><table class="pk-pdt"><thead id="pk-odata-th"></thead><tbody id="pk-odata-tb"></tbody></table></div>
       </section>
-      <section class="pk-pdata pk-meth" id="pk-ometh" aria-labelledby="pk-ometh-h"><h3 id="pk-ometh-h">Rumus dan skema perhitungan optimasi</h3><div id="pk-ometh-b"></div></section>
     </div>
   </section>
 
@@ -3085,7 +3084,7 @@ SSD.calc('up3_yoy', {
 <script src="bencana-posko.js?v=20261124"></script>
 <script src="bencana-tab.js?v=20261131"></script>
 <script src="posko-kalk.js?v=20261209b"></script>
-<script src="posko-tab.js?v=20261209u"></script>
+<script src="posko-tab.js?v=20261209v"></script>
 <script src="hi-tab.js?v=20261202"></script>
 
 <script>
