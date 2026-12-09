@@ -493,3 +493,5 @@
 #posko .pk-lisbar button.pk-lnone{margin-right:4px}
 #posko .pk-uidt th.pk-gh4{border-bottom-color:#9fd0b3;color:#1f6b45}
 #posko .pk-uidt .pk-r0,#posko .pk-uidt th.pk-gh4{border-left:2px solid #e3e8ef}
+#posko .pk-flowctl{display:flex;flex-wrap:wrap;gap:8px 18px;padding:8px 18px 0;font-size:13px}
+#posko .pk-flowctl select{font:inherit;font-size:13px;margin-left:6px;padding:2px 6px;border:1px solid #cfd8e3;border-radius:6px;background:#fff}
