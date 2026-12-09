@@ -17,7 +17,7 @@
   const short = (n) => String(n || '').replace(/^Kabupaten\s+/i, 'Kab. ');
 
   // ---------- muat data saat tab dibuka ----------
-  const DATA_V = '20261208k';
+  const DATA_V = '20261208m';
   const LAZY = ['posko_yantek', 'wilayah_kab', 'wilayah_kec', 'posko_jalan_kal', 'posko_jalan_sum', 'posko_gangguan', 'posko_lisdes', 'posko_profil', 'posko_kodeg', ...UIDS.map((u) => 'hx_geo_' + u)];
   // pemuatan berkas data: bila satu berkas tidak selesai dalam 25 detik (mis. CDN pratinjau lambat), dicoba ulang sampai 2 kali
   const loading = new Set(), tries = {}, gagal = new Set();
@@ -279,12 +279,12 @@
   }
 
   // ---------- bobot gangguan, Response Time Yantek, dan proyeksi lisdes ----------
-  // Bobot gardu w = λ × pelanggan penyulang = (P + α·S) penyulang per tahun × pelanggan per gardu UID (posko_gangguan.js);
+  // Bobot gardu w = λ × pelanggan penyulang = (P + α·S) penyulang per tahun × pelanggan per gardu UID (posko_gangguan.js), ditambah kode G (gW);
   // penyulang tanpa data memakai λ rata-rata per gardu UID. Response Time Yantek = rata-rata waktu tempuh regu ke gardu
   // (km tempuh / 40 km/jam), ditimbang w; jarak dibatasi 50 km.
   // Lisdes (posko_lisdes.js): satu desa = satu titik berbobot jumlah gardunya; λ desa = gardu × κ × rata-rata λ 20 gardu terdekat;
   // jarak = garis lurus × faktor jalan UID + 2/3 radius desa; pelanggan lisdes tumbuh γ × laju pelanggan UID.
-  const GP = { alpha: 0.15, kappa: 1.2, gamma: 0.35, v: 40, cap: 50, min: 10, y0: 2026 };
+  const GP = { alpha: 0.15, beta: 1, kappa: 1.2, gamma: 0.35, v: 40, cap: 50, min: 10, y0: 2026 };
   let GW = null;
   function gW() {
     if (GW) return GW; const g = gardu(), GG = window.__D.posko_gangguan; const w = new Float64Array(g.n).fill(1);
@@ -294,6 +294,16 @@
     const sl = {}, cl = {}; for (let k = 0; k < g.n; k++) { const x = ps(k); if (!x) continue; const u = UIDS[g.uid[k]]; sl[u] = (sl[u] || 0) + (x[0] + GP.alpha * x[1]) * GG.tahunan / nf[Math.floor(g.ref[k] / 65536)]; cl[u] = (cl[u] || 0) + 1; }
     for (let k = 0; k < g.n; k++) { const u = UIDS[g.uid[k]], x = ps(k), ppg = (GG.uid[u] || {}).ppg || 1;
       w[k] = (x ? (x[0] + GP.alpha * x[1]) * GG.tahunan : (cl[u] ? sl[u] / cl[u] : 0) * nf[Math.floor(g.ref[k] / 65536)]) * ppg; }
+    // kode G (posko_kodeg.js: laporan gangguan pelanggan per gardu per tahun, dari laporan ULP dibagi jumlah gardu ULP) dengan porsi setara
+    // gangguan penyulang per UID: w = w_penyulang + β × g × (Σ w_penyulang UID ÷ Σ g UID), β = 1
+    const KG = window.__D.posko_kodeg;
+    if (KG && KG.fg) {
+      const gk = new Float64Array(g.n), sw = {}, sg = {}, gm = {};
+      UIDS.forEach((u) => { const v = Object.values(KG.fg[u] || {}); gm[u] = v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; });
+      for (let k = 0; k < g.n; k++) { const u = UIDS[g.uid[k]], fk = g.feeders[Math.floor(g.ref[k] / 65536)].kode, v = (KG.fg[u] || {})[fk];
+        gk[k] = v != null ? v : gm[u]; sw[u] = (sw[u] || 0) + w[k]; sg[u] = (sg[u] || 0) + gk[k]; }
+      for (let k = 0; k < g.n; k++) { const u = UIDS[g.uid[k]]; if (sg[u] > 0) w[k] += GP.beta * gk[k] * (sw[u] / sg[u]); }
+    }
     return (GW = w);
   }
   // faktor jalan per UID = median (jarak tempuh / garis lurus) gardu ke posko terdekatnya
@@ -476,10 +486,12 @@
   // keterangan rumus di bawah tabel Detail posko (nilai parameter mengikuti pilihan radius dan jarak posko berdekatan)
   function drawMeth() {
     const el = $('pk-ometh-b'); if (!el) return; const Rt = OPT.S ? 'radius sesuai kepadatan gardu (padat ≥ 600 gardu dalam 10 km: 15 km, sedang ≥ 150: 20 km, jarang ≥ 30: 30 km, sangat jarang &lt; 30: 40 km)' : `radius ${OPT.R} km`;
+    const KGp = () => { const K = window.__D.posko_kodeg; return K && K.periode ? K.periode.replace(/-/g, ' ').replace(' SD TGL ', ' s.d. ') : 'Jan–Nov 2026'; };
     const B = (h, rows) => `<div class="pk-mb"><h4>${h}</h4><ol>${rows.map((r) => `<li>${r}</li>`).join('')}</ol></div>`; const F = (x) => `<code>${x}</code>`;
     el.innerHTML = [
       B('Usulan penambahan', [`Gardu <b>belum terjangkau</b> = gardu yang jarak tempuhnya ke posko terdekat (UID sama) lebih dari ${Rt}. Jarak tempuh dari peta jalan OpenStreetMap, termasuk sungai dan penyeberangan.`,
-        `Bobot gardu ${F('w = (P + 0,15 × S) × pelanggan per gardu UID')}; P dan S = gangguan permanen dan sesaat penyulang gardu itu per tahun (Jan–Okt 2026 disetahunkan).`,
+        `Bobot gardu ${F('w = w<sub>J</sub> + β × g × (Σ w<sub>J</sub> ÷ Σ g)')}, Σ per UID, β = 1. ${F('w<sub>J</sub> = (P + 0,15 × S) × pelanggan per gardu UID')}: P dan S = gangguan kode J permanen dan sesaat penyulang gardu itu per tahun (Jan–Okt 2026 disetahunkan).`,
+        `g = laporan gangguan pelanggan kode G per gardu per tahun: laporan ULP (APKT, ${esc(KGp())}) dibagi jumlah gardu di ULP itu, disetahunkan; ULP gardu = ULP penyulangnya. Faktor Σ w<sub>J</sub> ÷ Σ g menyetarakan satuan, sehingga dengan β = 1 kode G dan gangguan penyulang masing-masing menyumbang separuh bobot total UID.`,
         `Lokasi usulan dipilih bertahap: titik yang ${F('Σ w')} gardu belum terjangkau dalam radiusnya terbesar, dengan syarat minimal ${F('10 gardu')}; gardu yang sudah dijangkau tidak dihitung lagi, ulangi sampai tidak ada titik yang memenuhi.`,
         'Lokasi usulan diisi lebih dulu oleh posko relokasi terdekat di UID yang sama (satu lokasi untuk satu posko); lokasi yang tidak terisi = <b>usulan posko baru</b>.']),
       B('Perlu relokasi (tidak ada gardu terdekat)', ['Posko yang tidak menjadi posko terdekat bagi gardu mana pun dalam radius (gardu dilayani = 0).',
