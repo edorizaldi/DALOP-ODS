@@ -565,12 +565,25 @@
   const showOpt = (on) => { const w = $('pk-opt-wrap'); w.hidden = !on; $('posko').classList.toggle('pk-optmode', on); const l = $('pk-optlink'); if (l) l.setAttribute('aria-expanded', String(on));
     if (on) { drawOpt(); requestAnimationFrame(() => { fitCard(); if (omap) omap.invalidateSize(); }); } else { requestAnimationFrame(() => { fitCard(); if (map) { map.invalidateSize(); drawMap(!!viewKey); } }); }
     window.scrollTo({ top: 0, behavior: 'smooth' }); };
-  $('pk-opt-back').addEventListener('click', () => showOpt(false));
+  // sub tab halaman posko: pantau (peta dan tabel), opt (optimasi), flow (flowchart skema optimasi), kalk (kalkulator yantek)
+  let pView = 'pantau';
+  function setView(v) {
+    if (!['pantau', 'opt', 'flow', 'kalk'].includes(v)) v = 'pantau'; const was = pView; pView = v;
+    document.querySelectorAll('#pk-subtabs [data-pv]').forEach((b) => { const on = b.dataset.pv === v; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+    $('posko').classList.toggle('pk-alt', v === 'flow' || v === 'kalk'); $('pk-flow').hidden = v !== 'flow'; $('pk-kalk').hidden = v !== 'kalk';
+    if (v === 'opt') { showOpt(true); return; }
+    if (was === 'opt') showOpt(false); else window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (v === 'flow') drawFlow();
+    if (v === 'pantau') requestAnimationFrame(() => { fitCard(); if (map) { map.invalidateSize(); drawMap(!!viewKey); } });
+  }
+  $('pk-subtabs').addEventListener('click', (e) => { const b = e.target.closest('[data-pv]'); if (b) setView(b.dataset.pv); });
+  $('pk-subtabs').addEventListener('keydown', (e) => { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; const bs = [...document.querySelectorAll('#pk-subtabs [data-pv]')]; const i = bs.indexOf(document.activeElement); if (i < 0) return; const n = bs[(i + (e.key === 'ArrowRight' ? 1 : bs.length - 1)) % bs.length]; n.focus(); setView(n.dataset.pv); e.preventDefault(); });
+  $('pk-opt-back').addEventListener('click', () => setView('pantau'));
   // filter proyeksi lisdes (peta Pemantauan dan Optimasi): klik tahun yang aktif lagi untuk kembali ke kondisi kini
   $('posko').addEventListener('click', (e) => { const b = e.target.closest('[data-ly]'); if (!b) return; const y = +b.dataset.ly; OPT.Y = OPT.Y === y ? GP.y0 : y; oKey = ''; render(); });
-  $('pk-uid').addEventListener('click', (e) => { if (e.target.closest('#pk-optlink')) { showOpt(true); return; } const b = e.target.closest('button[data-u]'); if (b) set({ pk_uid: b.dataset.u || null }); });
+  $('pk-uid').addEventListener('click', (e) => { if (e.target.closest('#pk-optlink')) { setView('opt'); return; } const b = e.target.closest('button[data-u]'); if (b) set({ pk_uid: b.dataset.u || null }); });
   // arahkan kursor ke baris UID: sorot UID itu di peta (tampilkan posko-nya)
-  $('pk-uid').addEventListener('mouseover', (e) => { const b = e.target.closest('[data-hu]'); hoverU(b ? b.dataset.hu : ''); if (b) setTableUid(b.dataset.hu); });
+  $('pk-uid').addEventListener('mouseover', (e) => { const b = e.target.closest('[data-hu]'); hoverU(b ? b.dataset.hu : ''); });
   $('pk-uid').addEventListener('mouseleave', () => hoverU(''));
   let q = '';
   $('pk-search').addEventListener('input', (e) => { q = e.target.value.trim().toUpperCase(); drawTable(); });
@@ -680,6 +693,7 @@
       `<p class="pk-ufoot">${D.posko.some((x) => !x.yt) ? `* ${f0.format(D.posko.filter((x) => !x.yt).length)} posko belum mengisi jumlah yantek. ` : ''}Kode J: gangguan penyulang bidang Distribusi (database Event Padam Penyulang)${kjB ? ', ' + kjB + ' 2026' : ''}. Kode G: laporan gangguan pelanggan APKT (Rekapitulasi Gangguan All, laporan total)${KG ? ', ' + esc(KG.periode.replace(/-/g, ' ').replace(' SD TGL ', ' s.d. ')) : ''}.</p>` +
       `<button type="button" class="pk-listlink" id="pk-optlink" aria-controls="pk-opt-wrap" aria-expanded="false">Lihat optimasi posko${uid ? ' ' + esc(UNAME[uid]) : ''} →</button>`;
     drawMap(); drawTable(); drawPData(); drawOpt();
+    if (pView === 'flow') drawFlow();
     if (window.poskoKalk) window.poskoKalk.draw({ UIDS, UNAME, UCOL, per: D.per, uid, kj: kodeJ(), kg: window.__D.posko_kodeg || null, kk: window.__D.posko_kalk || null });
   }
 
@@ -800,7 +814,7 @@
     if (kabFor === D) return; kabFor = D; if (kabG) map.removeLayer(kabG); if (labG) map.removeLayer(labG); kabPoly = new Map();
     kabG = L.layerGroup(); D.kab.forEach((k) => {
       const pl = L.polygon(latlngs(k.g), { renderer: RK, smoothFactor: 0.8, ...kabStyle(k) })
-        .on('mouseover', () => { hovKab = k; if (!cur.uid && selK < 0) { hoverU(k.uid); setTableUid(k.uid); } })
+        .on('mouseover', () => { hovKab = k; if (!cur.uid && selK < 0) hoverU(k.uid); })
         .on('mouseout', () => { if (hovKab === k) hovKab = null; })
         .on('click', () => { if (!cur.uid && selK < 0) { set({ pk_uid: k.uid }); return; } { const ki = cur.D.kab.indexOf(k); showList(true, false); focusKab(ki, true); const tr = $('pk-tbody').querySelector(`tr[data-ki="${ki}"]`), sc = tr && tr.closest('.pk-tblscroll'); if (sc) sc.scrollTop += tr.getBoundingClientRect().top - sc.getBoundingClientRect().top - sc.clientHeight / 2; } }); // gulir di dalam tabel saja, halaman tidak ikut bergeser
       kabPoly.set(k, pl); pl.addTo(kabG); });
@@ -910,7 +924,7 @@
     gKab = out; gByK = D.kab.map(() => []); for (let j = 0; j < G.n; j++) if (out[j] >= 0) gByK[out[j]].push(j); return out;
   }
   let gByK = null;
-  // tabel kab/kota mengikuti UID yang disorot di peta (atau UID terpilih)
+  // tabel kab/kota mengikuti UID terpilih (klik), bukan kursor: tanpa UID terpilih tabel berisi seluruh Sumkal
   let hovTU = '';
   const setTableUid = (u) => { if (!u || u === hovTU || (cur && cur.uid)) return; hovTU = u; drawTable(); };
   $('pk-tbl-all').addEventListener('click', () => { hovTU = ''; drawTable(); });
@@ -924,7 +938,7 @@
     K.sort((a, b) => st[idx.get(b)].unc - st[idx.get(a)].unc || st[idx.get(b)].n - st[idx.get(a)].n);
     $('pk-tbl-h').textContent = 'Kabupaten/kota' + (tu ? ' · ' + UNAME[tu] : ' · Sumkal');
     $('pk-tbl-all').hidden = !hovTU || !!cur.uid;
-    $('pk-count').textContent = `${f0.format(K.length)} kab/kota · urut dari gardu tanpa posko terbanyak` + (cur.uid ? '' : '; arahkan kursor ke wilayah UID di peta untuk mengganti isi tabel');
+    $('pk-count').textContent = `${f0.format(K.length)} kab/kota · urut dari gardu tanpa posko terbanyak` + (cur.uid ? '' : '; klik wilayah di peta atau nama UID di tabel atas untuk memilih UID');
     $('pk-tbody').innerHTML = K.map((k) => { const o = st[idx.get(k)]; const n = k.posko.length; const bg = o.best >= 0 ? gInfo(o.best) : null;
       // tabel ringkas di samping peta: nama kab/kota (+ UID bila seluruh Sumkal) dan gardu dengan posko terbanyak sebagai baris kedua
       return `<tr class="${o.unc ? 'nol' : ''}" data-ki="${idx.get(k)}"><td><b>${esc(short(k.n))}</b>${tu ? '' : ` <span class="pk-muted">· ${esc(UNAME[k.uid])}</span>`}
@@ -1088,9 +1102,7 @@
     $('pk-flow-body').innerHTML = `<div class="fl-legend">${lg.map(([k, t2]) => `<span><i class="fl-i-${k}"></i>${t2}</span>`).join('')}</div>` + svg;
     $('pk-flow-sub').textContent = `${sc ? UNAME[sc] : 'Seluruh Sumkal'} · ${OPT.S ? 'radius sesuai kepadatan gardu (padat 15, sedang 20, jarang 30, sangat jarang 40 km)' : 'radius ' + OPT.R + ' km'} jarak tempuh · posko berdekatan < ${OPT.TH} km`;
   }
-  $('pk-flow-open').addEventListener('click', () => { drawFlow(); const d = $('pk-flow'); if (d.showModal) d.showModal(); else d.setAttribute('open', ''); });
-  $('pk-flow-close').addEventListener('click', () => { const d = $('pk-flow'); if (d.close) d.close(); else d.removeAttribute('open'); });
-  $('pk-flow').addEventListener('click', (e) => { if (e.target === $('pk-flow')) $('pk-flow').close(); });
+  $('pk-flow-open').addEventListener('click', () => setView('flow'));
   // baris tabel -> sorot di peta optimasi
   $('pk-opt-tbody').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-oi]'); if (!tr || !omap) return; const x = oItems[+tr.dataset.oi]; if (!x) return;
     const a = optTab === 'desa' || optTab === 'lisdes' || !x.p ? [x.lat, x.lon] : [x.p.lat, x.p.lon]; const pts = x.to ? [a, [x.to.t.lat, x.to.t.lon]] : [a];

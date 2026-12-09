@@ -15,7 +15,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 <link rel="stylesheet" href="slides-tab.css">
 <link rel="stylesheet" href="kondisi-tab.css?v=20261203d">
 <link rel="stylesheet" href="hirarki-tab.css">
-<link rel="stylesheet" href="posko-tab.css?v=20261208q">
+<link rel="stylesheet" href="posko-tab.css?v=20261209u">
 <link rel="stylesheet" href="posko-kalk.css?v=20261209a">
 <link rel="stylesheet" href="workplan-tab.css">
 <link rel="stylesheet" href="gangguan-ps-tab.css?v=20261116ig">
@@ -1731,6 +1731,9 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
     <p class="ss-note b-credit">Batas wilayah: <a href="https://github.com/cahyadsn/wilayah_boundaries" target="_blank" rel="noopener">cahyadsn/wilayah_boundaries</a> (MIT), disederhanakan. Kode dan nama wilayah: Kepmendagri 2025 melalui <a href="https://github.com/prodhokter/dataset-wilayah-indonesia" target="_blank" rel="noopener">prodhokter/dataset-wilayah-indonesia</a>. Lokasi trafo dari Database Aset Jaringan (koordinat trafo/gardu, alamat gardu, atau lokasi penyulang/GI). Prakiraan cuaca (mode Cuaca): <a href="https://www.windy.com" target="_blank" rel="noopener">Windy.com</a>, model ECMWF, dimuat langsung dari embed Windy.</p>
   </section>
   <section class="ss-sec" id="posko" data-tab="posko" hidden>
+    <nav class="pk-subtabs" id="pk-subtabs" aria-label="Sub halaman posko"><div role="tablist">
+      <button type="button" role="tab" data-pv="pantau" aria-selected="true">Pemantauan Posko</button><button type="button" role="tab" data-pv="opt" aria-selected="false">Optimasi Posko</button><button type="button" role="tab" data-pv="flow" aria-selected="false">Flowchart Skema Optimasi</button><button type="button" role="tab" data-pv="kalk" aria-selected="false">Kalkulator Yantek</button>
+    </div></nav>
     <header class="ss-hero pk-hero">
       <div class="ss-hero-main">
         <span class="ss-eyebrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>Siaga · posko yantek</span>
@@ -1786,11 +1789,11 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
       <div class="pk-pdhead"><div><h3 id="pk-pdata-h">Data posko</h3><span class="ss-note" id="pk-pdata-sub"></span></div><input type="search" id="pk-pdata-q" placeholder="Cari posko, UP3, ULP atau vendor" aria-label="Cari data posko"></div>
       <div class="pk-pdscroll"><table class="pk-pdt"><thead id="pk-pdata-th"></thead><tbody id="pk-pdata-tb"></tbody></table></div>
     </section>
-    <section class="pk-pdata pk-main pk-kalk" id="pk-kalk" aria-labelledby="pk-kalk-h"><div class="pk-pdhead"><div><h3 id="pk-kalk-h">Kalkulator yantek</h3><span class="ss-note" id="pk-kalk-sub"></span></div></div><div id="pk-kalk-b"></div></section>
-    <dialog class="pk-flow" id="pk-flow" aria-labelledby="pk-flow-h">
-      <div class="pk-flowhead"><h2 id="pk-flow-h">Flowchart skema optimasi posko</h2><span class="ss-note" id="pk-flow-sub"></span><button type="button" class="pk-flowx" id="pk-flow-close" aria-label="Tutup">×</button></div>
+    <section class="pk-pdata pk-kalk" id="pk-kalk" hidden aria-labelledby="pk-kalk-h"><div class="pk-pdhead"><div><h3 id="pk-kalk-h">Kalkulator yantek</h3><span class="ss-note" id="pk-kalk-sub"></span></div></div><div id="pk-kalk-b"></div></section>
+    <section class="pk-pdata pk-flowsec" id="pk-flow" aria-labelledby="pk-flow-h" hidden>
+      <div class="pk-flowhead"><h2 id="pk-flow-h">Flowchart skema optimasi posko</h2><span class="ss-note" id="pk-flow-sub"></span></div>
       <div class="pk-flowbody" id="pk-flow-body"></div>
-    </dialog>
+    </section>
     <div class="pk-optview" id="pk-opt-wrap" hidden>
       <header class="ss-hero pk-hero pk-ohero">
         <div class="ss-hero-main">
@@ -1803,7 +1806,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
         <aside class="pk-ouid">
           <div class="pk-uh"><b>Optimasi per UID</b><span>klik UID untuk menyaring</span></div>
           <div class="pk-tblscroll pk-optuid"><table class="pk-tbl"><tbody id="pk-opt-uid"></tbody></table></div>
-          <button type="button" class="pk-listlink pk-flowlink" id="pk-flow-open" aria-haspopup="dialog">Lihat flowchart skema optimasi →</button>
+          <button type="button" class="pk-listlink pk-flowlink" id="pk-flow-open">Lihat flowchart skema optimasi →</button>
           <p class="ss-note pk-onote">Hasil ini usulan awal untuk dikaji, bukan keputusan. Arahkan kursor ke kotak di atas atau pilihan kategori untuk penjelasan.</p>
         </aside>
         <section class="pk-kabside" aria-label="Detail optimasi">
@@ -3082,7 +3085,7 @@ SSD.calc('up3_yoy', {
 <script src="bencana-posko.js?v=20261124"></script>
 <script src="bencana-tab.js?v=20261131"></script>
 <script src="posko-kalk.js?v=20261209b"></script>
-<script src="posko-tab.js?v=20261209t"></script>
+<script src="posko-tab.js?v=20261209u"></script>
 <script src="hi-tab.js?v=20261202"></script>
 
 <script>
