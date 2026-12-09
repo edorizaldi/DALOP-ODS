@@ -7,7 +7,7 @@
        L/M = harga motor/mobil ÷ (umur bulan × 720), N/O = kecepatan ÷ km per liter × harga BBM
        P = serkom ÷ (36 × 720), Q = alat kerja dan APD per jam
        R (regu motor) = Q + P + N + L, S (regu mobil) = Q + P + O + M
-     harga per WO: J permanen = (S + K) × 3 jam, J sesaat = (S + K) × 2 jam, kode G = (R + K) × 2 jam (motor) atau (S + K) × 2 jam (mobil)
+     harga per WO: J permanen = (S + K) × 3 jam, J sesaat = (S + K) × 2 jam, kode G = (R + K) × 2 jam (motor) , (S + K) × 2 jam (mobil), atau (m × R + (1 − m) × S + K) × 2 jam (campuran, m = porsi regu motor)
      biaya = Σ volume × harga per WO; dibandingkan dengan AO Yantek 2027 (RKAP)
    Dipanggil dari posko-tab.js: window.poskoKalk.draw(ctx). */
 (function () {
@@ -24,7 +24,7 @@
   const DEF = {
     koef: 1.3, jamBln: 160, rok: 1.1, seragam: 500000, jamsos: 337500, thr: 1, pesangon: 2,
     motor: 40000000, mobil: 400000000, umurKend: 60, bbm: 16000, kec: 20, kmlMotor: 30, kmlMobil: 10,
-    serkom: 15000000, apd: null, jJp: 3, jJs: 2, jG: 2, reguG: 'motor', vol: 'kum',
+    serkom: 15000000, apd: null, jJp: 3, jJs: 2, jG: 2, reguG: 'motor', pMotor: 50, vol: 'kum',
   };
   const FIELDS = [
     ['Komponen jasa', [['koef', 'Koefisien skilled', '×', 0.05], ['jamBln', 'Jam kerja per bulan', 'jam', 1], ['rok', 'ROK', '×', 0.05],
@@ -44,8 +44,10 @@
     const K = (E + F + G + H + I) * P.rok;
     const L = P.motor / (P.umurKend * 720), M = P.mobil / (P.umurKend * 720), N = Math.round(P.kec / P.kmlMotor * P.bbm), O = Math.round(P.kec / P.kmlMobil * P.bbm);
     const Ps = P.serkom / (36 * 720), Q = P.apd, R = Q + Ps + N + L, S = Q + Ps + O + M;
-    return { E, F, G, H, I, K, L, M, N, O, Ps, Q, R, S, jp: (S + K) * P.jJp, js: (S + K) * P.jJs, g: ((P.reguG === 'mobil' ? S : R) + K) * P.jG };
+    return { E, F, G, H, I, K, L, M, N, O, Ps, Q, R, S, jp: (S + K) * P.jJp, js: (S + K) * P.jJs, g: (wMotor() * R + (1 - wMotor()) * S + K) * P.jG };
   }
+  // porsi regu motor untuk WO kode G: motor 1, mobil 0, campuran = % regu motor
+  const wMotor = () => (P.reguG === 'motor' ? 1 : P.reguG === 'mobil' ? 0 : Math.min(100, Math.max(0, P.pMotor)) / 100);
   function volume(u) {
     const j = (ctx.kj && ctx.kj.v[u]) || { P: 0, S: 0 }, g = ctx.kg && ctx.kg.uid[u] != null ? ctx.kg.uid[u] : 0;
     if (P.vol !== 'thn') return { p: j.P, s: j.S, g };
@@ -64,7 +66,8 @@
     const K = ctx.kk;
     el.innerHTML = `<div class="pk-kgrid"><form class="pk-kin" id="pk-kin" autocomplete="off">` +
       FIELDS.map(([h, fs]) => `<fieldset><legend>${h}</legend>` + fs.map(([k, l, s, st]) => `<label><span>${l}</span><input type="number" min="0" step="${st}" data-k="${k}" inputmode="decimal"><small>${s}</small></label>`).join('') + '</fieldset>').join('') +
-      `<fieldset><legend>Skenario</legend><label><span>Regu kode G</span><select data-k="reguG"><option value="motor">100% regu motor</option><option value="mobil">100% regu mobil</option></select></label>` +
+      `<fieldset><legend>Skenario</legend><label><span>Regu kode G</span><select data-k="reguG"><option value="motor">100% regu motor</option><option value="mobil">100% regu mobil</option><option value="campur">Campuran motor + mobil</option></select></label>` +
+      `<label class="pk-kcamp" id="pk-kcamp" hidden><span title="sisanya regu mobil">Porsi regu motor</span><input type="number" min="0" max="100" step="5" data-k="pMotor" inputmode="decimal"><small>% motor</small></label>` +
       `<label><span>Volume gangguan</span><select data-k="vol"><option value="kum">Kumulatif data</option><option value="thn">Disetahunkan</option></select></label>` +
       `<button type="button" class="pk-kreset" id="pk-kreset">Kembalikan asumsi Excel</button></fieldset></form>` +
       `<div class="pk-kout"><div class="pk-pdscroll"><table class="pk-pdt pk-ktab"><thead id="pk-kth"></thead><tbody id="pk-ktb"></tbody></table></div><p class="pk-ufoot">† UMP belum terverifikasi (rata-rata Kalselteng dan Kaltimra). ‡ Rata-rata UMP UID. Biaya Sumkal = jumlah biaya UID. Volume: kode J dari database Event Padam Penyulang (bidang Distribusi), kode G dari rekap APKT; AO Yantek 2027 dari RKAP 2027 (baris 1. Yantek). Selisih merah = biaya melebihi AO.</p><div id="pk-kdet" class="pk-kdet"></div></div></div>` +
@@ -72,14 +75,15 @@
       (K ? K.apd.map((x) => `<tr><td>${esc(x[0])}</td><td>${esc(x[1])}</td><td class="num">${rpR(x[2])}</td><td class="num">${x[3] || '–'}</td><td class="num">${f2.format(x[2] / (720 * 24))}</td></tr>`).join('') : '') +
       `</tbody></table></div><p class="pk-ufoot">Seperti di Excel, harga per jam setiap alat = harga satuan ÷ (720 × 24 jam), tanpa memakai kolom umur ekonomis.</p></details>`;
     const f = $('pk-kin');
-    f.addEventListener('input', (e) => { const k = e.target.dataset.k; if (!k) return; const v = e.target.tagName === 'SELECT' ? e.target.value : parseFloat(e.target.value); if (e.target.tagName === 'SELECT' || (Number.isFinite(v) && v >= 0)) { P[k] = v; calc(); } });
+    f.addEventListener('input', (e) => { const k = e.target.dataset.k; if (!k) return; const v = e.target.tagName === 'SELECT' ? e.target.value : parseFloat(e.target.value); if (e.target.tagName === 'SELECT' || (Number.isFinite(v) && v >= 0)) { P[k] = v; camp(); calc(); } });
     $('pk-kreset').addEventListener('click', () => { reset(ctx.kk); fill(); calc(); });
     $('pk-ktb').addEventListener('input', (e) => { const u = e.target.dataset.ump; const v = parseFloat(e.target.value); if (u && Number.isFinite(v) && v > 0) { ump[u] = v; calc(true); } });
     $('pk-ktb').addEventListener('click', (e) => { const r = e.target.closest('tr[data-ku]'); if (!r || e.target.tagName === 'INPUT') return; sel = sel === r.dataset.ku ? '' : r.dataset.ku; calc(); });
     fill();
   }
+  function camp() { const c = $('pk-kcamp'); if (c) c.hidden = P.reguG !== 'campur'; }
   function fill() {
-    document.querySelectorAll('#pk-kin [data-k]').forEach((i) => { const v = P[i.dataset.k]; i.value = typeof v === 'number' ? +v.toFixed(2) : v; });
+    document.querySelectorAll('#pk-kin [data-k]').forEach((i) => { const v = P[i.dataset.k]; i.value = typeof v === 'number' ? +v.toFixed(2) : v; }); camp();
   }
 
   function calc(keepUmp) {
@@ -128,7 +132,7 @@
       L('Serkom (P)', r(h.Ps), `${rpR(P.serkom)} ÷ (36 × 720)`) + L('Alat kerja dan APD (Q)', r(h.Q), 'Σ harga alat ÷ (720 × 24)') +
       L('<b>Regu motor per jam (R)</b>', `<b>${r(h.R)}</b>`, 'Q + P + N + L') + L('<b>Regu mobil per jam (S)</b>', `<b>${r(h.S)}</b>`, 'Q + P + O + M') +
       L('WO J permanen', `<b>${r(h.jp)}</b>`, `(S + K) × ${f1.format(P.jJp)} jam`) + L('WO J sesaat', `<b>${r(h.js)}</b>`, `(S + K) × ${f1.format(P.jJs)} jam`) +
-      L('WO kode G', `<b>${r(h.g)}</b>`, `(${P.reguG === 'mobil' ? 'S' : 'R'} + K) × ${f1.format(P.jG)} jam`) + '</tbody></table>';
+      L('WO kode G', `<b>${r(h.g)}</b>`, P.reguG === 'campur' ? `(${f0.format(wMotor() * 100)}% × R + ${f0.format(100 - wMotor() * 100)}% × S + K) × ${f1.format(P.jG)} jam` : `(${P.reguG === 'mobil' ? 'S' : 'R'} + K) × ${f1.format(P.jG)} jam`) + '</tbody></table>';
   }
 
   window.poskoKalk = {
