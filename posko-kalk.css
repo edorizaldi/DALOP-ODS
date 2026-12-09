@@ -1,0 +1,41 @@
+/* Kalkulator yantek (tab Pemantauan Posko) */
+#posko .pk-kgrid{display:grid;grid-template-columns:minmax(17rem,19rem) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:60rem){#posko .pk-kgrid{grid-template-columns:1fr}}
+#posko .pk-kin{display:grid;gap:10px}
+#posko .pk-kin fieldset{border:1px solid #e3e8ef;border-radius:10px;padding:6px 10px 8px;margin:0}
+#posko .pk-kin legend{font-size:12px;font-weight:700;color:#1E3A5F;padding:0 4px}
+#posko .pk-kin label{display:grid;grid-template-columns:minmax(0,1fr) 6.6rem 3.6rem;align-items:center;gap:6px;font-size:12px;margin:3px 0}
+#posko .pk-kin label:has(select){grid-template-columns:minmax(0,1fr) 10.5rem}
+#posko .pk-kin input,#posko .pk-kin select,#posko .pk-kump{font:inherit;font-size:12px;padding:3px 6px;border:1px solid #cfd8e3;border-radius:6px;background:#fff;color:inherit;width:100%;box-sizing:border-box;text-align:right}
+#posko .pk-kin select{text-align:left}
+#posko .pk-kin small{color:#6b7a8c;font-size:11px}
+#posko .pk-kin input:focus,#posko .pk-kin select:focus,#posko .pk-kump:focus{outline:2px solid #1d5fa8;outline-offset:0;border-color:#1d5fa8}
+#posko .pk-kreset{all:unset;cursor:pointer;margin-top:6px;font-size:12px;font-weight:600;color:var(--ss-acc-ink,#2f6fb3);text-decoration:underline;text-underline-offset:3px}
+#posko .pk-kreset:focus-visible{outline:2px solid #1d5fa8;outline-offset:2px}
+#posko .pk-kout{min-width:0}
+#posko .pk-kout .pk-pdscroll{max-height:none;overflow-x:auto}
+#posko .pk-ktab th{position:static;white-space:normal;vertical-align:bottom}
+#posko .pk-ktab td,#posko .pk-ktab th{padding:5px 6px;font-size:12px}
+#posko .pk-ktab td:nth-child(2){white-space:nowrap}
+#posko .pk-ktab th.pk-gh{text-align:center;color:#1E3A5F;font-weight:700;border-bottom:2px solid #c9d6e6}
+#posko .pk-ktab th.pk-gh2{border-bottom-color:#e7c9a6}
+#posko .pk-ktab th.pk-gh3{border-bottom-color:#c9b3e8}
+#posko .pk-ktab .pk-g0{border-left:2px solid #e3e8ef}
+#posko .pk-ktab tr[data-ku]{cursor:pointer}
+#posko .pk-ktab tr[data-ku]:hover td{background:#f6f9fc}
+#posko .pk-ktab tr.on td{background:#eaf2fb}
+#posko .pk-ktab td.b{font-weight:700}
+#posko .pk-ktab td.bad{color:var(--color-bad,#c0392b);font-weight:600}
+#posko .pk-ktab td.good{color:#1f7a3f}
+#posko .pk-ktab tr.pk-utot td{font-weight:700;border-top:1px solid #c9d6e6}
+#posko .pk-kump{width:5.6rem;padding:2px 4px}
+#posko .pk-kun{border-left:3px solid var(--uc);padding-left:7px;font-weight:600;white-space:nowrap}
+#posko .pk-kdet{margin-top:12px}
+#posko .pk-kdet h4{margin:0 0 6px;font-size:13px;color:#1E3A5F}
+#posko .pk-kdt{max-width:48rem}
+#posko .pk-kdt td:first-child{white-space:nowrap}
+#posko .pk-kdt td{padding:3px 8px;font-size:12px}
+#posko .pk-kdt td.pk-kf{color:#6b7a8c}
+#posko .pk-kapd{margin-top:12px;font-size:12px}
+#posko .pk-kapd summary{cursor:pointer;font-weight:600;color:#1E3A5F}
+#posko .pk-kapd .pk-pdscroll{max-height:22rem;overflow:auto;margin-top:6px}
