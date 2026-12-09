@@ -17,7 +17,7 @@
   const short = (n) => String(n || '').replace(/^Kabupaten\s+/i, 'Kab. ');
 
   // ---------- muat data saat tab dibuka ----------
-  const DATA_V = '20261209a';
+  const DATA_V = '20261209b';
   const LAZY = ['posko_yantek', 'wilayah_kab', 'wilayah_kec', 'posko_jalan_kal', 'posko_jalan_sum', 'posko_gangguan', 'posko_lisdes', 'posko_profil', 'posko_kodeg', 'posko_kalk', ...UIDS.map((u) => 'hx_geo_' + u)];
   // pemuatan berkas data: bila satu berkas tidak selesai dalam 25 detik (mis. CDN pratinjau lambat), dicoba ulang sampai 2 kali
   const loading = new Set(), tries = {}, gagal = new Set();
@@ -279,12 +279,12 @@
   }
 
   // ---------- bobot gangguan, Response Time Yantek, dan proyeksi lisdes ----------
-  // Bobot gardu w = λ × pelanggan penyulang = (P + α·S) penyulang per tahun × pelanggan per gardu UID (posko_gangguan.js);
+  // Bobot gardu w = λ × pelanggan penyulang = (P + α·S) penyulang per tahun × pelanggan per gardu UID (posko_gangguan.js), ditambah kode G (gW);
   // penyulang tanpa data memakai λ rata-rata per gardu UID. Response Time Yantek = rata-rata waktu tempuh regu ke gardu
   // (km tempuh / 40 km/jam), ditimbang w; jarak dibatasi 50 km.
   // Lisdes (posko_lisdes.js): satu desa = satu titik berbobot jumlah gardunya; λ desa = gardu × κ × rata-rata λ 20 gardu terdekat;
   // jarak = garis lurus × faktor jalan UID + 2/3 radius desa; pelanggan lisdes tumbuh γ × laju pelanggan UID.
-  const GP = { alpha: 0.15, kappa: 1.2, gamma: 0.35, v: 40, cap: 50, min: 10, y0: 2026 };
+  const GP = { alpha: 0.15, beta: 1, kappa: 1.2, gamma: 0.35, v: 40, cap: 50, min: 10, y0: 2026 };
   let GW = null;
   function gW() {
     if (GW) return GW; const g = gardu(), GG = window.__D.posko_gangguan; const w = new Float64Array(g.n).fill(1);
@@ -294,6 +294,16 @@
     const sl = {}, cl = {}; for (let k = 0; k < g.n; k++) { const x = ps(k); if (!x) continue; const u = UIDS[g.uid[k]]; sl[u] = (sl[u] || 0) + (x[0] + GP.alpha * x[1]) * GG.tahunan / nf[Math.floor(g.ref[k] / 65536)]; cl[u] = (cl[u] || 0) + 1; }
     for (let k = 0; k < g.n; k++) { const u = UIDS[g.uid[k]], x = ps(k), ppg = (GG.uid[u] || {}).ppg || 1;
       w[k] = (x ? (x[0] + GP.alpha * x[1]) * GG.tahunan : (cl[u] ? sl[u] / cl[u] : 0) * nf[Math.floor(g.ref[k] / 65536)]) * ppg; }
+    // kode G (posko_kodeg.js: laporan gangguan pelanggan per gardu per tahun, dari laporan ULP dibagi jumlah gardu ULP) dengan porsi setara
+    // gangguan penyulang per UID: w = w_penyulang + β × g × (Σ w_penyulang UID ÷ Σ g UID), β = 1
+    const KG = window.__D.posko_kodeg;
+    if (KG && KG.fg) {
+      const gk = new Float64Array(g.n), sw = {}, sg = {}, gm = {};
+      UIDS.forEach((u) => { const v = Object.values(KG.fg[u] || {}); gm[u] = v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; });
+      for (let k = 0; k < g.n; k++) { const u = UIDS[g.uid[k]], fk = g.feeders[Math.floor(g.ref[k] / 65536)].kode, v = (KG.fg[u] || {})[fk];
+        gk[k] = v != null ? v : gm[u]; sw[u] = (sw[u] || 0) + w[k]; sg[u] = (sg[u] || 0) + gk[k]; }
+      for (let k = 0; k < g.n; k++) { const u = UIDS[g.uid[k]]; if (sg[u] > 0) w[k] += GP.beta * gk[k] * (sw[u] / sg[u]); }
+    }
     return (GW = w);
   }
   // faktor jalan per UID = median (jarak tempuh / garis lurus) gardu ke posko terdekatnya
@@ -476,10 +486,12 @@
   // keterangan rumus di bawah tabel Detail posko (nilai parameter mengikuti pilihan radius dan jarak posko berdekatan)
   function drawMeth() {
     const el = $('pk-ometh-b'); if (!el) return; const Rt = OPT.S ? 'radius sesuai kepadatan gardu (padat ≥ 600 gardu dalam 10 km: 15 km, sedang ≥ 150: 20 km, jarang ≥ 30: 30 km, sangat jarang &lt; 30: 40 km)' : `radius ${OPT.R} km`;
+    const KGp = () => { const K = window.__D.posko_kodeg; return K && K.periode ? K.periode.replace(/-/g, ' ').replace(' SD TGL ', ' s.d. ') : 'Jan–Nov 2026'; };
     const B = (h, rows) => `<div class="pk-mb"><h4>${h}</h4><ol>${rows.map((r) => `<li>${r}</li>`).join('')}</ol></div>`; const F = (x) => `<code>${x}</code>`;
     el.innerHTML = [
       B('Usulan penambahan', [`Gardu <b>belum terjangkau</b> = gardu yang jarak tempuhnya ke posko terdekat (UID sama) lebih dari ${Rt}. Jarak tempuh dari peta jalan OpenStreetMap, termasuk sungai dan penyeberangan.`,
-        `Bobot gardu ${F('w = (P + 0,15 × S) × pelanggan per gardu UID')}; P dan S = gangguan permanen dan sesaat penyulang gardu itu per tahun (Jan–Okt 2026 disetahunkan).`,
+        `Bobot gardu ${F('w = w<sub>J</sub> + β × g × (Σ w<sub>J</sub> ÷ Σ g)')}, Σ per UID, β = 1. ${F('w<sub>J</sub> = (P + 0,15 × S) × pelanggan per gardu UID')}: P dan S = gangguan kode J permanen dan sesaat penyulang gardu itu per tahun (Jan–Okt 2026 disetahunkan).`,
+        `g = laporan gangguan pelanggan kode G per gardu per tahun: laporan ULP (APKT, ${esc(KGp())}) dibagi jumlah gardu di ULP itu, disetahunkan; ULP gardu = ULP penyulangnya. Faktor Σ w<sub>J</sub> ÷ Σ g menyetarakan satuan, sehingga dengan β = 1 kode G dan gangguan penyulang masing-masing menyumbang separuh bobot total UID.`,
         `Lokasi usulan dipilih bertahap: titik yang ${F('Σ w')} gardu belum terjangkau dalam radiusnya terbesar, dengan syarat minimal ${F('10 gardu')}; gardu yang sudah dijangkau tidak dihitung lagi, ulangi sampai tidak ada titik yang memenuhi.`,
         'Lokasi usulan diisi lebih dulu oleh posko relokasi terdekat di UID yang sama (satu lokasi untuk satu posko); lokasi yang tidak terisi = <b>usulan posko baru</b>.']),
       B('Perlu relokasi (tidak ada gardu terdekat)', ['Posko yang tidak menjadi posko terdekat bagi gardu mana pun dalam radius (gardu dilayani = 0).',
@@ -647,24 +659,26 @@
     ].concat(LYm ? [[`Gardu lisdes s.d. ${OPT.Y}`, f0.format(LA.g), `${f0.format(LA.nD)} desa · ${f0.format(LA.plg)} calon pelanggan · ${f1.format(LA.g ? LA.gJ / LA.g * 100 : 0)}% dalam ${RL()} posko saat ini`, 'lis']] : [])
       .map(([l, v, s2, c]) => `<div class="pk-k ${c}" title="${esc(s2)}"><span>${esc(l)}</span><b>${v}</b><small>${esc(s2)}</small></div>`).join('');
     document.querySelector('#posko .pk-hero').classList.toggle('pk-h6', LYm);
-    // kartu per UID
-    $('pk-uid').innerHTML = `<div class="pk-uh"><b>Posko dan kab/kota per UID</b>${uid ? '<button type="button" class="pk-back" data-u="">← Seluruh Sumkal</button>' : '<span>Klik UID untuk memperbesar</span>'}</div>
-      <div class="pk-ur pk-uth"><span>UID</span><span>Kab/ kota</span><span>Posko</span><span>Yantek</span><span>Tanpa posko</span></div>` +
-      UIDS.map((u) => { const o = D.per[u]; return `<button type="button" class="pk-u pk-ur${u === uid ? ' on' : ''}" data-u="${u === uid ? '' : u}" data-hu="${u}" aria-pressed="${u === uid}" style="--uc:${UCOL[u]}"><span class="pk-un"><i></i>${esc(UNAME[u])}</span><span>${f0.format(o.kab)}</span><span>${f0.format(o.posko)}</span><span class="${o.yt ? '' : 'z'}" title="${o.ytNol ? f0.format(o.ytNol) + ' posko belum mengisi jumlah yantek' : ''}">${o.yt ? f0.format(o.yt) + (o.ytNol ? '*' : '') : '–'}</span><span class="${o.kabNol ? 'bad' : 'z'}">${o.kabNol ? f0.format(o.kabNol) : '–'}</span></button>`; }).join('') +
-      `<div class="pk-ur pk-utot"><span class="pk-un">Sumkal</span><span>${f0.format(D.kab.length)}</span><span>${f0.format(D.posko.length)}</span><span>${f0.format(D.posko.reduce((a, x) => a + x.yt, 0))}*</span><span class="${D.kab.some((k) => !k.posko.length) ? 'bad' : 'z'}">${f0.format(D.kab.filter((k) => !k.posko.length).length)}</span></div>` +
-      (D.posko.some((x) => !x.yt) ? `<p class="pk-ufoot">* ${f0.format(D.posko.filter((x) => !x.yt).length)} posko belum mengisi jumlah yantek.</p>` : '') +
-      (LYm ? `<div class="pk-lisblk"><div class="pk-uh"><b>Penambahan gardu lisdes s.d. ${OPT.Y}</b><span>terhadap posko saat ini</span></div><div class="pk-ur pk-uth"><span>UID</span><span>Desa</span><span>Gardu</span><span>Pelang­gan</span><span>${OPT.S ? 'Terjang­kau' : '≤ ' + OPT.R + ' km'}</span></div>` +
-        UIDS.map((u) => { const a = lisAgg(LN.filter((x) => x.uid === u)); if (!a.nD) return ''; return `<div class="pk-ur${u === uid ? ' on' : ''}" style="--uc:${UCOL[u]}"><span class="pk-un"><i></i>${esc(UNAME[u])}</span><span>${f0.format(a.nD)}</span><span>${f0.format(a.g)}</span><span>${f0.format(a.plg)}</span><span class="${a.gJ < a.g ? 'bad' : ''}" title="${f0.format(a.gJ)} dari ${f0.format(a.g)} gardu lisdes dalam ${RL()} posko saat ini">${f0.format(Math.round(a.g ? a.gJ / a.g * 100 : 0))}%</span></div>`; }).join('') +
-        (() => { const a = lisAgg(LN); return `<div class="pk-ur pk-utot"><span class="pk-un">Sumkal</span><span>${f0.format(a.nD)}</span><span>${f0.format(a.g)}</span><span>${f0.format(a.plg)}</span><span>${f0.format(Math.round(a.g ? a.gJ / a.g * 100 : 0))}%</span></div>`; })() + '</div>' : '') +
-      `<button type="button" class="pk-listlink" id="pk-optlink" aria-controls="pk-opt-wrap" aria-expanded="false">Lihat optimasi posko${uid ? ' ' + esc(UNAME[uid]) : ''} →</button>` +
-      (() => { const KJ = kodeJ(); if (!KJ) return ''; const BS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']; let tP = 0, tS = 0, tG = 0;
-        // kode G = laporan gangguan pelanggan APKT per UID (posko_kodeg.js, Laporan Rekapitulasi Gangguan All kolom Laporan Total)
-        const KG = (window.__D && window.__D.posko_kodeg) || null; const gv = (u) => (KG && KG.uid[u] != null ? KG.uid[u] : null);
-        const gB = KG && KG.akhir ? KG.akhir.slice(0, 3) : '';
-        return `<div class="pk-kjblk"><div class="pk-uh"><b>Gangguan kumulatif 2026</b><span>kode J Jan–${BS[KJ.m - 1]} · kode G Jan–${esc(gB)}</span></div><div class="pk-ur pk-uth"><span>UID</span><span>Perma­nen</span><span>Sesaat</span><span>Kode G</span><span>Total J</span></div>` +
-          UIDS.map((u) => { const o = KJ.v[u] || { P: 0, S: 0 }, g = gv(u); tP += o.P; tS += o.S; tG += g || 0; return `<div class="pk-ur${u === uid ? ' on' : ''}" style="--uc:${UCOL[u]}"><span class="pk-un">${esc(UNAME[u])}</span><span>${f0.format(o.P)}</span><span>${f0.format(o.S)}</span><span class="pk-kg">${g != null ? f0.format(g) : '–'}</span><span>${f0.format(o.P + o.S)}</span></div>`; }).join('') +
-          `<div class="pk-ur pk-utot"><span class="pk-un">Sumkal</span><span>${f0.format(tP)}</span><span>${f0.format(tS)}</span><span class="pk-kg">${KG ? f0.format(tG) : '–'}</span><span>${f0.format(tP + tS)}</span></div>` +
-          `<p class="pk-ufoot">Kode J: gangguan penyulang bidang Distribusi (database Event Padam Penyulang), Jan–${BS[KJ.m - 1]} 2026. Kode G: laporan gangguan pelanggan APKT (Rekapitulasi Gangguan All, laporan total)${KG ? ', ' + esc(KG.periode.replace(/-/g, ' ').replace(' SD TGL ', ' s.d. ')) : ''}.</p></div>`; })()
+    // tabel per UID: posko dan kab/kota + gangguan kumulatif (kode J permanen/sesaat, kode G)
+    const KJ = kodeJ(), KG = (window.__D && window.__D.posko_kodeg) || null; const BS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const jv = (u) => (KJ && KJ.v[u]) || { P: 0, S: 0 }, gv = (u) => (KG && KG.uid[u] != null ? KG.uid[u] : null);
+    const nm = (v, c) => `<td class="num${c ? ' ' + c : ''}">${v}</td>`; let tP = 0, tS = 0, tG = 0;
+    // kolom lisdes (bila proyeksi dipilih): desa, gardu, calon pelanggan, % gardu lisdes dalam radius posko saat ini
+    const lisC = (a) => (!LYm ? '' : a.nD ? nm(f0.format(a.nD), 'pk-l0') + nm(f0.format(a.g)) + nm(f0.format(a.plg)) + `<td class="num${a.gJ < a.g ? ' bad' : ''}" title="${f0.format(a.gJ)} dari ${f0.format(a.g)} gardu lisdes dalam ${RL()} posko saat ini">${f0.format(Math.round(a.g ? a.gJ / a.g * 100 : 0))}%</td>` : nm('–', 'pk-l0 z') + nm('–', 'z') + nm('–', 'z') + nm('–', 'z'));
+    const f1r = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const kjB = KJ ? `Jan–${BS[KJ.m - 1]}` : '', kgB = KG && KG.akhir ? `Jan–${KG.akhir.slice(0, 3)}` : '';
+    $('pk-uid').innerHTML = `<div class="pk-pdhead"><div><h3>Posko, kab/kota, gangguan${LYm ? ' dan lisdes' : ''} per UID</h3><span class="ss-note">${uid ? '' : 'Klik UID untuk memperbesar peta dan tabel'}</span></div>${uid ? '<button type="button" class="pk-back" data-u="">← Seluruh Sumkal</button>' : ''}</div>
+      <div class="pk-pdscroll"><table class="pk-pdt pk-uidt"><thead>
+        <tr class="pk-ugrp"><th rowspan="2">UID</th><th colspan="5" class="pk-gh">Posko dan kab/kota</th><th colspan="5" class="pk-gh pk-gh2">Gangguan kumulatif 2026${kjB || kgB ? ` <small>(kode J ${kjB}${kgB ? ' · kode G ' + kgB : ''})</small>` : ''}</th>${LYm ? `<th colspan="4" class="pk-gh pk-gh3">Penambahan gardu lisdes s.d. ${OPT.Y}</th>` : ''}</tr>
+        <tr><th class="num">Kab/kota</th><th class="num">Posko</th><th class="num">Yantek</th><th class="num" title="jumlah personel yantek ÷ jumlah posko">Rasio yantek/ posko</th><th class="num">Kab/kota tanpa posko</th><th class="num pk-g0">Gangguan permanen</th><th class="num">Gangguan sesaat</th><th class="num">Total kode&nbsp;J</th><th class="num pk-kg">Kode G</th><th class="num">Total kode J&nbsp;+&nbsp;G</th>${LYm ? `<th class="num pk-l0">Desa</th><th class="num">Gardu</th><th class="num">Calon pelanggan</th><th class="num" title="gardu lisdes dalam ${RL()} posko saat ini">Terjangkau posko</th>` : ''}</tr></thead><tbody>` +
+      UIDS.map((u) => { const o = D.per[u], j = jv(u), g = gv(u); tP += j.P; tS += j.S; tG += g || 0;
+        return `<tr class="pk-urow${u === uid ? ' on' : ''}" data-hu="${u}" style="--uc:${UCOL[u]}"><td><button type="button" class="pk-ubtn" data-u="${u === uid ? '' : u}" aria-pressed="${u === uid}">${esc(UNAME[u])}</button></td>` +
+          nm(f0.format(o.kab)) + nm(f0.format(o.posko)) + `<td class="num${o.yt ? '' : ' z'}" title="${o.ytNol ? f0.format(o.ytNol) + ' posko belum mengisi jumlah yantek' : ''}">${o.yt ? f0.format(o.yt) + (o.ytNol ? '*' : '') : '–'}</td>` + nm(o.posko && o.yt ? f1r.format(o.yt / o.posko) : '–') + nm(o.kabNol ? f0.format(o.kabNol) : '–', o.kabNol ? 'bad' : 'z') +
+          nm(KJ ? f0.format(j.P) : '–', 'pk-g0') + nm(KJ ? f0.format(j.S) : '–') + nm(KJ ? f0.format(j.P + j.S) : '–', 'pk-tj') + nm(g != null ? f0.format(g) : '–', 'pk-kg') + nm(KJ && g != null ? f0.format(j.P + j.S + g) : '–', 'pk-tjg') + lisC(lisAgg(LN.filter((x) => x.uid === u))) + '</tr>'; }).join('') +
+      `<tr class="pk-utot"><td>Sumkal</td>${nm(f0.format(D.kab.length))}${nm(f0.format(D.posko.length))}${nm(f0.format(D.posko.reduce((a, x) => a + x.yt, 0)) + '*')}${nm(D.posko.length ? f1r.format(D.posko.reduce((a, x) => a + x.yt, 0) / D.posko.length) : '–')}${nm(f0.format(D.kab.filter((k) => !k.posko.length).length), D.kab.some((k) => !k.posko.length) ? 'bad' : 'z')}` +
+        `${nm(KJ ? f0.format(tP) : '–', 'pk-g0')}${nm(KJ ? f0.format(tS) : '–')}${nm(KJ ? f0.format(tP + tS) : '–', 'pk-tj')}${nm(KG ? f0.format(tG) : '–', 'pk-kg')}${nm(KJ && KG ? f0.format(tP + tS + tG) : '–', 'pk-tjg')}${lisC(lisAgg(LN))}</tr></tbody></table></div>` +
+      `<p class="pk-ufoot">${D.posko.some((x) => !x.yt) ? `* ${f0.format(D.posko.filter((x) => !x.yt).length)} posko belum mengisi jumlah yantek. ` : ''}Kode J: gangguan penyulang bidang Distribusi (database Event Padam Penyulang)${kjB ? ', ' + kjB + ' 2026' : ''}. Kode G: laporan gangguan pelanggan APKT (Rekapitulasi Gangguan All, laporan total)${KG ? ', ' + esc(KG.periode.replace(/-/g, ' ').replace(' SD TGL ', ' s.d. ')) : ''}.</p>` +
+      `<button type="button" class="pk-listlink" id="pk-optlink" aria-controls="pk-opt-wrap" aria-expanded="false">Lihat optimasi posko${uid ? ' ' + esc(UNAME[uid]) : ''} →</button>`;
     drawMap(); drawTable(); drawPData(); drawOpt();
     if (window.poskoKalk) window.poskoKalk.draw({ UIDS, UNAME, UCOL, per: D.per, uid, kj: kodeJ(), kg: window.__D.posko_kodeg || null, kk: window.__D.posko_kalk || null });
   }
@@ -1172,9 +1186,10 @@
   SSD.onData(render);
   // tinggi kartu peta = sisa layar di bawah kepala halaman (posisi saat halaman di paling atas), agar peta tidak terpotong di tampilan awal
   function fitCard() {
-    const c = document.querySelector($('posko').classList.contains('pk-optmode') ? '#posko .pk-o3' : '#posko .pk-main'); if (!c || $('posko').hidden) return;
+    const om = $('posko').classList.contains('pk-optmode'); const c = document.querySelector(om ? '#posko .pk-o3' : '#posko .pk-mapcard.pk-main'); if (!c || $('posko').hidden) return;
     if (innerWidth <= 1280 && matchMedia('(max-width:60rem)').matches) { c.style.height = ''; return; }
-    const top = c.getBoundingClientRect().top + scrollY; const h = Math.max(420, Math.round(innerHeight - top - 14));
+    // halaman utama: kartu kab/kota + peta berada di bawah tabel per UID, tingginya setinggi layar di bawah menu
+    const top = c.getBoundingClientRect().top + scrollY; const h = Math.max(420, Math.round(om ? innerHeight - top - 14 : innerHeight - 132));
     if (c.style.height !== h + 'px') { c.style.height = h + 'px'; if (map) map.invalidateSize(); if (omap) omap.invalidateSize(); }
   }
   // kepala halaman bisa berubah tinggi setelah angka KPI terisi: ukur ulang kartu peta
