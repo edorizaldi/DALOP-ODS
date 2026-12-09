@@ -489,3 +489,5 @@
 #posko .pk-uidt tr.pk-utot.on td{background:#eaf2fb}
 #posko .pk-meth[hidden]{display:none}
 #posko .pk-meth{margin-top:14px}
+#posko .pk-lisbar button.pk-lnone[aria-pressed="true"]{background:#1E3A5F;border-color:#1E3A5F}
+#posko .pk-lisbar button.pk-lnone{margin-right:4px}
