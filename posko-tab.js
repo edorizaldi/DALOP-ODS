@@ -121,7 +121,7 @@
   const gridOf = (lats, lons, n) => { const m = new Map(); for (let i = 0; i < n; i++) { const k = Math.floor(lats[i] / CELL) * 4096 + Math.floor(lons[i] / CELL); let a = m.get(k); if (!a) m.set(k, a = []); a.push(i); } return m; };
   const within = (grid, lats, lons, la, lo, km, cb) => { const rc = Math.ceil(km / 111 / CELL) + 1, cy = Math.floor(la / CELL), cx = Math.floor(lo / CELL);
     for (let y = cy - rc; y <= cy + rc; y++) for (let x = cx - rc; x <= cx + rc; x++) { const a = grid.get(y * 4096 + x); if (!a) continue; for (const i of a) { const d = hv(la, lo, lats[i], lons[i]); if (d <= km) cb(i, d); } } };
-  const OPT = { R: 20, S: '', TH: 3, Y: 2026 }; const optCache = new Map();
+  const OPT = { R: 20, S: 'kp', TH: 3, Y: 2026 }; const optCache = new Map();
   // skema radius: OPT.S = '' (seragam OPT.R km) atau 'kp' (kepadatan gardu: jumlah gardu dalam 10 km garis lurus
   // >= 600 -> 15 km, >= 150 -> 20 km, >= 30 -> 30 km, < 30 -> 40 km; sama dengan tools/jarak_jalan/jarak.py)
   const KP = [[600, 15], [150, 20], [30, 30], [0, 40]]; let GGd = null; const rgCache = {};
