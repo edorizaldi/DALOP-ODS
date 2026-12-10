@@ -1083,7 +1083,7 @@
     add('rl', 'proc', M, 488, 260, 168, 'Posko perlu relokasi', [`tidak melayani gardu: ${N(nH)}`, `berdekatan: ${N(nR)}`, '(yang gardunya lebih sedikit)'], 'bad');
     add('tp', 'proc', L, 706, 280, 70, 'Posko tetap di lokasi', [`${N(nTetap)} posko`, `termasuk ${N(nTL)} dipertahankan untuk lisdes`]);
     add('q5', 'dec', M, 700, 290, 96, ['Masih ada lokasi usulan', 'belum terisi di UID ini?']);
-    add('pi', 'proc', M, 830, 290, 86, 'Relokasi ke lokasi usulan', ['posko pindah ke lokasi usulan terdekat', 'di UID sama · 1 lokasi untuk 1 posko', `${N(SO.filled)} posko dipindah`]);
+    add('pi', 'proc', M, 830, 320, 86, 'Relokasi untuk gardu belum terjangkau', ['ke lokasi usulan terdekat dalam 1 UID', '1 posko : 1 lokasi', `${N(SO.filled)} posko dipindah`]);
     add('ps', 'proc', L, 828, 280, 86, 'Relokasi ke lokasi tambahan', ['kelompok gardu belum terjangkau lain', '→ gardu lisdes → wilayah gardu terjauh', `${N(toU)} posko`]);
     add('q7', 'dec', M, 950, 300, 96, ['Sesudah relokasi, masih ada', 'gardu belum terjangkau?']);
     add('q8', 'dec', M, 1080, 300, 96, ['Membentuk kelompok', '≥ 10 gardu?']);
