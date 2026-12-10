@@ -1058,9 +1058,9 @@
     const PP = D.posko.filter((p) => inU(p.uid)); let nDk = 0; PP.forEach((p) => { if (PP.some((q) => q !== p && q.uid === p.uid && hv(p.lat, p.lon, q.lat, q.lon) < OPT.TH)) nDk++; });
     const gm0 = rtSum(D, O, sc, GP.y0).gm0; const rr = (km) => `radius ${OPT.S ? km : OPT.R} km`;
     nw('G1', 'grp', M, 176, 990, 302, '1 · Identifikasi gardu');
-    nw('ga', 'proc', 165, 206, 270, 62, 'Data gardu', [`${N(SO.nG)} gardu · ${N(fs.size)} penyulang`, 'koordinat, UID, ULP, penyulang']);
-    nw('gb', 'proc', M, 206, 270, 62, 'Hitung bobot gangguan gardu', ['gangguan kode J dan kode G', `${N(tJ)} kode J · ${N(tG)} kode G`]);
-    nw('gc', 'proc', Rc, 206, 270, 62, 'Hitung kepadatan gardu', ['jumlah gardu dalam radius 10 km', 'garis lurus di sekitar gardu']);
+    nw('ga', 'proc', 165, 202, 270, 78, 'Data gardu', [`${N(SO.nG)} gardu · ${N(fs.size)} penyulang`, 'koordinat, UID, ULP, penyulang']);
+    nw('gb', 'proc', M, 202, 290, 78, 'Hitung bobot gangguan gardu', ['permanen penuh · sesaat 15% · + kode G', 'makin banyak pelanggan, makin berat', `${N(tJ)} kode J · ${N(tG)} kode G`]);
+    nw('gc', 'proc', Rc, 202, 270, 78, 'Hitung kepadatan gardu', ['jumlah gardu dalam radius 10 km', 'garis lurus di sekitar gardu']);
     nw('dA', 'dec', 130, 300, 210, 84, ['Kepadatan', '≥ 600 gardu?']); nw('dB', 'dec', 400, 300, 210, 84, ['Kepadatan', '≥ 150 gardu?']); nw('dC', 'dec', 670, 300, 210, 84, ['Kepadatan', '≥ 30 gardu?']);
     nw('c0', 'proc', 130, 406, 190, 64, 'Padat', [`${N(nk[0])} gardu`, rr(15)]); nw('c1', 'proc', 400, 406, 190, 64, 'Sedang', [`${N(nk[1])} gardu`, rr(20)]);
     nw('c2', 'proc', 670, 406, 190, 64, 'Jarang', [`${N(nk[2])} gardu`, rr(30)]); nw('c3', 'proc', 880, 406, 190, 64, 'Sangat jarang', [`${N(nk[3])} gardu`, rr(40)]);
@@ -1094,7 +1094,7 @@
     const CH = 722; shapes.forEach((o) => { if (!NW.has(o.id) && o.y >= 258) { o.y += CH; o.b += CH; o.m += CH; } });
     const s0 = S; const X = (id, side) => { const o = s0[id]; return side === 'b' ? [o.cx, o.b] : side === 't' ? [o.cx, o.y] : side === 'l' ? [o.l, o.m] : [o.r, o.m]; };
     go([X('start', 'b'), X('in', 't')]); go([X('in', 'b'), [M, 190], [260, 190], [260, s0.ga.y]]);
-    go([X('ga', 'r'), X('gb', 'l')]); go([X('gb', 'r'), X('gc', 'l')]); go([X('gc', 'b'), [Rc, 284], [130, 284], X('dA', 't')]);
+    go([X('ga', 'r'), X('gb', 'l')]); go([X('gb', 'r'), X('gc', 'l')]); go([X('gc', 'b'), [Rc, 290], [130, 290], X('dA', 't')]);
     go([X('dA', 'b'), X('c0', 't')], 'Ya', [136, s0.dA.b + 14]); go([X('dA', 'r'), X('dB', 'l')], 'Tidak', [s0.dA.r + 4, s0.dA.m - 6]);
     go([X('dB', 'b'), X('c1', 't')], 'Ya', [406, s0.dB.b + 14]); go([X('dB', 'r'), X('dC', 'l')], 'Tidak', [s0.dB.r + 4, s0.dB.m - 6]);
     go([X('dC', 'b'), X('c2', 't')], 'Ya', [676, s0.dC.b + 14]); go([X('dC', 'r'), [880, s0.dC.m], X('c3', 't')], 'Tidak', [s0.dC.r + 4, s0.dC.m - 6]);
