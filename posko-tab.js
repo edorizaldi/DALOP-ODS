@@ -1059,7 +1059,7 @@
     const gm0 = rtSum(D, O, sc, GP.y0).gm0; const rr = (km) => `radius ${OPT.S ? km : OPT.R} km`;
     nw('G1', 'grp', M, 176, 990, 302, '1 · Identifikasi gardu');
     nw('ga', 'proc', 165, 206, 270, 62, 'Data gardu', [`${N(SO.nG)} gardu · ${N(fs.size)} penyulang`, 'koordinat, UID, ULP, penyulang']);
-    nw('gb', 'proc', M, 206, 270, 62, 'Hitung bobot gangguan gardu', ['(P + 0,15 × S) × pelanggan + β × kode G', `kode J ${N(tJ)} · kode G ${N(tG)} laporan`]);
+    nw('gb', 'proc', M, 206, 270, 62, 'Hitung bobot gangguan gardu', ['gangguan kode J dan kode G', `${N(tJ)} kode J · ${N(tG)} kode G`]);
     nw('gc', 'proc', Rc, 206, 270, 62, 'Hitung kepadatan gardu', ['jumlah gardu dalam radius 10 km', 'garis lurus di sekitar gardu']);
     nw('dA', 'dec', 130, 300, 210, 84, ['Kepadatan', '≥ 600 gardu?']); nw('dB', 'dec', 400, 300, 210, 84, ['Kepadatan', '≥ 150 gardu?']); nw('dC', 'dec', 670, 300, 210, 84, ['Kepadatan', '≥ 30 gardu?']);
     nw('c0', 'proc', 130, 406, 190, 64, 'Padat', [`${N(nk[0])} gardu`, rr(15)]); nw('c1', 'proc', 400, 406, 190, 64, 'Sedang', [`${N(nk[1])} gardu`, rr(20)]);
