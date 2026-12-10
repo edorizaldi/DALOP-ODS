@@ -633,13 +633,16 @@
     // personel untuk posko baru = jumlah kebutuhan tiap lokasi usulan (rasio UID × gardu dijangkau, minimal 1),
     // dinaikkan bila perlu agar rasio sesudah optimasi tidak lebih rendah dari sebelum
     const ytNew = T.reduce((a, t) => a + (t.from ? 0 : ytNeed(D, O, t)), 0); // posko relokasi membawa personelnya sendiri
-    const addY = Math.max(ytNew, Math.ceil(r0 * nJ1 - Y - 1e-9), 0); const r1 = nJ1 ? (Y + addY) / nJ1 : 0;
+    let addY = Math.max(ytNew, Math.ceil(r0 * nJ1 - Y - 1e-9), 0);
     const cnt = new Map(K.map((k) => [k, k.posko.length]));
     M.forEach((x) => { if (x.p.kab && cnt.has(x.p.kab)) cnt.set(x.p.kab, cnt.get(x.p.kab) - 1); const kb = x.to && x.to.t.kab; if (kb && cnt.has(kb)) cnt.set(kb, cnt.get(kb) + 1); });
     T.forEach((t) => { if (!t.from && t.kab && cnt.has(t.kab)) cnt.set(t.kab, cnt.get(t.kab) + 1); });
     const k1 = [...cnt.values()].filter((v) => v <= 0).length;
     // proyeksi tahun t: gardu, posko dan personel lisdes ikut dihitung; Response Time Yantek sebelum (kondisi kini) dan sesudah
-    const L = rtSum(D, O, uid, t); const nGt = nG + L.gL, nJt = nJ1 + L.gLJ, nPt = nP1 + L.nLP, addYt = Math.max(addY + L.yL, Math.ceil(r0 * nJt - Y - 1e-9), 0); const r1t = nJt ? (Y + addYt) / nJt : 0;
+    const L = rtSum(D, O, uid, t); const nGt = nG + L.gL, nJt = nJ1 + L.gLJ, nPt = nP1 + L.nLP; let addYt = Math.max(addY + L.yL, Math.ceil(r0 * nJt - Y - 1e-9), 0);
+    // seluruh Sumkal: penambahan personel = jumlah penambahan tiap UID (kebutuhan dihitung per UID dengan rasio UID masing-masing)
+    if (!uid) { const sub = UIDS.map((u) => optSummary(D, O, u, t)); addY = sub.reduce((a, x) => a + x.addY, 0); addYt = sub.reduce((a, x) => a + x.addYt, 0); }
+    const r1 = nJ1 ? (Y + addY) / nJ1 : 0, r1t = nJt ? (Y + addYt) / nJt : 0;
     return { ytNew, nG, nJ, nJ1, nP, nP1, baru, filled, nM: M.length, Y, addY, r0, r1, k0, k1, nK: K.length, tambahG, t, L, nGt, nJt, nPt, addYt, r1t };
   }
   const pct = (a, b) => (b ? (a - b) / b * 100 : 0); const sg = (v, d = 1) => (v > 0 ? '+' : v < 0 ? '−' : '±') + new Intl.NumberFormat('id-ID', { maximumFractionDigits: d, minimumFractionDigits: d }).format(Math.abs(v));
@@ -1088,8 +1091,8 @@
     add('q7', 'dec', M, 950, 300, 96, ['Sesudah relokasi, masih ada', 'gardu belum terjangkau?']);
     add('q8', 'dec', M, 1080, 300, 96, ['Membentuk kelompok', '≥ 10 gardu?']);
     add('pb', 'proc', Rc, 1096, 300, 64, 'Penambahan posko baru', ['di lokasi usulan yang tidak terisi relokasi', `${N(SO.baru)} posko · butuh ${N(SO.ytNew)} personel yantek`], 'add');
-    add('out', 'io', M, 1220, 760, 132, 'Output: hasil optimasi', [`gardu terjangkau ${N(SO.nJ1)} (${P(SO.nJ1, SO.nG)}) · posko ${N(SO.nP1)} · +${N(SO.addY)} personel yantek`,
-      `masih belum terjangkau ± ${N(SO.nG - SO.nJ1)} gardu, karena: jalan memutar / menyeberang sungai sehingga`, `jarak tempuh > ${OPT.S ? 'radius' : OPT.R + ' km'}, tidak ada rute di peta (pulau, pedalaman),`, '> 2 km dari jalan yang tercatat di peta, atau tersebar (< 10 gardu)']);
+    add('out', 'io', M, 1220, 760, 132, 'Output: hasil optimasi', [`gardu terjangkau ${N(SO.nJt)} (${P(SO.nJt, SO.nGt)}) · posko ${N(SO.nPt)} · +${N(SO.addYt)} personel yantek${OPT.Y > GP.y0 ? ` · termasuk lisdes s.d. ${OPT.Y}` : ''}`,
+      `masih belum terjangkau ± ${N(SO.nGt - SO.nJt)} gardu, karena: jalan memutar / menyeberang sungai sehingga`, `jarak tempuh > ${OPT.S ? 'radius' : OPT.R + ' km'}, tidak ada rute di peta (pulau, pedalaman),`, '> 2 km dari jalan yang tercatat di peta, atau tersebar (< 10 gardu)']);
     add('end', 'term', M, 1380, 170, 42, 'Selesai');
     const CH = 722; shapes.forEach((o) => { if (!NW.has(o.id) && o.y >= 258) { o.y += CH; o.b += CH; o.m += CH; } });
     const s0 = S; const X = (id, side) => { const o = s0[id]; return side === 'b' ? [o.cx, o.b] : side === 't' ? [o.cx, o.y] : side === 'l' ? [o.l, o.m] : [o.r, o.m]; };
