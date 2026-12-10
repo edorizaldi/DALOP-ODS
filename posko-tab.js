@@ -1060,7 +1060,7 @@
     nw('G1', 'grp', M, 176, 990, 302, '1 · Identifikasi gardu');
     nw('ga', 'proc', 165, 202, 270, 78, 'Data gardu', [`${N(SO.nG)} gardu · ${N(fs.size)} penyulang`, 'koordinat, UID, ULP, penyulang']);
     nw('gb', 'proc', M, 202, 290, 78, 'Hitung bobot gangguan gardu', ['permanen 100% · sesaat 15% · + kode G', 'dikalikan jumlah pelanggan gardu', `${N(tJ)} kode J · ${N(tG)} kode G`]);
-    nw('gc', 'proc', Rc, 202, 270, 78, 'Hitung kepadatan gardu', ['jumlah gardu dalam radius 10 km', 'garis lurus di sekitar gardu']);
+    nw('gc', 'proc', Rc, 202, 270, 78, 'Hitung kepadatan gardu', ['jumlah gardu dalam radius 10 km']);
     nw('dA', 'dec', 130, 300, 210, 84, ['Kepadatan', '≥ 600 gardu?']); nw('dB', 'dec', 400, 300, 210, 84, ['Kepadatan', '≥ 150 gardu?']); nw('dC', 'dec', 670, 300, 210, 84, ['Kepadatan', '≥ 30 gardu?']);
     nw('c0', 'proc', 130, 406, 190, 64, 'Padat', [`${N(nk[0])} gardu`, rr(15)]); nw('c1', 'proc', 400, 406, 190, 64, 'Sedang', [`${N(nk[1])} gardu`, rr(20)]);
     nw('c2', 'proc', 670, 406, 190, 64, 'Jarang', [`${N(nk[2])} gardu`, rr(30)]); nw('c3', 'proc', 880, 406, 190, 64, 'Sangat jarang', [`${N(nk[3])} gardu`, rr(40)]);
