@@ -1082,9 +1082,9 @@
     add('q3', 'dec', L, 590, 250, 92, ['Ada posko lain di UID', `sama < ${OPT.TH} km?`]);
     add('rl', 'proc', M, 488, 260, 168, 'Posko perlu relokasi', [`tidak melayani gardu: ${N(nH)}`, `berdekatan: ${N(nR)}`, '(yang gardunya lebih sedikit)'], 'bad');
     add('tp', 'proc', L, 706, 280, 70, 'Posko tetap di lokasi', [`${N(nTetap)} posko`, `termasuk ${N(nTL)} dipertahankan untuk lisdes`]);
-    add('q5', 'dec', M, 700, 290, 96, ['Masih ada lokasi usulan', 'belum terisi di UID ini?']);
-    add('pi', 'proc', M, 830, 320, 86, 'Relokasi untuk gardu belum terjangkau', ['ke lokasi usulan terdekat dalam 1 UID', 'tidak ada posko berdekatan', `${N(SO.filled)} posko dipindah`]);
-    add('ps', 'proc', L, 828, 280, 86, 'Relokasi ke lokasi tambahan', ['kelompok gardu belum terjangkau lain', '→ gardu lisdes → wilayah gardu terjauh', `${N(toU)} posko`]);
+    add('pi', 'proc', M, 684, 320, 102, 'Tempatkan posko relokasi', ['ke kelompok gardu belum terjangkau:', 'lokasi usulan terdekat dalam 1 UID', 'tidak ada posko berdekatan', `${N(SO.filled)} posko ditempatkan`]);
+    add('q5', 'dec', M, 812, 300, 96, ['Masih ada posko relokasi', 'belum dapat kelompok gardu?']);
+    add('ps', 'proc', L, 817, 280, 86, 'Relokasi ke lokasi sisa', ['kelompok gardu belum terjangkau lain', '→ gardu lisdes → wilayah gardu terjauh', `${N(toU)} posko`]);
     add('q7', 'dec', M, 950, 300, 96, ['Sesudah relokasi, masih ada', 'gardu belum terjangkau?']);
     add('q8', 'dec', M, 1080, 300, 96, ['Membentuk kelompok', '≥ 10 gardu?']);
     add('pb', 'proc', Rc, 1096, 300, 64, 'Penambahan posko baru', ['di lokasi usulan yang tidak terisi relokasi', `${N(SO.baru)} posko · butuh ${N(SO.ytNew)} personel yantek`], 'add');
@@ -1108,10 +1108,10 @@
     go([X('q2', 'b'), X('q3', 't')], 'Ya', [L + 6, s0.q2.b + 14]);
     go([X('q3', 'r'), [s0.rl.l, s0.q3.m]], 'Ya', [s0.q3.r + 6, s0.q3.m - 6]);
     go([X('q3', 'b'), X('tp', 't')], 'Tidak', [L + 6, s0.q3.b + 14]);
-    go([X('rl', 'b'), X('q5', 't')]); go([X('k1', 'b'), [Rc, s0.q5.m], X('q5', 'r')], 'lokasi usulan', [Rc + 6, s0.q5.m - 40]);
-    go([X('q5', 'b'), X('pi', 't')], 'Ya', [M + 6, s0.q5.b + 14]);
-    go([X('q5', 'l'), [s0.q5.l - 24, s0.q5.m], [s0.q5.l - 24, s0.ps.y - 14], [L, s0.ps.y - 14], X('ps', 't')], 'Tidak', [s0.q5.l - 20, s0.q5.m + 20]);
-    go([X('pi', 'b'), X('q7', 't')]); go([X('ps', 'b'), [L, s0.q7.y - 18], [M, s0.q7.y - 18]], '', null, 1);
+    go([X('rl', 'b'), X('pi', 't')]); go([X('k1', 'b'), [Rc, s0.pi.m], X('pi', 'r')], 'lokasi usulan', [Rc + 6, s0.pi.m - 40]);
+    go([X('pi', 'b'), X('q5', 't')]);
+    go([X('q5', 'l'), X('ps', 'r')], 'Ya', [s0.ps.r + 9, s0.q5.m - 8]);
+    go([X('q5', 'b'), X('q7', 't')], 'Tidak', [M + 6, s0.q5.b + 13]); go([X('ps', 'b'), [L, s0.q7.y - 14], [M, s0.q7.y - 14]], '', null, 1);
     go([X('tp', 'l'), [L - 150, s0.tp.m], [L - 150, s0.q7.m], X('q7', 'l')]);
     go([X('q7', 'b'), X('q8', 't')], 'Ya', [M + 6, s0.q7.b + 14]);
     go([X('q7', 'r'), [W - 8, s0.q7.m], [W - 8, s0.out.y + 40], [s0.out.r - 14, s0.out.y + 40]], 'Tidak', [s0.q7.r + 6, s0.q7.m - 6]);
