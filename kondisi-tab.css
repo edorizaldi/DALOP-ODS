@@ -352,3 +352,8 @@
 #kondisi .ks-mapfig .ks-aggrow b{font-size:15px}
 #kondisi .ks-mapfig .ks-aggrow span{font-size:10px;line-height:1.2}
 #kondisi .ks-subs[hidden]{display:none}
+/* lapisan Laporan DJK: pin sistem isolated yang dilaporkan ke DJK */
+#kondisi #ks-map .pin.djk{stroke:var(--ink,#13254a);stroke-width:2.2}
+#kondisi #ks-map .pin.djk.on{stroke-width:3.4}
+#kondisi #ks-mlegend .pinl{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid var(--ink,#13254a);background:var(--land0,#e9eef5);vertical-align:-1px}
+#kondisi #ks-sec-djk .gc .why{margin-top:8px}
