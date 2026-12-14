@@ -176,6 +176,9 @@ const APKT = (() => {
     const ss = await sharedStrings(blob, ents, (i) => needSS.has(i), onProgress, 'Mencocokkan teks (3/3)');
     const S = (v) => (v == null ? '' : typeof v === 'object' ? ss.get(v.s) ?? '' : typeof v === 'number' ? String(v) : String(v));
     const U = (v) => S(v).trim().toUpperCase();
+    // nama UID di kolom UNIT disamakan dengan kode dashboard (mis. file APKT November menulis "KSKT" untuk Kalselteng)
+    const UNIT_ALIAS = { KSKT: 'KALSELTENG', 'KALIMANTAN SELATAN DAN KALIMANTAN TENGAH': 'KALSELTENG' };
+    const UN = (v) => { const u = U(v).replace(/^UI[DW]\s+/, ''); return UNIT_ALIAS[u] || u; };
     // lama padam (jam) per kejadian; teks berkoma ("0,62") juga dibaca, nilai kosong/negatif = 0
     const jamOf = (v) => { if (v == null) return 0; const x = typeof v === 'number' ? v : Number(S(v).trim().replace(/\s/g, '').replace(',', '.')); return isFinite(x) && x > 0 ? x : 0; };
     const seen = new Set(); const per = {}; let unknownMonth = 0, missingLap = 0;
@@ -190,11 +193,11 @@ const APKT = (() => {
       if (!lap) { missingLap++; }
       else { if (seen.has(lap)) { p.dup++; continue; } seen.add(lap); }
       p.unik++;
-      const key = [U(store.KODE[i]), U(store.BIDANG[i]), U(store.JENIS[i]), U(store.UNIT[i])].join('\u0001');
+      const key = [U(store.KODE[i]), U(store.BIDANG[i]), U(store.JENIS[i]), UN(store.UNIT[i])].join('\u0001');
       p.agg.set(key, (p.agg.get(key) || 0) + 1);
       const dkey = key + '\u0001' + U(store.ULP[i]) + '\u0001' + U(store.PENY[i]) + '\u0001' + U(store.PS[i]);
       p.det.set(dkey, (p.det.get(dkey) || 0) + 1);
-      if (U(store.KODE[i]) === 'J') { const T = (v) => S(v).trim(); const pk = [U(store.UNIT[i]), U(store.ULP[i]), U(store.BIDANG[i]), U(store.JENIS[i]), T(store.FAS[i]), T(store.SUBF[i]), T(store.EQ[i]), T(store.CAUSE[i]), U(store.PS[i])].join('\u0001'); const o = p.dp.get(pk) || [0, 0]; o[0]++; o[1] += jamOf(store.LAMA[i]); p.dp.set(pk, o); }
+      if (U(store.KODE[i]) === 'J') { const T = (v) => S(v).trim(); const pk = [UN(store.UNIT[i]), U(store.ULP[i]), U(store.BIDANG[i]), U(store.JENIS[i]), T(store.FAS[i]), T(store.SUBF[i]), T(store.EQ[i]), T(store.CAUSE[i]), U(store.PS[i])].join('\u0001'); const o = p.dp.get(pk) || [0, 0]; o[0]++; o[1] += jamOf(store.LAMA[i]); p.dp.set(pk, o); }
     }
     const perMonth = {};
     for (const [m, p] of Object.entries(per)) perMonth[m] = { mentah: p.mentah, dup: p.dup, unik: p.unik, tgl_min: p.tgl_min, tgl_max: p.tgl_max, rows: [...p.agg].map(([k, n]) => [...k.split('\u0001'), n]).sort((a, b) => (a.slice(0, 4).join() < b.slice(0, 4).join() ? -1 : 1)), detail: [...p.det].map(([k, n]) => [...k.split('\u0001'), n]), dupont: [...p.dp].map(([k, o]) => [...k.split('\u0001'), o[0], Math.round(o[1] * 1e4) / 1e4]) };
