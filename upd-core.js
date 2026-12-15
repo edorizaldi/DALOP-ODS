@@ -371,6 +371,14 @@ const SSUP = (() => {
     return { rows: out, total, approved, dup, tahun, unknown: [...unknown] };
   }
 
+  // tab Khusus: rekap harian UID Sumut; bulan yang diunggah menggantikan bulan yang sama
+  function khususMerge(cur, apkt, months) {
+    const ms = new Set(months.map(Number));
+    const keep = (cur || []).filter((r) => !ms.has(+r.bulan));
+    const add = []; for (const m of ms) { const p = apkt.perMonth[m]; if (p && p.harian) add.push(...p.harian); }
+    return [...keep, ...add].sort((a, b) => (a.tgl < b.tgl ? -1 : a.tgl > b.tgl ? 1 : 0));
+  }
+
   const COLS = {
     gangguan: ['KODE', 'BIDANG', 'JENIS_PADAM', 'UNIT', 'BULAN', 'BULAN_NO', 'JUMLAH'],
     gangguan_up3: ['KODE', 'BIDANG', 'JENIS_PADAM', 'UNIT', 'UP3', 'BULAN_NO', 'JUMLAH'],
@@ -380,7 +388,7 @@ const SSUP = (() => {
     gangguan_dupont: ['UNIT', 'UP3', 'BULAN_NO', 'BIDANG', 'JENIS_PADAM', 'FASILITAS', 'SUB_FASILITAS', 'EQUIPMENT', 'CAUSE', 'PS', 'JUMLAH', 'JAM'],
     kc_bulanan: ['UID', 'UP3', 'KODE', 'JENIS', 'BULAN_NO', 'JUMLAH'],
   };
-  return { kcParse, parseLaporan, unitsFrom, matchUnit, saidiMerge, gangguanMerge, parsePenyulangDb, penyulangMerge, toCSV, asText, COLS, C, BULAN, k };
+  return { kcParse, parseLaporan, unitsFrom, matchUnit, saidiMerge, gangguanMerge, khususMerge, parsePenyulangDb, penyulangMerge, toCSV, asText, COLS, C, BULAN, k };
 })();
 if (typeof window !== 'undefined') window.SSUP = SSUP;
 if (typeof module !== 'undefined') module.exports = { SSUP };

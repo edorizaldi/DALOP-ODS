@@ -1,0 +1,25 @@
+/* Tab Khusus: gangguan harian UID Sumut */
+#khusus .ks2-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+#khusus .ss-tile-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: 2px; }
+#khusus .ks2-grid2 { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { #khusus .ks2-grid2 { grid-template-columns: 1fr; } }
+#khusus .ks2-piewrap { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+#khusus #ks2-pie { width: 200px; max-width: 100%; }
+#khusus #ks2-pie svg { width: 100%; height: auto; display: block; }
+#khusus .ks2-pv { font-size: 22px; font-weight: 700; fill: var(--color-fg); }
+#khusus .ks2-pl { font-size: 11px; fill: var(--color-fg-muted); }
+#khusus .ks2-leg { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: var(--cds-font-size-caption); }
+#khusus .ks2-leg span { color: var(--color-fg-muted); margin-left: 4px; }
+#khusus .ks2-leg em { display: block; font-style: normal; font-weight: 600; margin-left: 16px; }
+#khusus .ks2-kd { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+#khusus .ks2-kd-J { background: #FCE8E6; color: #B3261E; }
+#khusus .ks2-kd-G { background: #FDF1DC; color: #8A5A00; }
+#khusus .ks2-kd-P { background: #E3EEF9; color: #2F6FB2; }
+#khusus #ks2-line svg { width: 100%; height: auto; display: block; }
+#khusus .ks2-grid { stroke: var(--color-border-line, #e3e6ea); stroke-width: 1; }
+#khusus .ks2-ax { font-size: 11px; fill: var(--color-fg-muted); }
+#khusus .ks2-sel { fill: color-mix(in srgb, #E9A23B 22%, transparent); }
+#khusus .ks2-sw { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; }
+#khusus #ks2-line-leg { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--cds-font-size-caption); margin-top: 6px; }
+#khusus #ks2-line-leg em { font-style: normal; color: var(--color-fg-muted); margin-left: 4px; }
+#khusus .ks2-empty { padding: 18px 20px; }

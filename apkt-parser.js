@@ -179,10 +179,11 @@ const APKT = (() => {
     // lama padam (jam) per kejadian; teks berkoma ("0,62") juga dibaca, nilai kosong/negatif = 0
     const jamOf = (v) => { if (v == null) return 0; const x = typeof v === 'number' ? v : Number(S(v).trim().replace(/\s/g, '').replace(',', '.')); return isFinite(x) && x > 0 ? x : 0; };
     const seen = new Set(); const per = {}; let unknownMonth = 0, missingLap = 0;
+    const HARIAN_UNIT = new Set(['SUMUT', 'UID SUMUT']);
     for (let i = 0; i < nrows; i++) {
       const b = U(store.BULAN[i]); const m = BULAN.indexOf(b) + 1;
       if (!m) { unknownMonth++; continue; }
-      const p = per[m] || (per[m] = { mentah: 0, dup: 0, unik: 0, tgl_min: null, tgl_max: null, agg: new Map(), det: new Map(), dp: new Map() });
+      const p = per[m] || (per[m] = { mentah: 0, dup: 0, unik: 0, tgl_min: null, tgl_max: null, agg: new Map(), det: new Map(), dp: new Map(), hr: new Map() });
       p.mentah++;
       const t = store.TGL[i]; const tgl = t == null ? null : typeof t === 'number' ? serialToISO(t) : S(t).slice(0, 10);
       if (tgl && /^\d{4}-\d{2}-\d{2}$/.test(tgl)) { if (!p.tgl_min || tgl < p.tgl_min) p.tgl_min = tgl; if (!p.tgl_max || tgl > p.tgl_max) p.tgl_max = tgl; }
@@ -194,10 +195,19 @@ const APKT = (() => {
       p.agg.set(key, (p.agg.get(key) || 0) + 1);
       const dkey = key + '\u0001' + U(store.ULP[i]) + '\u0001' + U(store.PENY[i]) + '\u0001' + U(store.PS[i]);
       p.det.set(dkey, (p.det.get(dkey) || 0) + 1);
+      // tab Khusus: rekap harian UID Sumut (jumlah per kode, penyebab kode J distribusi, 5 padam terlama per hari)
+      if (HARIAN_UNIT.has(U(store.UNIT[i])) && tgl && /^\d{4}-\d{2}-\d{2}$/.test(tgl)) {
+        const kd = U(store.KODE[i]); const h = p.hr.get(tgl) || { J: 0, G: 0, P: 0, c: {}, top: [] }; if (!p.hr.has(tgl)) p.hr.set(tgl, h);
+        if (kd === 'J' || kd === 'G' || kd === 'P') h[kd]++;
+        const cs = S(store.CAUSE[i]).trim() || 'Tidak ada keterangan';
+        if (kd === 'J' && U(store.BIDANG[i]) === 'DISTRIBUSI') h.c[cs] = (h.c[cs] || 0) + 1;
+        const jm = jamOf(store.LAMA[i]);
+        if (jm > 0 && (h.top.length < 5 || jm > h.top[h.top.length - 1][0])) { h.top.push([Math.round(jm * 1000) / 1000, kd, S(store.PENY[i]).trim(), S(store.ULP[i]).trim(), kd === 'J' ? cs : '', U(store.PS[i])]); h.top.sort((a, b) => b[0] - a[0]); if (h.top.length > 5) h.top.length = 5; }
+      }
       if (U(store.KODE[i]) === 'J') { const T = (v) => S(v).trim(); const pk = [U(store.UNIT[i]), U(store.ULP[i]), U(store.BIDANG[i]), U(store.JENIS[i]), T(store.FAS[i]), T(store.SUBF[i]), T(store.EQ[i]), T(store.CAUSE[i]), U(store.PS[i])].join('\u0001'); const o = p.dp.get(pk) || [0, 0]; o[0]++; o[1] += jamOf(store.LAMA[i]); p.dp.set(pk, o); }
     }
     const perMonth = {};
-    for (const [m, p] of Object.entries(per)) perMonth[m] = { mentah: p.mentah, dup: p.dup, unik: p.unik, tgl_min: p.tgl_min, tgl_max: p.tgl_max, rows: [...p.agg].map(([k, n]) => [...k.split('\u0001'), n]).sort((a, b) => (a.slice(0, 4).join() < b.slice(0, 4).join() ? -1 : 1)), detail: [...p.det].map(([k, n]) => [...k.split('\u0001'), n]), dupont: [...p.dp].map(([k, o]) => [...k.split('\u0001'), o[0], Math.round(o[1] * 1e4) / 1e4]) };
+    for (const [m, p] of Object.entries(per)) perMonth[m] = { mentah: p.mentah, dup: p.dup, unik: p.unik, tgl_min: p.tgl_min, tgl_max: p.tgl_max, rows: [...p.agg].map(([k, n]) => [...k.split('\u0001'), n]).sort((a, b) => (a.slice(0, 4).join() < b.slice(0, 4).join() ? -1 : 1)), detail: [...p.det].map(([k, n]) => [...k.split('\u0001'), n]), dupont: [...p.dp].map(([k, o]) => [...k.split('\u0001'), o[0], Math.round(o[1] * 1e4) / 1e4]) , harian: [...p.hr].map(([tgl, h]) => ({ tgl, bulan: +m, J: h.J, G: h.G, P: h.P, cause: h.c, top: h.top })).sort((a, b) => (a.tgl < b.tgl ? -1 : 1)) };
     return { rows: nrows, perMonth, unknownMonth, missingLap, hasDetail: cols ? [...cols.values()].includes('ULP') : false, hasDupont: cols ? [...cols.values()].includes('FAS') && [...cols.values()].includes('CAUSE') : false, hasLama: cols ? [...cols.values()].includes('LAMA') : false };
   }
 
