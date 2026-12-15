@@ -225,10 +225,13 @@
       const C = U.COLS; const items = ['gangguan', 'gangguan_up3', 'gangguan_ps', 'gangguan_dupont', 'peny_bulanan', 'peny_profil'].filter((id) => id !== 'gangguan_dupont' || gRes.res.hasDupont).map((id) => ({
         id, text: U.toCSV(C[id], out[id]), name: { gangguan: 'gangguan_unik_bulanan.csv', gangguan_up3: 'gangguan_up3_bulanan.csv', gangguan_ps: 'gangguan_ps_bulanan.csv', gangguan_dupont: 'gangguan_dupont.csv', peny_bulanan: 'penyulang_bulanan.csv', peny_profil: 'penyulang_profil.csv' }[id], type: 'text/csv', rows: U.asText(C[id], out[id]),
       }));
+      // tab Khusus (gangguan harian UID Sumut) ikut diperbarui dari file yang sama
+      const kh = SSD.data('khusus_sumut'); const khRows = U.khususMerge(kh.status === 'ok' ? kh.data : [], gRes.res, [...gRes.pick]);
+      items.push({ id: 'khusus_sumut', text: JSON.stringify(khRows), name: 'khusus_sumut.json', type: 'application/json', rows: khRows });
       const ms = [...new Set(out.gangguan.map((r) => +r.BULAN_NO))].sort((a, b2) => a - b2);
       const periode = `${BLN[ms[0] - 1]} – ${BLN[ms[ms.length - 1] - 1]} 2026`;
       // tab Database Penyulang ikut berubah dari file yang sama
-      const r = await commit([{ tab: 'gangguan', periode, sumber: gRes.file }, { tab: 'penyulang', periode, sumber: 'database penyulang dan ' + gRes.file }, ...(gRes.res.hasDupont ? [{ tab: 'dp', periode, sumber: gRes.file + ', kode J' }] : [])], items, gRes.file, (t) => msg('up-g-msg', t));
+      const r = await commit([{ tab: 'gangguan', periode, sumber: gRes.file }, { tab: 'khusus', periode, sumber: gRes.file + ', UID Sumut harian' }, { tab: 'penyulang', periode, sumber: 'database penyulang dan ' + gRes.file }, ...(gRes.res.hasDupont ? [{ tab: 'dp', periode, sumber: gRes.file + ', kode J' }] : [])], items, gRes.file, (t) => msg('up-g-msg', t));
       const tot = out.gangguan.filter((x) => gRes.pick.has(+x.BULAN_NO)).reduce((a, x) => a + Number(x.JUMLAH), 0);
       msg('up-g-msg', doneText(r, `Data gangguan ${[...gRes.pick].sort((a, b2) => a - b2).map((m) => BLN[m - 1]).join(', ')} (${f0.format(tot)} No. Laporan unik)`), r.saved ? 'ok' : 'warn');
       gRes = null; gRender();
