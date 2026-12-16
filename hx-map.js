@@ -57,7 +57,7 @@
   let map = null, baseLayer = null, R = null, G = { gi: null, line: null, gardu: null, jauh: null, sel: null };
   let feeders = [], allF = [], fByKode = new Map(), giAll = [], uidCur = null, giCur = null, tipeCur = null, fitKey = '', selKey = '';
   // warna tetap per tipe aset (urut jumlah se-Sumkal), dipakai titik GI di peta dan diagram lingkaran
-  const TPAL = ['#13254a', '#e8590c', '#2b8a3e', '#c2255c', '#6741d9', '#0b7285', '#d9480f', '#5c940d', '#364fc7', '#a61e4d', '#087f5b', '#862e9c', '#e67700', '#868e96'];
+  const TPAL = ['#1c5bd6', '#2f9e44', '#e03131', '#f59f00', '#7048e8', '#0c8599', '#e64980', '#8d5524', '#94d82d', '#13254a', '#22b8cf', '#be4bdb', '#212529', '#ffd43b'];
   let TCOL = new Map();
   const tipeOf = (g) => g.tipe || 'Tidak diisi';
   const okT = (g) => !tipeCur || tipeOf(g) === tipeCur;
@@ -66,7 +66,6 @@
 
   // ---------- kontrol ----------
   $('hxm-f-uid').addEventListener('change', (e) => { const u = e.target.value; fitKey = ''; setP({ hx_wilayah: u ? WIL[u] : null, hx_up3: null, hx_gi: null, hx_feeder: null }); });
-  $('hxm-f-gi').addEventListener('change', (e) => { fitKey = ''; setP({ hx_up3: null, hx_gi: e.target.value || null, hx_feeder: null }); });
   $('hxm-f-tipe').addEventListener('change', (e) => { fitKey = ''; setP({ hx_tipe: e.target.value || null, hx_gi: null, hx_feeder: null }); });
   $('hxm-pie').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return; fitKey = ''; const t = b.dataset.t; setP({ hx_tipe: t === tipeCur ? null : t, hx_gi: null, hx_feeder: null }); });
   $('hxm-back').addEventListener('click', () => { fitKey = ''; if (P().hx_feeder) setP({ hx_feeder: null }); else setP({ hx_gi: null, hx_feeder: null }); });
@@ -207,9 +206,9 @@
       const gl = (uidCur ? giAll.filter((g) => g.uid === uidCur) : giAll).filter(okT);
       gl.forEach((g) => { if (!g.ll) return; const on = g.aset === p.hx_gi;
         const faint = (sel || giCur) && !on;
-        // GI = pangkal jaringan: titik berkedip (elemen DOM agar bisa dianimasikan)
+        // GI = pangkal jaringan: titik diam berwarna sesuai tipe aset; GI terpilih diberi cincin oranye
         const tc = TCOL.get(tipeOf(g)) || '#13254a';
-        const icon = L.divIcon({ className: 'hxm-gi' + (on ? ' on' : '') + (faint ? ' faint' : ''), html: `<i style="background:${on ? '#e8590c' : tc}"></i>`, iconSize: [16, 16], iconAnchor: [8, 8] });
+        const icon = L.divIcon({ className: 'hxm-gi' + (on ? ' on' : '') + (faint ? ' faint' : ''), html: `<i style="background:${tc}"></i>`, iconSize: [16, 16], iconAnchor: [8, 8] });
         const m = L.marker(g.ll, { icon, keyboard: false, riseOnHover: true, zIndexOffset: on ? 1000 : 0, title: '' })
           .on('click', (e) => { L.DomEvent.stopPropagation(e); if (g.aset !== giCur && g.nF) { fitKey = ''; setP({ hx_wilayah: WIL[g.uid] || P().hx_wilayah, hx_gi: g.aset, hx_feeder: null }); } else L.popup({ maxWidth: 300 }).setLatLng(g.ll).setContent(giPop(g)).openOn(map); });
         if (uidCur) m.bindTooltip(g.nama.replace(/^GI\s+/, '') + ` · ${tipeOf(g)}`, { permanent: map.getZoom() >= 9, direction: 'right', offset: [8, 0], className: 'hxm-gilab' + (faint ? ' hxm-faint' : '') });
@@ -238,7 +237,7 @@
   function legend() {
     const box = $('hxm-legend'); box.replaceChildren();
     const sw = (c, t, cls) => { const s = mk('span', null, 'hxm-lg'); const i = mk('i', null, cls || ''); i.style.background = c; s.append(i, t); return s; };
-    box.append(sw('#13254a', 'Gardu Induk (pangkal jaringan, berkedip; warna = tipe aset, lihat diagram di kanan)', 'dot hxm-lg-gi'));
+    box.append(sw('#13254a', 'Gardu Induk / pembangkit (warna = tipe aset, lihat diagram di kanan)', 'dot hxm-lg-gi'));
     if (uidCur) {
       box.append(sw(st.color === 'satu' ? '#1c7ed6' : 'linear-gradient(90deg,' + PAL.slice(0, 5).join(',') + ')', st.color === 'gi' ? 'Garis penyulang (warna per GI)' : st.color === 'satu' ? 'Garis penyulang' : 'Garis penyulang (warna per penyulang)', 'ln'));
       box.append(sw('#e8590c', 'Penyulang / GI terpilih', 'ln'));
@@ -421,7 +420,6 @@
     st2.replaceChildren(new Option(`Semua tipe (${fmt(tpool.length)})`, ''), ...[...tcnt].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([t, n]) => new Option(`${t} (${fmt(n)})`, t)));
     st2.value = tipe || '';
     const giOfU = uid ? giAll.filter((g) => g.uid === uid && g.nF && okT(g)).sort((a, b) => giShort(a.nama).localeCompare(giShort(b.nama), 'id', { numeric: true })) : [];
-    const sg = $('hxm-f-gi');
     const gi = uid && giOfU.some((g) => g.aset === p.hx_gi) ? p.hx_gi : null;
     if (uid) {
       const id = 'hx_geo_' + uid;
@@ -435,16 +433,13 @@
         $('hxm-qlist').replaceChildren(...allF.map((f) => new Option(`${f.nama} · ${f.giNama}`)), ...giOfU.map((g) => new Option(g.nama)));
       }
     } else { allF = []; fByKode = new Map(); decodedFor = null; $('hxm-qlist').replaceChildren(...giAll.filter((g) => g.nF).map((g) => new Option(g.nama))); }
-    const nMap = new Map(); if (uid && decodedFor === 'hx_geo_' + uid) allF.forEach((f) => nMap.set(f.gi, (nMap.get(f.gi) || 0) + 1));
-    sg.replaceChildren(new Option(uid ? `— Pilih gardu induk (${fmt(giOfU.length)}) —` : '— Pilih unit dulu —', ''), ...giOfU.map((g) => new Option(`${giShort(g.nama)} · ${fmt(nMap.has(g.aset) ? nMap.get(g.aset) : g.nF)} penyulang`, g.aset)));
-    sg.value = gi || ''; sg.disabled = !uid;
     uidCur = uid; giCur = gi; feeders = shown();
     const giRow = gi ? giAll.find((g) => g.aset === gi) : null;
     const tot = feeders.reduce((a, f) => ({ g: a.g + f.nG, t: a.t + f.nT, km: a.km + f.km, j: a.j + f.jauh + f.tanpa }), { g: 0, t: 0, km: 0, j: 0 });
     $('hxm-msg').textContent = gi
       ? `${giRow.nama} · ${ULAB[uid]}: ${fmt(feeders.length)} penyulang, ${fmt(tot.g)} gardu, ${fmt(tot.t)} trafo, ±${fmt(tot.km)} km garis.${giRow.ll ? '' : ' GI belum berkoordinat: garis dimulai dari gardu.'}${tot.j ? ` ${fmt(tot.j)} gardu koordinatnya keliru atau kosong.` : ''}`
-      : uid ? `${ULAB[uid]}${tipe ? ' · ' + tipe : ''}: ${fmt(tpool.filter(okT).length)} aset, ${fmt(giOfU.length)} berpenyulang${tipe ? '' : `, ${fmt(allF.length)} penyulang`}. Pilih gardu induk (atau klik titik GI di peta) untuk menampilkan penyulangnya.`
-        : `Sumkal${tipe ? ' · ' + tipe : ''}: ${fmt(giAll.filter((g) => okT(g) && g.ll).length)} dari ${fmt(giAll.filter(okT).length)} aset berkoordinat. Pilih unit, tipe aset, dan gardu induk untuk menampilkan penyulang.`;
+      : uid ? `${ULAB[uid]}${tipe ? ' · ' + tipe : ''}: ${fmt(tpool.filter(okT).length)} aset, ${fmt(giOfU.length)} berpenyulang${tipe ? '' : `, ${fmt(allF.length)} penyulang`}. Klik titik GI di peta atau daftar di kanan untuk menampilkan penyulangnya.`
+        : `Sumkal${tipe ? ' · ' + tipe : ''}: ${fmt(giAll.filter((g) => okT(g) && g.ll).length)} dari ${fmt(giAll.filter(okT).length)} aset berkoordinat. Pilih unit dan tipe aset, lalu klik GI untuk menampilkan penyulang.`;
     const key = [uid, gi, tipe, p.hx_feeder, st.color, allF.length].join('|');
     if (key !== selKey) { selKey = key; draw(); }
     map.invalidateSize();
