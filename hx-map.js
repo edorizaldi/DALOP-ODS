@@ -1,5 +1,6 @@
 // Tab Hirarki Aset: peta jaringan bergaya ArcGIS (Leaflet).
 // Data: gi_identitas (titik GI), hx_gi (UID/UP3 per GI), hx_feeder, hx_geo_<UID> (garis penyulang dari hx-geo.js), dimuat saat tab dibuka.
+// Tipe aset GI (kolom NAMA_ASSET sheet GI, field tipe di gi_identitas): pilihan Tipe aset menyaring titik GI, daftar dan pilihan GI; diagram lingkaran di panel kanan = sebaran tipe aset unit terpilih.
 // Alur: pilih Unit (UID) dan Gardu Induk → peta menampilkan semua penyulang GI itu → pilih penyulang di peta atau daftar → profil penyulang di kanan peta.
 // Pilihan memakai parameter yang sama dengan bagian Evaluasi Feeder (hx_wilayah, hx_gi, hx_feeder). Profil dari peny_profil dan peny_bulanan (seperti tab Database Penyulang).
 (() => {
@@ -54,13 +55,20 @@
   // ---------- keadaan ----------
   const st = { base: store.get('hxm-base', 'abu'), color: store.get('hxm-color', 'feeder'), lay: { gi: true, line: true, gardu: true, jauh: false } };
   let map = null, baseLayer = null, R = null, G = { gi: null, line: null, gardu: null, jauh: null, sel: null };
-  let feeders = [], allF = [], fByKode = new Map(), giAll = [], uidCur = null, giCur = null, fitKey = '', selKey = '';
+  let feeders = [], allF = [], fByKode = new Map(), giAll = [], uidCur = null, giCur = null, tipeCur = null, fitKey = '', selKey = '';
+  // warna tetap per tipe aset (urut jumlah se-Sumkal), dipakai titik GI di peta dan diagram lingkaran
+  const TPAL = ['#13254a', '#e8590c', '#2b8a3e', '#c2255c', '#6741d9', '#0b7285', '#d9480f', '#5c940d', '#364fc7', '#a61e4d', '#087f5b', '#862e9c', '#e67700', '#868e96'];
+  let TCOL = new Map();
+  const tipeOf = (g) => g.tipe || 'Tidak diisi';
+  const okT = (g) => !tipeCur || tipeOf(g) === tipeCur;
   const P = () => dash.params();
   const setP = (o) => dash.setParams(o);
 
   // ---------- kontrol ----------
   $('hxm-f-uid').addEventListener('change', (e) => { const u = e.target.value; fitKey = ''; setP({ hx_wilayah: u ? WIL[u] : null, hx_up3: null, hx_gi: null, hx_feeder: null }); });
   $('hxm-f-gi').addEventListener('change', (e) => { fitKey = ''; setP({ hx_up3: null, hx_gi: e.target.value || null, hx_feeder: null }); });
+  $('hxm-f-tipe').addEventListener('change', (e) => { fitKey = ''; setP({ hx_tipe: e.target.value || null, hx_gi: null, hx_feeder: null }); });
+  $('hxm-pie').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return; fitKey = ''; const t = b.dataset.t; setP({ hx_tipe: t === tipeCur ? null : t, hx_gi: null, hx_feeder: null }); });
   $('hxm-back').addEventListener('click', () => { fitKey = ''; if (P().hx_feeder) setP({ hx_feeder: null }); else setP({ hx_gi: null, hx_feeder: null }); });
   $('hxm-panel').addEventListener('change', (e) => {
     const t = e.target;
@@ -160,7 +168,7 @@
   function giPop(g) {
     const d = mk('div', null, 'hxm-pop');
     d.append(mk('b', g.nama), mk('span', g.aset, 'hxm-pop-k'));
-    const dl = mk('dl'); [['UID · UP3', `${g.uid || '—'} · ${g.up3 || '—'}`], ['Alamat', g.alamat || '—'], ['Feeder', fmt(g.nF)], ['Status', g.status || '—']].forEach(([k, v]) => dl.append(mk('dt', k), mk('dd', v)));
+    const dl = mk('dl'); [['Tipe aset', tipeOf(g)], ['UID · UP3', `${g.uid || '—'} · ${g.up3 || '—'}`], ['Alamat', g.alamat || '—'], ['Feeder', fmt(g.nF)], ['Status', g.status || '—']].forEach(([k, v]) => dl.append(mk('dt', k), mk('dd', v)));
     d.append(dl);
     if (!uidCur && g.uid) { const b = mk('button', `Muat jaringan ${ULAB[g.uid] || g.uid}`, 'hxm-pop-b'); b.type = 'button'; b.addEventListener('click', () => { setP({ hx_wilayah: WIL[g.uid], hx_up3: null, hx_gi: g.aset, hx_feeder: null }); map.closePopup(); }); d.append(b); }
     return d;
@@ -196,14 +204,15 @@
     // GI
     if (st.lay.gi) {
       G.gi = L.layerGroup();
-      const gl = uidCur ? giAll.filter((g) => g.uid === uidCur) : giAll;
+      const gl = (uidCur ? giAll.filter((g) => g.uid === uidCur) : giAll).filter(okT);
       gl.forEach((g) => { if (!g.ll) return; const on = g.aset === p.hx_gi;
         const faint = (sel || giCur) && !on;
         // GI = pangkal jaringan: titik berkedip (elemen DOM agar bisa dianimasikan)
-        const icon = L.divIcon({ className: 'hxm-gi' + (on ? ' on' : '') + (faint ? ' faint' : ''), html: '<i></i>', iconSize: [16, 16], iconAnchor: [8, 8] });
+        const tc = TCOL.get(tipeOf(g)) || '#13254a';
+        const icon = L.divIcon({ className: 'hxm-gi' + (on ? ' on' : '') + (faint ? ' faint' : ''), html: `<i style="background:${on ? '#e8590c' : tc}"></i>`, iconSize: [16, 16], iconAnchor: [8, 8] });
         const m = L.marker(g.ll, { icon, keyboard: false, riseOnHover: true, zIndexOffset: on ? 1000 : 0, title: '' })
           .on('click', (e) => { L.DomEvent.stopPropagation(e); if (g.aset !== giCur && g.nF) { fitKey = ''; setP({ hx_wilayah: WIL[g.uid] || P().hx_wilayah, hx_gi: g.aset, hx_feeder: null }); } else L.popup({ maxWidth: 300 }).setLatLng(g.ll).setContent(giPop(g)).openOn(map); });
-        if (uidCur) m.bindTooltip(g.nama.replace(/^GI\s+/, ''), { permanent: map.getZoom() >= 9, direction: 'right', offset: [8, 0], className: 'hxm-gilab' + (faint ? ' hxm-faint' : '') });
+        if (uidCur) m.bindTooltip(g.nama.replace(/^GI\s+/, '') + ` · ${tipeOf(g)}`, { permanent: map.getZoom() >= 9, direction: 'right', offset: [8, 0], className: 'hxm-gilab' + (faint ? ' hxm-faint' : '') });
         m.addTo(G.gi); });
       G.gi.addTo(map);
     }
@@ -229,7 +238,7 @@
   function legend() {
     const box = $('hxm-legend'); box.replaceChildren();
     const sw = (c, t, cls) => { const s = mk('span', null, 'hxm-lg'); const i = mk('i', null, cls || ''); i.style.background = c; s.append(i, t); return s; };
-    box.append(sw('#13254a', 'Gardu Induk (pangkal jaringan, berkedip)', 'dot hxm-lg-gi'));
+    box.append(sw('#13254a', 'Gardu Induk (pangkal jaringan, berkedip; warna = tipe aset, lihat diagram di kanan)', 'dot hxm-lg-gi'));
     if (uidCur) {
       box.append(sw(st.color === 'satu' ? '#1c7ed6' : 'linear-gradient(90deg,' + PAL.slice(0, 5).join(',') + ')', st.color === 'gi' ? 'Garis penyulang (warna per GI)' : st.color === 'satu' ? 'Garis penyulang' : 'Garis penyulang (warna per penyulang)', 'ln'));
       box.append(sw('#e8590c', 'Penyulang / GI terpilih', 'ln'));
@@ -254,15 +263,16 @@
   function drawSide() {
     const sel = fByKode.get(P().hx_feeder) || null;
     const tb = $('hxm-tbl'), prof = $('hxm-prof'), list = $('hxm-list');
+    drawPie();
     $('hxm-back').hidden = !giCur;
     prof.hidden = !sel; list.hidden = !!sel;
     if (sel && giCur) { drawProfile(sel); return; }
     const head = mk('thead'); const hr = mk('tr'); const body = mk('tbody');
     if (!giCur) {
       // daftar GI di unit
-      const gl = uidCur ? giAll.filter((g) => g.uid === uidCur && g.nF).sort((a, b) => giShort(a.nama).localeCompare(giShort(b.nama), 'id', { numeric: true })) : [];
+      const gl = uidCur ? giAll.filter((g) => g.uid === uidCur && g.nF && okT(g)).sort((a, b) => giShort(a.nama).localeCompare(giShort(b.nama), 'id', { numeric: true })) : [];
       $('hxm-side-h').textContent = uidCur ? 'Gardu induk' : 'Mulai dari unit';
-      $('hxm-tcount').textContent = uidCur ? `${fmt(gl.length)} GI · ${ULAB[uidCur]}` : '';
+      $('hxm-tcount').textContent = uidCur ? `${fmt(gl.length)} GI berpenyulang · ${ULAB[uidCur]}${tipeCur ? ' · ' + tipeCur : ''}` : '';
       [['Gardu induk', 'ss-l'], ['Penyulang'], ['Gardu']].forEach(([h, c]) => hr.append(mk('th', h, c || '')));
       gl.forEach((g) => { const tr = mk('tr'); tr.tabIndex = 0; const n = mk('td', giShort(g.nama), 'ss-l'); n.title = g.nama + (g.ll ? '' : ' (belum berkoordinat)'); tr.append(n, mk('td', fmt(g.nF)), mk('td', fmt(g.nG)));
         const go = () => { fitKey = ''; setP({ hx_gi: g.aset, hx_feeder: null }); }; tr.addEventListener('click', go); tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); }); body.append(tr); });
@@ -285,6 +295,28 @@
   // sorot penyulang saat kursor di baris daftar
   let hoverL = null;
   function hover(f) { if (hoverL) { map.removeLayer(hoverL); hoverL = null; } if (f && f.segs.length && map) hoverL = L.polyline(f.segs, { renderer: R, color: '#e8590c', weight: 4, opacity: 0.85, interactive: false }).addTo(map); }
+
+  // diagram lingkaran sebaran tipe aset GI (unit terpilih atau Sumkal); klik potongan/keterangan = saring tipe aset
+  function drawPie() {
+    const box = $('hxm-pie');
+    if (giCur) { box.hidden = true; return; }
+    box.hidden = false;
+    const pool = uidCur ? giAll.filter((g) => g.uid === uidCur) : giAll;
+    const cnt = new Map(); pool.forEach((g) => cnt.set(tipeOf(g), (cnt.get(tipeOf(g)) || 0) + 1));
+    const rows = [...cnt].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); const tot = pool.length;
+    const R0 = 70, r0 = 40, c = 80; let a0 = -Math.PI / 2, svg = '';
+    const pt = (a, r) => `${(c + r * Math.cos(a)).toFixed(2)},${(c + r * Math.sin(a)).toFixed(2)}`;
+    rows.forEach(([t, n]) => {
+      const a1 = a0 + n / tot * Math.PI * 2 - (n === tot ? 1e-4 : 0), lg = a1 - a0 > Math.PI ? 1 : 0, col = TCOL.get(t) || '#868e96';
+      const dim = tipeCur && tipeCur !== t ? ' opacity="0.25"' : '';
+      svg += `<path data-t="${t.replace(/"/g, '&quot;')}" d="M${pt(a0, R0)} A${R0},${R0} 0 ${lg} 1 ${pt(a1, R0)} L${pt(a1, r0)} A${r0},${r0} 0 ${lg} 0 ${pt(a0, r0)} Z" fill="${col}"${dim}><title>${t}: ${fmt(n)} (${f1.format(n / tot * 100)}%)</title></path>`;
+      a0 = a1;
+    });
+    const nT = tipeCur ? cnt.get(tipeCur) || 0 : tot;
+    svg += `<text x="${c}" y="${c - 2}" text-anchor="middle" class="hxm-pie-v">${fmt(nT)}</text><text x="${c}" y="${c + 14}" text-anchor="middle" class="hxm-pie-l">${tipeCur ? 'aset ' + tipeCur : 'aset GI'}</text>`;
+    const leg = rows.map(([t, n]) => `<button type="button" class="hxm-pie-i${tipeCur === t ? ' on' : ''}${tipeCur && tipeCur !== t ? ' dim' : ''}" data-t="${t.replace(/"/g, '&quot;')}"><i style="background:${TCOL.get(t) || '#868e96'}"></i><span>${t}</span><b>${fmt(n)}</b><em>${f1.format(n / tot * 100)}%</em></button>`).join('');
+    box.innerHTML = `<div class="hxm-pie-h"><b>Sebaran tipe aset</b><span>${uidCur ? 'UID ' + ULAB[uidCur] : 'Sumkal'} · ${fmt(tot)} aset (sheet GI)</span></div><div class="hxm-pie-b"><svg viewBox="0 0 160 160" role="img" aria-label="Sebaran tipe aset">${svg}</svg><div class="hxm-pie-leg">${leg}</div></div>`;
+  }
 
   function drawProfile(f) {
     const box = $('hxm-prof'); box.replaceChildren();
@@ -340,14 +372,14 @@
   function fitView(force) {
     if (!map) return;
     const p = P(); const sel = fByKode.get(p.hx_feeder);
-    const key = [uidCur, giCur, sel ? sel.kode : ''].join('|');
+    const key = [uidCur, giCur, tipeCur, sel ? sel.kode : ''].join('|');
     if (!force && key === fitKey) return; fitKey = key;
     let b = null;
     const add = (q) => { if (!q) return; if (!b) b = [q[0], q[1], q[2], q[3]]; else { b[0] = Math.min(b[0], q[0]); b[1] = Math.min(b[1], q[1]); b[2] = Math.max(b[2], q[2]); b[3] = Math.max(b[3], q[3]); } };
     if (sel) { add(sel.bb); if (sel.giLL) add([sel.giLL[0], sel.giLL[1], sel.giLL[0], sel.giLL[1]]); }
     else if (giCur) { shown().forEach((f) => add(f.bb)); const g = giAll.find((x) => x.aset === giCur); if (g && g.ll) add([g.ll[0], g.ll[1], g.ll[0], g.ll[1]]); }
-    else if (uidCur) { allF.forEach((f) => add(f.bb)); giAll.forEach((g) => g.uid === uidCur && g.ll && add([g.ll[0], g.ll[1], g.ll[0], g.ll[1]])); }
-    else giAll.forEach((g) => g.ll && add([g.ll[0], g.ll[1], g.ll[0], g.ll[1]]));
+    else if (uidCur) { if (!tipeCur) allF.forEach((f) => add(f.bb)); giAll.forEach((g) => g.uid === uidCur && okT(g) && g.ll && add([g.ll[0], g.ll[1], g.ll[0], g.ll[1]])); }
+    else giAll.forEach((g) => okT(g) && g.ll && add([g.ll[0], g.ll[1], g.ll[0], g.ll[1]]));
     if (b) map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: [30, 30], maxZoom: sel ? 15 : 13 });
   }
 
@@ -374,13 +406,21 @@
     if (srcNow.some((v, i) => v !== srcSeen[i])) { srcSeen = srcNow; giAll = []; decodedFor = null; decodedRaw = null; selKey = ''; fitKey = ''; }
     if (!giAll.length) {
       const nF = new Map(); hxf.forEach((f) => nF.set(f.gi, (nF.get(f.gi) || 0) + 1));
+      const tc = new Map(); (window.__D.gi_identitas || []).forEach((g) => { const t = tipeOf(g); tc.set(t, (tc.get(t) || 0) + 1); });
+      TCOL = new Map([...tc].sort((a, b) => (a[0] === 'Tidak diisi') - (b[0] === 'Tidak diisi') || b[1] - a[1]).map(([t], i) => [t, t === 'Tidak diisi' ? '#adb5bd' : TPAL[i % TPAL.length]]));
       giAll = (window.__D.gi_identitas || []).map((g) => { const h = giUP.get(g.aset); return { ...g, uid: (h && UID[h.wilayah]) || g.uid, up3UP: h ? h.up3 : '', nF: nF.get(g.aset) || 0, nG: h ? Number(h.gardu) || 0 : 0, ll: g.lat !== '' && g.lat != null ? [Number(g.lat), Number(g.lon)] : null }; });
     }
     // pilihan Unit dan GI
     const su = $('hxm-f-uid');
     if (!su.options.length) su.replaceChildren(new Option('— Pilih unit —', ''), ...UORD.map((u) => new Option('UID ' + ULAB[u], u)));
     su.value = uid || '';
-    const giOfU = uid ? giAll.filter((g) => g.uid === uid && g.nF).sort((a, b) => giShort(a.nama).localeCompare(giShort(b.nama), 'id', { numeric: true })) : [];
+    // pilihan tipe aset: tipe yang ada di unit terpilih (atau Sumkal), dengan jumlahnya
+    const tpool = uid ? giAll.filter((g) => g.uid === uid) : giAll; const tcnt = new Map(); tpool.forEach((g) => tcnt.set(tipeOf(g), (tcnt.get(tipeOf(g)) || 0) + 1));
+    const tipe = p.hx_tipe && tcnt.has(p.hx_tipe) ? p.hx_tipe : null; tipeCur = tipe;
+    const st2 = $('hxm-f-tipe');
+    st2.replaceChildren(new Option(`Semua tipe (${fmt(tpool.length)})`, ''), ...[...tcnt].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([t, n]) => new Option(`${t} (${fmt(n)})`, t)));
+    st2.value = tipe || '';
+    const giOfU = uid ? giAll.filter((g) => g.uid === uid && g.nF && okT(g)).sort((a, b) => giShort(a.nama).localeCompare(giShort(b.nama), 'id', { numeric: true })) : [];
     const sg = $('hxm-f-gi');
     const gi = uid && giOfU.some((g) => g.aset === p.hx_gi) ? p.hx_gi : null;
     if (uid) {
@@ -403,9 +443,9 @@
     const tot = feeders.reduce((a, f) => ({ g: a.g + f.nG, t: a.t + f.nT, km: a.km + f.km, j: a.j + f.jauh + f.tanpa }), { g: 0, t: 0, km: 0, j: 0 });
     $('hxm-msg').textContent = gi
       ? `${giRow.nama} · ${ULAB[uid]}: ${fmt(feeders.length)} penyulang, ${fmt(tot.g)} gardu, ${fmt(tot.t)} trafo, ±${fmt(tot.km)} km garis.${giRow.ll ? '' : ' GI belum berkoordinat: garis dimulai dari gardu.'}${tot.j ? ` ${fmt(tot.j)} gardu koordinatnya keliru atau kosong.` : ''}`
-      : uid ? `${ULAB[uid]}: ${fmt(giOfU.length)} gardu induk, ${fmt(allF.length)} penyulang. Pilih gardu induk (atau klik titik GI di peta) untuk menampilkan penyulangnya.`
-        : `Sumkal: ${fmt(giAll.filter((g) => g.ll).length)} dari ${fmt(giAll.length)} GI berkoordinat. Pilih unit dan gardu induk untuk menampilkan penyulang.`;
-    const key = [uid, gi, p.hx_feeder, st.color, allF.length].join('|');
+      : uid ? `${ULAB[uid]}${tipe ? ' · ' + tipe : ''}: ${fmt(tpool.filter(okT).length)} aset, ${fmt(giOfU.length)} berpenyulang${tipe ? '' : `, ${fmt(allF.length)} penyulang`}. Pilih gardu induk (atau klik titik GI di peta) untuk menampilkan penyulangnya.`
+        : `Sumkal${tipe ? ' · ' + tipe : ''}: ${fmt(giAll.filter((g) => okT(g) && g.ll).length)} dari ${fmt(giAll.filter(okT).length)} aset berkoordinat. Pilih unit, tipe aset, dan gardu induk untuk menampilkan penyulang.`;
+    const key = [uid, gi, tipe, p.hx_feeder, st.color, allF.length].join('|');
     if (key !== selKey) { selKey = key; draw(); }
     map.invalidateSize();
     fitView(false);

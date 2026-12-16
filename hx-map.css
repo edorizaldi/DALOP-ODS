@@ -200,3 +200,21 @@
 }
 .hxm .hxm-note { font-size: 11.5px; margin-top: -2px; }
 .hxm .hxm-note { max-width: none; width: 100%; }
+/* sebaran tipe aset GI (panel kanan peta) */
+.hxm-pie { padding: 10px 12px 8px; border-bottom: 1px solid var(--color-border-line, #e3e6ea); }
+.hxm-pie-h { display: flex; flex-direction: column; gap: 1px; margin-bottom: 6px; }
+.hxm-pie-h b { font-size: 13px; }
+.hxm-pie-h span { font-size: 11px; color: var(--color-fg-muted); }
+.hxm-pie-b { display: flex; gap: 10px; align-items: center; }
+.hxm-pie-b svg { width: 120px; flex: 0 0 120px; height: auto; }
+.hxm-pie-b svg path { cursor: pointer; stroke: #fff; stroke-width: 1; }
+.hxm-pie-v { font-size: 20px; font-weight: 700; fill: var(--color-fg); }
+.hxm-pie-l { font-size: 9px; fill: var(--color-fg-muted); }
+.hxm-pie-leg { display: grid; gap: 1px; flex: 1; min-width: 0; max-height: 150px; overflow: auto; }
+.hxm-pie-i { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto 42px; gap: 6px; align-items: center; background: none; border: 0; padding: 2px 4px; border-radius: 4px; font: inherit; font-size: 11px; text-align: left; cursor: pointer; color: var(--color-fg); }
+.hxm-pie-i:hover { background: color-mix(in srgb, var(--color-fg) 6%, transparent); }
+.hxm-pie-i.on { background: color-mix(in srgb, #e8590c 14%, transparent); font-weight: 600; }
+.hxm-pie-i.dim { opacity: .45; }
+.hxm-pie-i i { width: 10px; height: 10px; border-radius: 50%; }
+.hxm-pie-i span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hxm-pie-i em { font-style: normal; color: var(--color-fg-muted); text-align: right; }
