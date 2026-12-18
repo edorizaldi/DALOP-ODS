@@ -265,12 +265,12 @@
     s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: X0, y: QY, w: W0, h: QH, rectRadius: 0.08, fill: { color: 'FFF7E0' }, line: { color: 'F2C14E', width: 1 }, objectName: 'Quick Summary latar' });
     s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: X0, y: QY, w: LW, h: QH, rectRadius: 0.08, fill: { color: '13254A' }, line: { color: '13254A' }, objectName: 'Quick Summary label latar' });
     s.addText([{ text: 'QUICK', options: { breakLine: true } }, { text: 'SUMMARY' }], { x: X0, y: QY, w: LW, h: QH, fontSize: 11, bold: true, color: 'FFC81E', align: 'center', valign: 'middle', margin: 0, isTextBox: true, objectName: 'Quick Summary label' });
-    const n = Math.min(3, items.length), cw = (W0 - LW - 0.1) / n;
+    // isi ringkasan: satu paragraf utuh (kalimat-kalimat disambung), bukan kotak terpisah
+    const runs = [];
     items.slice(0, 3).forEach((it, i) => {
-      const x = X0 + LW + 0.08 + i * cw;
-      if (i) s.addShape(pres.shapes.LINE, { x: x - 0.04, y: QY + 0.09, w: 0, h: QH - 0.18, line: { color: 'E8C56A', width: 1 }, objectName: `Quick Summary pemisah ${i}` });
-      s.addText([{ text: it.b + ' ', options: { bold: true, color: '1E5BC6' } }, { text: it.t, options: { color: '13254A' } }], { x: x + 0.04, y: QY + 0.02, w: cw - 0.12, h: QH - 0.04, fontSize: 9, fontFace: 'Arial', valign: 'middle', margin: 0, isTextBox: true, objectName: `Quick Summary ${i + 1}` });
+      runs.push({ text: (i ? ' ' : '') + it.b + ' ', options: { bold: true, color: '13254A' } }, { text: it.t, options: { color: '13254A' } });
     });
+    s.addText(runs, { x: X0 + LW + 0.14, y: QY + 0.02, w: W0 - LW - 0.24, h: QH - 0.04, fontSize: 9.5, fontFace: 'Arial', valign: 'middle', margin: 0, isTextBox: true, objectName: 'Quick Summary teks' });
   }
   function quickOf(n, X) {
     const m = X.m, B = BLN[m - 1], Bp = m > 1 ? BLN[m - 2] : null;
