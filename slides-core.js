@@ -283,9 +283,9 @@
       const cap = S.tm ? (2 - S.r / S.tm) * 100 : 0, aman = S.r <= S.tm;
       const ok = UIDS.filter((u) => X.data.units[u][k].r <= X.data.units[u][k].tm), bad = UIDS.filter((u) => !ok.includes(u));
       const sisa = S.t26 - S.r;
-      let t = `${K} Sumkal s.d. ${B} sebesar **${nf(S.r, 2)} ${un}**, ${aman ? 'masih di bawah' : 'melampaui'} target ${nf(S.tm, 2)} (capaian ${nf(cap, 2)}%)`;
-      t += !bad.length ? ', dan **seluruh 10 UID** juga berada di bawah target.' : !ok.length ? ', dan **seluruh UID** melampaui target.'
-        : `; **${ok.length} dari 10 UID** di bawah target, sedangkan ${daftar(bad.map((u) => SH[u]))} masih melampaui target.`;
+      let t = `${K} Sumkal s.d. ${B} sebesar **${nf(S.r, 2)} ${un}**, sehingga ${aman ? 'telah mencapai' : 'belum mencapai'} target ${nf(S.tm, 2)} (capaian ${nf(cap, 2)}%)`;
+      t += !bad.length ? ', dan **seluruh 10 UID** juga telah mencapai target.' : !ok.length ? ', dan **seluruh UID** belum mencapai target.'
+        : `; **${ok.length} dari 10 UID** telah mencapai target, sedangkan ${daftar(bad.map((u) => SH[u]))} belum mencapai target.`;
       t += sisa >= 0 ? ` Terhadap target tahunan ${nf(S.t26, 2)}, masih tersedia ruang **${nf(sisa, 2)} ${un}** hingga akhir 2026.`
         : ` Realisasi ini sudah **${nf(-sisa, 2)} ${un} di atas** target tahunan ${nf(S.t26, 2)}.`;
       return t;
@@ -297,7 +297,7 @@
       const srt = [...UIDS].sort((a, b) => bl[b][m - 1] - bl[a][m - 1]); const ks = [...UIDS].sort((a, b) => ku[b][m - 1] - ku[a][m - 1]);
       let t = `${K} Sumkal bulan ${B} sebesar **${fm(now)} ${un}**${prv != null ? `, ${arah(now, prv, fm)} dibanding ${Bp}` : ''}.`;
       t += ` Pada bulan ini, nilai tertinggi ada di ${SH[srt[0]]} (${fm(bl[srt[0]][m - 1])}) dan terendah di ${SH[srt[9]]} (${fm(bl[srt[9]][m - 1])}).`;
-      t += ` Secara kumulatif, Sumkal mencapai **${f2(kum)}**, ${kum <= T.tm ? 'masih di bawah' : 'melampaui'} target s.d. ${B} ${f2(T.tm)}, dengan kumulatif tertinggi di ${SH[ks[0]]} (${f2(ku[ks[0]][m - 1])}).`;
+      t += ` Secara kumulatif, Sumkal sebesar **${f2(kum)}** sehingga ${kum <= T.tm ? 'telah mencapai' : 'belum mencapai'} target s.d. ${B} ${f2(T.tm)}, dengan kumulatif tertinggi di ${SH[ks[0]]} (${f2(ku[ks[0]][m - 1])}).`;
       return t;
     }
     if (n === 5 || n === 11 || n === 12) {
