@@ -230,7 +230,7 @@
   // huruf, tabel, grafik) agar pita muat tanpa mengubah susunan slide.
   const SH = { ACEH: 'Aceh', SUMUT: 'Sumut', SUMBAR: 'Sumbar', RKR: 'RKR', S2JB: 'S2JB', BABEL: 'Babel', LAMPUNG: 'Lampung', KALBAR: 'Kalbar', KALSELTENG: 'KSKT', KALTIMRA: 'Kaltimra' };
   const QHDR = new Set(['Judul', 'Subjudul', 'Periode', 'Periode latar', 'Satuan', 'Tanggal', 'Tanggal latar', 'Kriteria']);
-  const QH = 0.56;
+  const QH = 0.66;
   function addQuick(pres, s, items) {
     const EMU = 914400, isE = (v) => typeof v === 'number' && v > 100, rd = (v) => (isE(v) ? v / EMU : v || 0);
     const objs = s._slideObjects.filter((o) => o.options && typeof o.options.y === 'number');
@@ -260,14 +260,11 @@
         });
       }
     }
-    // pita
-    const X0 = 0.3, W0 = 12.73, LW = 1.5;
-    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: X0, y: QY, w: W0, h: QH, rectRadius: 0.08, fill: { color: 'FFF7E0' }, line: { color: 'F2C14E', width: 1 }, objectName: 'Quick Summary latar' });
-    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: X0, y: QY, w: LW, h: QH, rectRadius: 0.08, fill: { color: '13254A' }, line: { color: '13254A' }, objectName: 'Quick Summary label latar' });
-    s.addText([{ text: 'QUICK', options: { breakLine: true } }, { text: 'SUMMARY' }], { x: X0, y: QY, w: LW, h: QH, fontSize: 11, bold: true, color: 'FFC81E', align: 'center', valign: 'middle', margin: 0, isTextBox: true, objectName: 'Quick Summary label' });
+    // ringkasan: teks polos tanpa label dan tanpa latar, selebar area isi slide
+    const X0 = 0.3, W0 = 12.73;
     // isi ringkasan: satu paragraf utuh; bagian di antara ** ditebalkan
     const runs = String(items).split('**').map((t, i) => ({ text: t, options: { bold: i % 2 === 1, color: '13254A' } })).filter((r) => r.text);
-    s.addText(runs, { x: X0 + LW + 0.14, y: QY + 0.02, w: W0 - LW - 0.24, h: QH - 0.04, fontSize: 9, fontFace: 'Arial', valign: 'middle', margin: 0, isTextBox: true, objectName: 'Quick Summary teks' });
+    s.addText(runs, { x: X0, y: QY, w: W0, h: QH, fontSize: 11.5, fontFace: 'Arial', valign: 'middle', margin: 0, isTextBox: true, objectName: 'Quick Summary teks' });
   }
   // Ringkasan sebagai satu paragraf kohesif; bagian di antara ** ditebalkan.
   function quickOf(n, X) {
