@@ -212,7 +212,7 @@
           await CORE[it.n]();
           // Quick Summary di atas isi slide (ringkasan otomatis dari data slide itu)
           let q = null; try { q = quickOf(it.n, QX); } catch (e) { q = null; }
-          if (q && q.length) addQuick(pres, pres._slides[pres._slides.length - 1], q);
+          if (q) addQuick(pres, pres._slides[pres._slides.length - 1], q);
         }
         else if (it.k === 'img') {
           const s = pres.addSlide(); s.background = { color: 'FFFFFF' };
@@ -230,7 +230,7 @@
   // huruf, tabel, grafik) agar pita muat tanpa mengubah susunan slide.
   const SH = { ACEH: 'Aceh', SUMUT: 'Sumut', SUMBAR: 'Sumbar', RKR: 'RKR', S2JB: 'S2JB', BABEL: 'Babel', LAMPUNG: 'Lampung', KALBAR: 'Kalbar', KALSELTENG: 'KSKT', KALTIMRA: 'Kaltimra' };
   const QHDR = new Set(['Judul', 'Subjudul', 'Periode', 'Periode latar', 'Satuan', 'Tanggal', 'Tanggal latar', 'Kriteria']);
-  const QH = 0.5;
+  const QH = 0.56;
   function addQuick(pres, s, items) {
     const EMU = 914400, isE = (v) => typeof v === 'number' && v > 100, rd = (v) => (isE(v) ? v / EMU : v || 0);
     const objs = s._slideObjects.filter((o) => o.options && typeof o.options.y === 'number');
@@ -265,105 +265,103 @@
     s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: X0, y: QY, w: W0, h: QH, rectRadius: 0.08, fill: { color: 'FFF7E0' }, line: { color: 'F2C14E', width: 1 }, objectName: 'Quick Summary latar' });
     s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: X0, y: QY, w: LW, h: QH, rectRadius: 0.08, fill: { color: '13254A' }, line: { color: '13254A' }, objectName: 'Quick Summary label latar' });
     s.addText([{ text: 'QUICK', options: { breakLine: true } }, { text: 'SUMMARY' }], { x: X0, y: QY, w: LW, h: QH, fontSize: 11, bold: true, color: 'FFC81E', align: 'center', valign: 'middle', margin: 0, isTextBox: true, objectName: 'Quick Summary label' });
-    // isi ringkasan: satu paragraf utuh (kalimat-kalimat disambung), bukan kotak terpisah
-    const runs = [];
-    items.slice(0, 3).forEach((it, i) => {
-      runs.push({ text: (i ? ' ' : '') + it.b + ' ', options: { bold: true, color: '13254A' } }, { text: it.t, options: { color: '13254A' } });
-    });
-    s.addText(runs, { x: X0 + LW + 0.14, y: QY + 0.02, w: W0 - LW - 0.24, h: QH - 0.04, fontSize: 9.5, fontFace: 'Arial', valign: 'middle', margin: 0, isTextBox: true, objectName: 'Quick Summary teks' });
+    // isi ringkasan: satu paragraf utuh; bagian di antara ** ditebalkan
+    const runs = String(items).split('**').map((t, i) => ({ text: t, options: { bold: i % 2 === 1, color: '13254A' } })).filter((r) => r.text);
+    s.addText(runs, { x: X0 + LW + 0.14, y: QY + 0.02, w: W0 - LW - 0.24, h: QH - 0.04, fontSize: 9, fontFace: 'Arial', valign: 'middle', margin: 0, isTextBox: true, objectName: 'Quick Summary teks' });
   }
+  // Ringkasan sebagai satu paragraf kohesif; bagian di antara ** ditebalkan.
   function quickOf(n, X) {
     const m = X.m, B = BLN[m - 1], Bp = m > 1 ? BLN[m - 2] : null;
     const n0 = (v) => nf(v, 0), p1 = (v) => nf(v, 1) + '%';
-    const chg = (a, b, fm) => (b == null ? '' : a > b ? `naik ${fm(a - b)}` : a < b ? `turun ${fm(b - a)}` : 'sama');
-    const chgP = (a, b) => (!b ? '' : `${a >= b ? 'naik' : 'turun'} ${p1(Math.abs(a - b) / b * 100)}`);
+    const arah = (a, b, fm) => (a > b ? `naik ${fm(a - b)}` : a < b ? `turun ${fm(b - a)}` : 'sama');
+    const arahP = (a, b) => (!b ? '' : a === b ? 'sama' : `${a > b ? 'naik' : 'turun'} ${p1(Math.abs(a - b) / b * 100)}`);
     const sum = (a) => (a || []).reduce((x, y) => x + y, 0);
     const lab = (c) => (c === '(kosong)' ? 'Tidak ada keterangan' : c);
+    const daftar = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' dan ' + a[a.length - 1]);
     if (n === 1 || n === 2) {
-      const k = n === 1 ? 'saidi' : 'saifi', un = n === 1 ? 'menit/plg' : 'kali/plg', S = X.data.units.SUMKAL[k];
-      const cap = S.tm ? (2 - S.r / S.tm) * 100 : 0;
+      const k = n === 1 ? 'saidi' : 'saifi', K = k.toUpperCase(), un = n === 1 ? 'menit/plg' : 'kali/plg', S = X.data.units.SUMKAL[k];
+      const cap = S.tm ? (2 - S.r / S.tm) * 100 : 0, aman = S.r <= S.tm;
       const ok = UIDS.filter((u) => X.data.units[u][k].r <= X.data.units[u][k].tm), bad = UIDS.filter((u) => !ok.includes(u));
       const sisa = S.t26 - S.r;
-      return [
-        { b: `Sumkal ${S.r <= S.tm ? 'di bawah' : 'melampaui'} target:`, t: `realisasi ${nf(S.r, 2)} vs target s.d. ${B} ${nf(S.tm, 2)} ${un} (capaian ${nf(cap, 2)}%).` },
-        { b: `${ok.length} dari 10 UID`, t: `di bawah target s.d. ${B}${bad.length ? `; melampaui target: ${bad.map((u) => SH[u]).join(', ')}.` : '.'}` },
-        sisa >= 0 ? { b: 'Ruang ke target 2026:', t: `${nf(sisa, 2)} ${un} lagi sampai batas target tahunan ${nf(S.t26, 2)}.` }
-          : { b: 'Target 2026 terlampaui:', t: `realisasi sudah ${nf(-sisa, 2)} ${un} di atas target tahunan ${nf(S.t26, 2)}.` },
-      ];
+      let t = `${K} Sumkal s.d. ${B} sebesar **${nf(S.r, 2)} ${un}**, ${aman ? 'masih di bawah' : 'melampaui'} target ${nf(S.tm, 2)} (capaian ${nf(cap, 2)}%)`;
+      t += !bad.length ? ', dan **seluruh 10 UID** juga berada di bawah target.' : !ok.length ? ', dan **seluruh UID** melampaui target.'
+        : `; **${ok.length} dari 10 UID** di bawah target, sedangkan ${daftar(bad.map((u) => SH[u]))} masih melampaui target.`;
+      t += sisa >= 0 ? ` Terhadap target tahunan ${nf(S.t26, 2)}, masih tersedia ruang **${nf(sisa, 2)} ${un}** hingga akhir 2026.`
+        : ` Realisasi ini sudah **${nf(-sisa, 2)} ${un} di atas** target tahunan ${nf(S.t26, 2)}.`;
+      return t;
     }
     if (n === 3 || n === 4) {
-      const k = n === 3 ? 'saidi' : 'saifi', un = n === 3 ? 'menit/plg' : 'kali/plg', md = n === 3 ? 2 : 3, fm = (v) => nf(v, md), f2 = (v) => nf(v, 2);
+      const k = n === 3 ? 'saidi' : 'saifi', K = k.toUpperCase(), un = n === 3 ? 'menit/plg' : 'kali/plg', md = n === 3 ? 2 : 3, fm = (v) => nf(v, md), f2 = (v) => nf(v, 2);
       const bl = X.data3[k].bln, ku = X.data3[k].kum, T = X.data.units.SUMKAL[k];
-      const now = bl.SUMKAL[m - 1], prv = m > 1 ? bl.SUMKAL[m - 2] : null;
+      const now = bl.SUMKAL[m - 1], prv = m > 1 ? bl.SUMKAL[m - 2] : null, kum = ku.SUMKAL[m - 1];
       const srt = [...UIDS].sort((a, b) => bl[b][m - 1] - bl[a][m - 1]); const ks = [...UIDS].sort((a, b) => ku[b][m - 1] - ku[a][m - 1]);
-      return [
-        { b: `Sumkal ${B}:`, t: `${fm(now)} ${un}${prv != null ? `, ${chg(now, prv, fm)} dari ${Bp}` : ''}.` },
-        { b: `UID ${B}:`, t: `tertinggi ${SH[srt[0]]} ${fm(bl[srt[0]][m - 1])}, terendah ${SH[srt[9]]} ${fm(bl[srt[9]][m - 1])} ${un}.` },
-        { b: 'Kumulatif Sumkal:', t: `${f2(ku.SUMKAL[m - 1])} vs target s.d. ${B} ${f2(T.tm)}; tertinggi ${SH[ks[0]]} ${f2(ku[ks[0]][m - 1])}.` },
-      ];
+      let t = `${K} Sumkal bulan ${B} sebesar **${fm(now)} ${un}**${prv != null ? `, ${arah(now, prv, fm)} dibanding ${Bp}` : ''}.`;
+      t += ` Pada bulan ini, nilai tertinggi ada di ${SH[srt[0]]} (${fm(bl[srt[0]][m - 1])}) dan terendah di ${SH[srt[9]]} (${fm(bl[srt[9]][m - 1])}).`;
+      t += ` Secara kumulatif, Sumkal mencapai **${f2(kum)}**, ${kum <= T.tm ? 'masih di bawah' : 'melampaui'} target s.d. ${B} ${f2(T.tm)}, dengan kumulatif tertinggi di ${SH[ks[0]]} (${f2(ku[ks[0]][m - 1])}).`;
+      return t;
     }
     if (n === 5 || n === 11 || n === 12) {
       const d = X.data5, P = sum(d.mon.P), S = sum(d.mon.S), Cn = sum(d.mon.C), ps = n !== 5;
       const tot = P + S + (ps ? 0 : Cn), mt = (i) => d.mon.P[i] + d.mon.S[i] + (ps ? 0 : d.mon.C[i]);
       const ut = (u) => d.uid[u].P + d.uid[u].S + (ps ? 0 : d.uid[u].C); const srt = [...UIDS].sort((a, b) => ut(b) - ut(a));
-      return [
-        { b: `Total ${n0(tot)} kali`, t: ps ? `Jan–${B}: sesaat ${n0(S)} (${p1(S / tot * 100)}), permanen ${n0(P)} (${p1(P / tot * 100)}).` : `Jan–${B}: sesaat ${p1(S / tot * 100)}, permanen ${p1(P / tot * 100)}, cleansing ${p1(Cn / tot * 100)}; event koreksi ${n0(sum(d.mon.K))}.` },
-        { b: `${B}:`, t: `${n0(mt(m - 1))} kali${m > 1 ? `, ${chgP(mt(m - 1), mt(m - 2))} dari ${Bp}` : ''}.` },
-        { b: 'Terbanyak:', t: `${SH[srt[0]]} ${n0(ut(srt[0]))} (${p1(ut(srt[0]) / tot * 100)} Sumkal), lalu ${SH[srt[1]]} ${n0(ut(srt[1]))} dan ${SH[srt[2]]} ${n0(ut(srt[2]))}.` },
-      ];
+      let t = `Sepanjang Januari–${B} terjadi **${n0(tot)} kali** gangguan penyulang, `;
+      t += ps ? `didominasi gangguan sesaat ${n0(S)} kali (${p1(S / tot * 100)}), sementara permanen ${n0(P)} kali (${p1(P / tot * 100)}).`
+        : `didominasi gangguan sesaat (${p1(S / tot * 100)}), disusul permanen (${p1(P / tot * 100)}) dan data cleansing (${p1(Cn / tot * 100)}); di luar itu tercatat ${n0(sum(d.mon.K))} event koreksi.`;
+      t += ` Pada ${B} sendiri tercatat ${n0(mt(m - 1))} kali${m > 1 ? `, ${arahP(mt(m - 1), mt(m - 2))} dari ${Bp}` : ''}.`;
+      t += ` Kontributor terbesar adalah **${SH[srt[0]]}** dengan ${n0(ut(srt[0]))} kali (${p1(ut(srt[0]) / tot * 100)} Sumkal), diikuti ${SH[srt[1]]} (${n0(ut(srt[1]))}) dan ${SH[srt[2]]} (${n0(ut(srt[2]))}).`;
+      return t;
     }
     if (n === 6 || (n >= 13 && n <= 18)) {
       const U = { 13: 'S2JB', 14: 'KALBAR', 15: 'KALSELTENG', 16: 'KALTIMRA', 17: 'RKR', 18: 'KALTIMRA' }[n], PM = n === 18;
       const d = U ? (PM ? X.data6p : X.data6u)[U] : X.data6; const tot = sum(d.mon); if (!tot) return null;
       const cs = Object.keys(d.cause).map((c) => [c, sum(d.cause[c])]).sort((a, b) => b[1] - a[1]);
       const di = cs.find((c) => c[0] === 'Dalam Investigasi'); const iv = Object.keys(d.inv).map((u) => [u, sum(d.inv[u])]).sort((a, b) => b[1] - a[1]);
-      const out = [
-        { b: `Total ${n0(tot)} ${PM ? 'gangguan permanen' : 'kejadian'}`, t: `Jan–${B}; ${B} ${n0(d.mon[m - 1])}${m > 1 ? `, ${chgP(d.mon[m - 1], d.mon[m - 2])} dari ${Bp}` : ''}.` },
-        { b: 'Penyebab terbesar:', t: cs.slice(0, 2).map((c) => `${lab(c[0])} ${n0(c[1])} (${p1(c[1] / tot * 100)})`).join(', ') + '.' },
-      ];
-      if (di && di[1] && iv.length) out.push({ b: 'Dalam Investigasi:', t: `${n0(di[1])} (${p1(di[1] / tot * 100)}), terbanyak di ${U ? 'UP3 ' + iv[0][0] : 'UID ' + (SH[iv[0][0]] || iv[0][0])} ${n0(iv[0][1])}.` });
-      else if (cs[2]) out.push({ b: 'Berikutnya:', t: `${lab(cs[2][0])} ${n0(cs[2][1])} (${p1(cs[2][1] / tot * 100)}).` });
-      return out;
+      const pc = (c) => `${lab(c[0])} (${n0(c[1])} kejadian, ${p1(c[1] / tot * 100)})`;
+      const wil = U ? (iv.length ? 'UP3 ' + iv[0][0] : '') : iv.length ? 'UID ' + (SH[iv[0][0]] || iv[0][0]) : '';
+      let t = `Sepanjang Januari–${B} tercatat **${n0(tot)} ${PM ? 'gangguan permanen' : 'kejadian gangguan'}**${U ? ` di UID ${SH[U]}` : ''}${d.mon[m - 1] ? `, dengan ${n0(d.mon[m - 1])} kejadian pada ${B}${m > 1 && d.mon[m - 2] ? ` (${arahP(d.mon[m - 1], d.mon[m - 2])} dari ${Bp})` : ''}` : `, namun belum ada kejadian tercatat pada ${B}`}.`;
+      t += ` Penyebab terbesar adalah **${pc(cs[0])}**${cs[1] ? `, disusul ${pc(cs[1])}` : ''}.`;
+      if (di && di[1] && iv.length) {
+        t += di === cs[0] ? ` Karena porsi terbesar masih berstatus Dalam Investigasi, penuntasan investigasi perlu diprioritaskan, terutama di ${wil} (${n0(iv[0][1])} kejadian).`
+          : di === cs[1] ? ` Kejadian Dalam Investigasi tersebut paling banyak di ${wil} (${n0(iv[0][1])}), sehingga perlu segera dituntaskan.`
+          : ` Selain itu, ${n0(di[1])} kejadian (${p1(di[1] / tot * 100)}) masih Dalam Investigasi, terbanyak di ${wil} (${n0(iv[0][1])}).`;
+      } else if (cs[2]) t += ` Penyebab berikutnya adalah ${pc(cs[2])}.`;
+      return t;
     }
     if (n === 7) {
       const rows = X.D.workplan || []; const get = (u, k) => rows.find((r) => r.wil === 'SUMKAL' && r.unit === u && r.program === k);
       const PG = [['pdkb', 'PDKB'], ['tebang', 'Tebang Tuntas'], ['pangkas', 'Pangkas (ROW)'], ['proteksi', 'Optimasi Proteksi'], ['binatang', 'Penghalang Binatang']];
       const rt = PG.map(([k, h]) => { const v = get('TOTAL', k); return { h, k, r: v && v.target ? v.realisasi / v.target : null }; }).filter((x) => x.r != null);
-      if (!rt.length) return null; const srt = [...rt].sort((a, b) => a.r - b.r);
+      if (!rt.length) return null; const srt = [...rt].sort((a, b) => a.r - b.r), hi = srt[srt.length - 1], lo = srt[0];
       const units = UIDS.filter((u) => rows.some((r) => r.wil === 'SUMKAL' && r.unit === u));
       const low = units.filter((u) => PG.some(([k]) => { const v = get(u, k); return v && v.target && v.realisasi / v.target < 0.9; }));
-      return [
-        { b: `${rt.filter((x) => x.r >= 1).length} dari ${rt.length} program`, t: 'Sumkal sudah mencapai target (≥ 100%).' },
-        { b: 'Capaian:', t: `tertinggi ${srt[srt.length - 1].h} ${p1(srt[srt.length - 1].r * 100)}, terendah ${srt[0].h} ${p1(srt[0].r * 100)}.` },
-        { b: `${low.length} unit induk`, t: low.length ? `punya program < 90%: ${low.map((u) => SH[u]).join(', ')}.` : 'semua program ≥ 90%.' },
-      ];
+      let t = `**${rt.filter((x) => x.r >= 1).length} dari ${rt.length} program** work plan Sumkal sudah mencapai target, dengan capaian tertinggi ${hi.h} (${p1(hi.r * 100)}) dan terendah ${lo.h} (${p1(lo.r * 100)}).`;
+      t += low.length ? ` ${rt.every((x) => x.r >= 1) ? 'Meski demikian, perhatian' : 'Perhatian'} perlu diberikan pada **${low.length} unit induk** yang masih memiliki program di bawah 90%, yaitu ${daftar(low.map((u) => SH[u]))}.` : ' Seluruh unit induk sudah mencapai minimal 90% di setiap program.';
+      return t;
     }
     if (n === 8) {
-      const S = kondisiSnap(X.A.kondisi); if (!S) return null; const t = S.tot || {}; const mw = (v) => (v == null || !isFinite(+v) ? '–' : nf(+v, 0) + ' MW');
-      return [
-        { b: 'Total grid:', t: `DMP ${mw(t.dmp)}, beban puncak ${mw(t.bp)}, cadangan ${mw(t.cad)}${t.st ? ` (${t.st.toLowerCase()})` : ''}.` },
-        { b: 'Status sistem:', t: `grid ${S.grid.siaga} siaga, ${S.grid.defisit} defisit; isolated ${n0(S.isol.siaga)} siaga, ${S.isol.defisit} defisit.` },
-        S.nDef ? { b: `${n0(S.nDef)} sistem defisit:`, t: S.def4 ? `${n0(S.def4)} di antaranya sudah lebih dari 4 hari.` : 'semuanya belum lebih dari 4 hari.' } : { b: 'Tidak ada', t: 'sistem defisit pada tanggal ini.' },
-      ];
+      const S = kondisiSnap(X.A.kondisi); if (!S) return null; const g = S.tot || {}; const mw = (v) => (v == null || !isFinite(+v) ? '–' : nf(+v, 0) + ' MW');
+      let t = `Grid Sumkal memiliki DMP ${mw(g.dmp)} dengan beban puncak ${mw(g.bp)}, sehingga cadangan **${mw(g.cad)}**${g.st ? ` (${g.st.toLowerCase()})` : ''}.`;
+      const st2 = (si, de) => `${n0(si)} siaga dan ${de ? n0(de) + ' defisit' : 'tidak ada yang defisit'}`;
+      t += ` Saat ini sistem grid tercatat ${st2(S.grid.siaga, S.grid.defisit)}, sementara sistem isolated ${st2(S.isol.siaga, S.isol.defisit)}.`;
+      t += !S.nDef ? ' Tidak ada sistem yang berstatus defisit.' : S.def4 ? ` Dari **${n0(S.nDef)} sistem defisit** tersebut, ${n0(S.def4)} sudah berlangsung lebih dari 4 hari.` : ' Sistem defisit tersebut seluruhnya belum berlangsung lebih dari 4 hari.';
+      return t;
     }
     if (n === 9) {
-      const S = isolatedSnap(X.A.kondisi); if (!S) return null; const t = S.tot;
+      const S = isolatedSnap(X.A.kondisi); if (!S) return null; const g = S.tot;
       const dU = S.U.filter((u) => u.d).sort((a, b) => b.d - a.d);
-      return [
-        { b: `${n0(t.t)} sistem isolated:`, t: `${n0(t.n)} normal, ${n0(t.si)} siaga, ${n0(t.d)} defisit${t.ne ? `, ${n0(t.ne)} tanpa data` : ''}.` },
-        { b: `${n0(t.lt)} sistem (${p1(t.t ? t.lt / t.t * 100 : 0)})`, t: 'menyala kurang dari 24 jam.' },
-        dU.length ? { b: 'Defisit terbanyak:', t: dU.slice(0, 2).map((u) => `${IUSHORT[u.u] || u.u} ${n0(u.d)}`).join(', ') + ' sistem.' } : { b: 'Tidak ada', t: 'sistem isolated defisit.' },
-      ];
+      let t = `Dari **${n0(g.t)} sistem isolated**, ${n0(g.n)} berstatus normal, ${n0(g.si)} siaga, dan ${n0(g.d)} defisit${g.ne ? `, sedangkan ${n0(g.ne)} belum ada data` : ''}.`;
+      t += ` Sebanyak **${n0(g.lt)} sistem (${p1(g.t ? g.lt / g.t * 100 : 0)})** masih menyala kurang dari 24 jam`;
+      t += dU.length ? `, dan defisit terbanyak berada di ${daftar(dU.slice(0, 2).map((u) => `${IUSHORT[u.u] || u.u} (${n0(u.d)} sistem)`))}.` : ', dan tidak ada sistem isolated yang defisit.';
+      return t;
     }
     if (n === 10) {
       const H = X.A.hi; if (!H || !H.sum) return null; const S = H.sum, P = H.prevSum || {};
-      const ku = UIDS.filter((u) => H.units[u]).sort((a, b) => H.units[b].k - H.units[a].k);
-      return [
-        { b: `${n0(S.k)} penyulang kronis`, t: `(${p1(S.t ? S.k / S.t * 100 : 0)}), ${n0(S.s)} sakit, ${n0(S.h)} sehat dari ${n0(S.t)} penyulang terganggu.` },
-        H.prevM ? (H.berjalan ? { b: `${BLN[H.bulan - 1]} masih berjalan`, t: `(s.d. tanggal ${+String(H.sampai).slice(8)}); ${BLN[H.prevM - 1]} sebulan penuh: ${n0(P.k || 0)} kronis, ${n0(P.s || 0)} sakit.` }
-          : { b: `Dibanding ${BLN[H.prevM - 1]}:`, t: `kronis ${chg(S.k, P.k || 0, n0) || 'sama'} (dari ${n0(P.k || 0)} penyulang).` }) : null,
-        ku.length ? { b: 'Kronis terbanyak:', t: ku.slice(0, 3).map((u) => `${SH[u]} ${n0(H.units[u].k)}`).join(', ') + '.' } : null,
-      ].filter(Boolean);
+      const ku = UIDS.filter((u) => H.units[u] && H.units[u].k).sort((a, b) => H.units[b].k - H.units[a].k);
+      let t = `Dari ${n0(S.t)} penyulang terganggu, **${n0(S.k)} penyulang (${p1(S.t ? S.k / S.t * 100 : 0)}) berstatus kronis**, ${n0(S.s)} sakit, dan ${n0(S.h)} sehat.`;
+      if (H.prevM) t += H.berjalan ? ` Karena ${BLN[H.bulan - 1]} masih berjalan (s.d. tanggal ${+String(H.sampai).slice(8)}), sebagai pembanding ${BLN[H.prevM - 1]} sebulan penuh mencatat ${n0(P.k || 0)} kronis dan ${n0(P.s || 0)} sakit.`
+        : ` Dibanding ${BLN[H.prevM - 1]}, jumlah penyulang kronis ${(S.k === (P.k || 0)) ? 'tetap' : arah(S.k, P.k || 0, n0)} (sebelumnya ${n0(P.k || 0)}).`;
+      if (ku.length) t += ` Penyulang kronis paling banyak berada di ${daftar(ku.slice(0, 3).map((u) => `${SH[u]} (${n0(H.units[u].k)})`))}.`;
+      return t;
     }
     return null;
   }
