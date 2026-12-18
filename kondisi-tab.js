@@ -106,10 +106,10 @@ let RAWAN=[],RIWAYAT=[];
 loadData({meta:window.__D.kondisi_meta,day:window.__D.kondisi_day,mon:window.__D.kondisi_mon,rawan:window.__D.kondisi_rawan,riwayat:window.__D.kondisi_riwayat});
 function renderAgg(){
   const h=document.getElementById('ks-h1');if(h)h.textContent='Kondisi Sistem SUMKAL';const eb=document.getElementById('ks-eb-m');if(eb)eb.textContent=perLabel(FILEMAX,false);
-  const lt=ISO.filter(r=>r.j<24).length;
+  // jumlah sistem grid/isolated dari kolom SISTEM NERDA HARIAN (baris total dan subsistem bertanda "-" tidak dihitung)
+  const nG=D.filter(r=>r.s==='GRID'&&!/^TOTAL/.test(r.n)&&!/^\s*-/.test(r.n)).length;
   document.getElementById('ks-agg').innerHTML=[
-    ['4','sistem grid (7 subsistem)',''],[nf(ISO.length),'sistem isolated',''],[nf(lt),'isolated < 24 jam','hot'],
-    [pc(lt/ISO.length),'porsi < 24 jam',''],[String(UNITS.length),'unit induk','']]
+    [nf(nG),'sistem grid',''],[nf(ISO.length),'sistem isolated','']]
     .map(([a,b,c])=>`<div><b class="${c}">${a}</b><span>${b}</span></div>`).join('');
 }
 // ---------- grid ----------
