@@ -25,9 +25,10 @@ function applyDay(){
 function renderDate(){
   const el=document.getElementById('ks-d-sel');el.min=isoOf(DMIN);el.max=isoOf(DMAX);el.value=isoOf(SELD);
   document.getElementById('ks-d-prev').disabled=SELD<=DMIN;document.getElementById('ks-d-next').disabled=SELD>=DMAX;
-  const nh=D.filter(r=>r.has&&r.n!=='TOTAL SISTEM GRID').length;
+  // lapisan Laporan DJK: hanya sistem bertanda DJK di kolom DJK/NON DJK yang dihitung
+  const nh=(mv.l===2?DJK:D).filter(r=>r.has&&r.n!=='TOTAL SISTEM GRID').length;
   const tag=SELD===TODAYOFF-1?' (H-1)':SELD===TODAYOFF?' (hari ini)':'';
-  document.getElementById('ks-d-info').innerHTML=(jumpNote?`<b>${esc(jumpNote)}</b> `:'')+(nh?`${nh} sistem punya data pada tanggal ini.`:`Belum ada data untuk tanggal ini. Data file terisi sampai ${fd(FILEMAX,1)}. <button type="button" class="linkbtn" id="ks-d-last">Lihat ${fd(FILEMAX)}</button>`);
+  document.getElementById('ks-d-info').innerHTML=(jumpNote?`<b>${esc(jumpNote)}</b> `:'')+(nh?`${nh} sistem${mv.l===2?' laporan DJK':''} punya data pada tanggal ini.`:`Belum ada data untuk tanggal ini. Data file terisi sampai ${fd(FILEMAX,1)}. <button type="button" class="linkbtn" id="ks-d-last">Lihat ${fd(FILEMAX)}</button>`);
   renderTake(tag);
 }
 // lapisan aktif: 0 = sistem isolated, 1 = sistem grid, 2 = laporan DJK (sistem grid dan isolated yang dilaporkan ke DJK)
@@ -45,7 +46,8 @@ function renderTake(tag){
   const b=x=>`<b>${esc(x)}</b>`;const nm=r=>djkName(r);
   let t;
   if(!has.length)t=`Belum ada data ${LT} pada ${b(fd(SELD,1)+tag)}. Data terakhir terisi ${b(fd(FILEMAX,1))}.`;
-  else{t=`Pada ${b(fd(SELD,1)+tag)}, ${b(nd.length)} ${LT} defisit dan ${b(ns.length)} siaga dari ${has.length} yang punya data.`;
+  else{t=mv.l===2?`Pada ${b(fd(SELD,1)+tag)}, ${b(nd.length)} sistem dilaporkan defisit dan ${b(ns.length)} siaga dari ${has.length} sistem yang terpantau.`
+    :`Pada ${b(fd(SELD,1)+tag)}, ${b(nd.length)} ${LT} defisit dan ${b(ns.length)} siaga dari ${has.length} yang punya data.`;
     if(nd.length)t+=` Defisit: <span class="neg">${nd.slice(0,4).map(r=>esc(nm(r))).join(', ')}${nd.length>4?`, dan ${nd.length-4} lainnya`:''}</span>.`;
     if(mv.l===1){const tot=gridTotal();if(tot.has)t+=` Cadangan grid SUMKAL ${b(nf(tot.cad,1)+' MW')}${tot.full?'':' (tanpa Batam–Bintan; sebagian sistem tanpa data)'}.`;t+=esc(asofTxt());}
     if(has.length<pool.length)t+=` ${pool.length-has.length} ${LT} belum punya data.`;}
@@ -56,7 +58,7 @@ function renderTake(tag){
   document.getElementById('ks-qs').innerHTML=has.length?
     `<div class="ks-q"><span>Total daya mampu pasok (DMP)</span><b>${dg(sDmp)}<i>MW</i></b></div>`+
     `<div class="ks-q"><span>Total beban puncak (BP)</span><b>${dg(sBp)}<i>MW</i></b></div>`+
-    `<p class="ks-qn">Cadangan <b class="${cad<0?'neg':''}">${dg(cad)} MW</b> · dari ${has.length} ${mv.l===1?'sistem grid utama':mv.l===2?'sistem laporan DJK':'sistem'} yang punya data</p>`
+    `<p class="ks-qn">Cadangan <b class="${cad<0?'neg':''}">${dg(cad)} MW</b> · dari ${has.length} ${mv.l===1?'sistem grid utama yang punya data':mv.l===2?'sistem yang terpantau':'sistem yang punya data'}</p>`
     :`<div class="ks-q"><span>Total daya mampu pasok (DMP)</span><b>–</b></div><div class="ks-q"><span>Total beban puncak (BP)</span><b>–</b></div>`;
   const gv=document.getElementById('ks-gauge-v');gv.textContent=has.length?String(nd.length):'–';gv.className='ss-gauge-val'+(nd.length?' neg':'');
   document.getElementById('ks-gauge-c').innerHTML=has.length?`${LT} defisit<br>${fd(SELD)}`:`belum ada data<br>${fd(SELD)}`;
