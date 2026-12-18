@@ -4,7 +4,7 @@
 'use strict';
 const KS=document.getElementById('kondisi');
 const BLNF=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-let KY=2026,KM=10,D=[],MON=[],ISO=[],UNITS=[],GSYS=[],FILEMAX=0,TODAYOFF=0,DMAX=31,SELD=null;
+let KY=2026,KM=10,D=[],MON=[],ISO=[],UNITS=[],GSYS=[],DJK=[],FILEMAX=0,TODAYOFF=0,DMAX=31,SELD=null;
 const DMIN=1;
 const BASED=()=>new Date(KY,KM-1,0);
 const SCODE=['NORMAL','SIAGA','DEFISIT'];
@@ -30,12 +30,16 @@ function renderDate(){
   document.getElementById('ks-d-info').innerHTML=(jumpNote?`<b>${esc(jumpNote)}</b> `:'')+(nh?`${nh} sistem punya data pada tanggal ini.`:`Belum ada data untuk tanggal ini. Data file terisi sampai ${fd(FILEMAX,1)}. <button type="button" class="linkbtn" id="ks-d-last">Lihat ${fd(FILEMAX)}</button>`);
   renderTake(tag);
 }
+// lapisan aktif: 0 = sistem isolated, 1 = sistem grid, 2 = laporan DJK (sistem grid dan isolated yang dilaporkan ke DJK)
+const LPOOL=()=>mv.l===1?GSYS:mv.l===2?DJK:ISO;
+const LTX=()=>mv.l===1?'sistem grid':mv.l===2?'sistem laporan DJK':'sistem isolated';
+const djkName=r=>r.s==='GRID'?gName(r.n):r.n.replace(/\s*\(.*?\)\s*/g,' ').trim();
 // ringkasan singkat di kotak atas (ikut lapisan dan tanggal)
 function renderTake(tag){
   if(tag==null)tag=SELD===TODAYOFF-1?' (H-1)':SELD===TODAYOFF?' (hari ini)':'';
-  const pool=mv.l===1?GSYS:ISO,LT=mv.l===1?'sistem grid':'sistem isolated';
+  const pool=LPOOL(),LT=LTX();
   const has=pool.filter(r=>r.has),nd=has.filter(r=>r.st==='DEFISIT'),ns=has.filter(r=>r.st==='SIAGA');
-  const b=x=>`<b>${esc(x)}</b>`;const nm=r=>r.s==='GRID'?gName(r.n):r.n;
+  const b=x=>`<b>${esc(x)}</b>`;const nm=r=>djkName(r);
   let t;
   if(!has.length)t=`Belum ada data ${LT} pada ${b(fd(SELD,1)+tag)}. Data terakhir terisi ${b(fd(FILEMAX,1))}.`;
   else{t=`Pada ${b(fd(SELD,1)+tag)}, ${b(nd.length)} ${LT} defisit dan ${b(ns.length)} siaga dari ${has.length} yang punya data.`;
@@ -49,7 +53,7 @@ function renderTake(tag){
   document.getElementById('ks-qs').innerHTML=has.length?
     `<div class="ks-q"><span>Total daya mampu pasok (DMP)</span><b>${dg(sDmp)}<i>MW</i></b></div>`+
     `<div class="ks-q"><span>Total beban puncak (BP)</span><b>${dg(sBp)}<i>MW</i></b></div>`+
-    `<p class="ks-qn">Cadangan <b class="${cad<0?'neg':''}">${dg(cad)} MW</b> · dari ${has.length} ${mv.l===1?'sistem grid utama':'sistem'} yang punya data</p>`
+    `<p class="ks-qn">Cadangan <b class="${cad<0?'neg':''}">${dg(cad)} MW</b> · dari ${has.length} ${mv.l===1?'sistem grid utama':mv.l===2?'sistem laporan DJK':'sistem'} yang punya data</p>`
     :`<div class="ks-q"><span>Total daya mampu pasok (DMP)</span><b>–</b></div><div class="ks-q"><span>Total beban puncak (BP)</span><b>–</b></div>`;
   const gv=document.getElementById('ks-gauge-v');gv.textContent=has.length?String(nd.length):'–';gv.className='ss-gauge-val'+(nd.length?' neg':'');
   document.getElementById('ks-gauge-c').innerHTML=has.length?`${LT} defisit<br>${fd(SELD)}`:`belum ada data<br>${fd(SELD)}`;
@@ -57,9 +61,9 @@ function renderTake(tag){
 function setDay(k){jumpNote='';SELD=Math.min(DMAX,Math.max(DMIN,k));sel=null;applyDay();renderGrid();all();}
 // Lapisan yang dipilih belum punya data pada tanggal terpilih: pindah ke tanggal terakhir yang punya data untuk lapisan itu.
 let jumpNote='';
-function lastLayerDay(upto){const pool=mv.l===1?GSYS:ISO;for(let k=Math.min(upto,DMAX);k>=DMIN;k--)if(pool.some(r=>valAt(r,k).has))return k;return 0;}
-function fitLayerDay(){const pool=mv.l===1?GSYS:ISO;if(pool.some(r=>r.has))return false;const k=lastLayerDay(SELD);if(!k||k===SELD)return false;
-  const from=SELD;setDay(k);jumpNote=`Data ${mv.l===1?'sistem grid':'sistem isolated'} pada ${fd(from,1)} belum ada, jadi ditampilkan data terakhirnya (${fd(k,1)}).`;renderDate();return true;}
+function lastLayerDay(upto){const pool=LPOOL();for(let k=Math.min(upto,DMAX);k>=DMIN;k--)if(pool.some(r=>valAt(r,k).has))return k;return 0;}
+function fitLayerDay(){const pool=LPOOL();if(pool.some(r=>r.has))return false;const k=lastLayerDay(SELD);if(!k||k===SELD)return false;
+  const from=SELD;setDay(k);jumpNote=`Data ${LTX()} pada ${fd(from,1)} belum ada, jadi ditampilkan data terakhirnya (${fd(k,1)}).`;renderDate();return true;}
 // label periode data: "1–31 Oktober 2026" atau "1 Oktober – 2 November 2026" (withDays=false: "Oktober – November 2026")
 const perLabel=(last,withDays)=>{const a=new Date(KY,KM-1,1),b=new Date(KY,KM-1,Math.max(1,last||1));const M=d=>BLNF[d.getMonth()];
   if(a.getMonth()===b.getMonth()&&a.getFullYear()===b.getFullYear())return withDays?`1–${b.getDate()} ${M(a)} ${KY}`:`${M(a)} ${KY}`;
@@ -84,10 +88,12 @@ const GSUB={'SUMATRA':['SBU','SBT','SBS'],'INTERKONEKSI KALIMANTAN':['Barito','M
 // Muat data (dari kondisi_data.js atau dari unggahan Excel) dan hitung ulang turunannya.
 function loadData(src){
   const m=src.meta||{tahun:2026,bulan:10};KY=+m.tahun;KM=+m.bulan;
-  D=(src.day||[]).map(r=>({s:r.s,u:r.u,n:r.n,j:r.j,a:{dmp:r.dmp,bp:r.bp,cad:r.cad,sc:r.sc}}));
+  D=(src.day||[]).map(r=>({s:r.s,u:r.u,n:r.n,j:r.j,k:r.k||'',a:{dmp:r.dmp,bp:r.bp,cad:r.cad,sc:r.sc}}));
   MON=src.mon||[];RAWAN=src.rawan||[];RIWAYAT=src.riwayat||[];
   ISO=D.filter(r=>r.s==='ISOLATED');UNITS=[...new Set(ISO.map(r=>r.u))];
   GSYS=D.filter(r=>r.s==='GRID'&&GRIDMAIN.includes(r.n));
+  // lapisan Laporan DJK: sistem yang ditandai DJK di kolom DJK/NON DJK (NERDA HARIAN); grid dulu, lalu isolated
+  DJK=D.filter(r=>r.k==='DJK'&&r.n!=='TOTAL SISTEM GRID').sort((a,b)=>(a.s===b.s?0:a.s==='GRID'?-1:1));
   FILEMAX=Math.max(0,...D.map(r=>{let m=0;r.a.dmp.forEach((v,i)=>{if(v!=null)m=i+1;});return m;}));
   const t=new Date();t.setHours(0,0,0,0);TODAYOFF=Math.round((t-BASED())/864e5);
   DMAX=Math.max(new Date(KY,KM,0).getDate(),TODAYOFF,FILEMAX);
@@ -122,6 +128,20 @@ function renderGrid(){
     <div class="dl">${r.cN} hari normal · ${r.cS} siaga · ${r.cD} defisit (${fd(1)}–${fd(SELD)})</div>
     ${GSUB[n]?`<div class="subs">Subsistem: ${GSUB[n].join(', ')}</div>`:`<div class="subs">Tanpa subsistem</div>`}</div>`;
   }).join('');
+}
+// ---------- laporan DJK: kartu per sistem (grid dulu, lalu isolated) ----------
+function renderDjk(){
+  const sec=document.getElementById('ks-sec-djk');if(!sec||sec.hidden)return;
+  const has=DJK.filter(r=>r.has),nd=has.filter(r=>r.st==='DEFISIT').length,ns=has.filter(r=>r.st==='SIAGA').length;
+  const T=totals(DJK);const ng=DJK.filter(r=>r.s==='GRID').length;
+  document.getElementById('ks-djksub').innerHTML=!DJK.length?'Belum ada sistem bertanda DJK. Unggah file pemantauan sistem yang sheet NERDA HARIAN-nya memuat kolom DJK/NON DJK.'
+    :`${DJK.length} sistem dilaporkan ke DJK (${ng} grid, ${DJK.length-ng} isolated), kondisi per ${esc(fd(SELD,1))}: ${nd} defisit, ${ns} siaga${has.length<DJK.length?`, ${DJK.length-has.length} tanpa data`:''}.`+(T.n?` Total DMP ${mw(T.dmp)} MW, BP ${mw(T.bp)} MW, cadangan <b class="${T.cad<0?'neg':''}">${mw(T.cad)} MW</b>.`:'');
+  document.getElementById('ks-djk').innerHTML=DJK.map(r=>{const Tt=r.cN+r.cS+r.cD||1;
+    return `<div class="gc${r.has?'':' nod'}"><h3>${esc(djkName(r))}${chip(r.st)}</h3>
+    <div class="u">${r.s==='GRID'?'Sistem grid · '+esc(r.u):'Sistem isolated · '+esc(uN(r.u))} · ${r.j} jam${r.has?'':` · <b class="asof">tidak ada data pada ${esc(fd(SELD))}</b>`}</div>
+    <div class="k"><div><b>${nf(r.dmp,1)}</b><span>DMP MW</span></div><div><b>${nf(r.bp,1)}</b><span>BP MW</span></div><div><b class="${r.cad<0?'neg':''}">${nf(r.cad,1)}</b><span>Cad MW</span></div></div>
+    <div class="days" aria-label="Hari status"><i class="d-n" style="width:${r.cN/Tt*100}%"></i><i class="d-s" style="width:${r.cS/Tt*100}%"></i><i class="d-d" style="width:${r.cD/Tt*100}%"></i></div>
+    <div class="dl">${r.cN} hari normal · ${r.cS} siaga · ${r.cD} defisit (${fd(1)}–${fd(SELD)})</div>${whyHtml(r)}</div>`;}).join('');
 }
 // ---------- filters ----------
 function seg(arr,cur,key){return [`<button type="button" data-key="${key}" data-v="-1" aria-pressed="${cur<0}">Semua</button>`].concat(arr.map((l,i)=>`<button type="button" data-key="${key}" data-v="${i}" aria-pressed="${cur===i}">${l}</button>`)).join('');}
@@ -164,7 +184,7 @@ const GLAYER=[
   {n:'BATAM-BINTAN',t:'Batam–Bintan',units:[],at:PJ(107.4,0.7),pin:PJ(104.05,1.08),subs:[]}];
 const MM=[{k:'n',l:'Jumlah sistem',c:'--h24'},{k:'p',l:'Porsi < 24 jam',c:'--h12'},{k:'d',l:'Hari-sistem defisit',c:'--bad'}];
 let mv={l:0,m:0};let sel=null;
-try{const s=JSON.parse(localStorage.getItem('sumkal-m')||'null');if(s&&Number.isInteger(s.l)&&Number.isInteger(s.m)&&s.m<3&&s.l<2)mv=s;}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('sumkal-m')||'null');if(s&&Number.isInteger(s.l)&&Number.isInteger(s.m)&&s.m<3&&s.l<3)mv=s;}catch(e){}
 const saveM=()=>{try{localStorage.setItem('sumkal-m',JSON.stringify(mv))}catch(e){}};
 function unitStats(u){const rs=ISO.filter(r=>r.u===u&&pass(r,'u'));const c=JAM.map(j=>rs.filter(r=>r.j===j).length);const t=sum(c);
   return{c,t,lt:c[1]+c[2],p:t?(c[1]+c[2])/t:0,d:sum(rs.map(r=>r.cD)),dn:rs.filter(r=>r.st==='DEFISIT').length,last:rs.length?Math.max(...rs.map(r=>r.last||0)):null};}
@@ -186,8 +206,8 @@ function renderMap(){
   const w=svg.clientWidth||1000;const k=Math.max(1,Math.min(2.6,1000/w*0.8));
   svg.style.setProperty('--k',k.toFixed(2));svg.classList.toggle('narrow',w<640);
   renderTake();
-  document.getElementById('ks-m-l').innerHTML=['Sistem isolated','Sistem grid'].map((l,i)=>`<button type="button" class="ss-chip" data-ml="${i}" aria-pressed="${mv.l===i}">${l}</button>`).join('');
-  document.getElementById('ks-sec-grid').hidden=mv.l!==1;document.getElementById('ks-sec-iso').hidden=mv.l!==0;document.getElementById('ks-sec-iso-list').hidden=mv.l!==0;
+  document.getElementById('ks-m-l').innerHTML=['Sistem isolated','Sistem grid','Laporan DJK'].map((l,i)=>`<button type="button" class="ss-chip" data-ml="${i}" aria-pressed="${mv.l===i}">${l}</button>`).join('');
+  document.getElementById('ks-sec-grid').hidden=mv.l!==1;document.getElementById('ks-sec-djk').hidden=mv.l!==2;document.getElementById('ks-sec-iso').hidden=mv.l!==0;document.getElementById('ks-sec-iso-list').hidden=mv.l!==0;
   const units=Object.keys(MAP).filter(u=>!u.startsWith('_'));
   let h=`<text class="sea" x="${PJ(96.4,-4.6)[0]}" y="${PJ(96.4,-4.6)[1]}">SAMUDRA HINDIA</text><text class="sea" x="${PJ(107.6,-5.6)[0]}" y="${PJ(107.6,-5.6)[1]}">LAUT JAWA</text><text class="sea" x="${PJ(106.2,4.6)[0]}" y="${PJ(106.2,4.6)[1]}">LAUT NATUNA</text>`;
   const prov=Object.values(MAP._prov).map(d=>`<path class="prov" d="${d}"/>`).join('');
@@ -205,19 +225,31 @@ function renderMap(){
       if(g.pin)h+=`<circle class="pin" data-g="${g.n}" cx="${g.pin[0]}" cy="${g.pin[1]}" r="${7*k}" style="fill:var(${SCOL(r.st)})"/>`;
       g.subs.forEach(([t,[x,y]])=>h+=svgText(x,y,[['s',t,0]]));
       h+=svgText(g.at[0],g.at[1],[['n',g.t,0],['v',r.has?(r.cad>=0?'+':'')+nf(r.cad,1)+' MW':'–',20*k],['s',r.has?`${SLBL(r.st)} · DMP ${nf(r.dmp,0)} MW`:'Tidak ada data',32*k]]);});
-    document.getElementById('ks-mlegend').innerHTML=LEGSW;
+    // lapisan Laporan DJK: sistem isolated yang dilaporkan ke DJK digambar sebagai pin dengan label
+    if(mv.l===2)DJK.filter(r=>r.s==='ISOLATED').forEach(r=>{const P=djkPos(r);if(!P)return;const [x,y]=P.p,id=sid(r);
+      h+=`<circle class="pin djk${sel===id?' on':''}" data-s="${esc(id)}" cx="${x}" cy="${y}" r="${7*k}" style="fill:var(${SCOL(r.st)})"/>`;
+      h+=svgText(x+P.dx*k,y+P.dy*k,[['n',djkName(r),0],['v',r.has?(r.cad>=0?'+':'')+nf(r.cad,1)+' MW':'–',16*k],['s',r.has?SLBL(r.st):'Tidak ada data',28*k]]);});
+    document.getElementById('ks-mlegend').innerHTML=LEGSW+(mv.l===2?'<span><i class="pinl"></i>Sistem isolated laporan DJK</span>':'');
   }
   svg.innerHTML=h;
   // potong ruang laut kosong di tepi supaya peta tampil lebih besar
   try{const bb=svg.getBBox();if(bb.width>100){const pd=6;svg.setAttribute('viewBox',[bb.x-pd,bb.y-pd,bb.width+2*pd,bb.height+2*pd].map(v=>Math.round(v)).join(' '));}}catch(e){}
   renderPop();
 }
+// posisi pin sistem isolated laporan DJK di peta (dx/dy = geser label agar tidak menimpa label grid)
+const DJKPOS=[[/^NIAS/,PJ(97.55,1.1),-30,18],[/^BINTAN/,PJ(104.55,1.05),40,-34],[/^BELITUNG/,PJ(107.9,-2.85),0,18],[/^TARAKAN/,PJ(117.58,3.32),-34,16]];
+function djkPos(r){const n=NZ(r.n);const m=DJKPOS.find(x=>x[0].test(n));return m?{p:m[1],dx:m[2],dy:m[3]}:null;}
 function renderPop(){
   const el=document.getElementById('ks-mpop');
   if(!sel){el.hidden=true;el.innerHTML='';return;}
   let head,cnt='',items,hint='';
   const item=r=>{if(!r.has)return `<li><span class="nm">${esc(r.disp||r.n)}</span>${chip('')}<span class="d">${r.j} jam · tidak ada data pada ${fd(SELD)}</span></li>`;return `<li><span class="nm">${esc(r.disp||r.n)}</span>${chip(r.st)}<span class="d">${r.j} jam · DMP ${nf(r.dmp,2)} · BP ${nf(r.bp,2)} · Cad ${r.cad!=null&&r.cad<0?`<span class="neg">${nf(r.cad,2)}</span>`:nf(r.cad,2)} MW${r.upd?' · dari form update':''}</span>${whyHtml(r)}</li>`;};
-  if(mv.l===0){
+  if(mv.l===2&&String(sel).startsWith('ISOLATED_')){
+    const r=DJK.find(x=>sid(x)===sel);if(!r){el.hidden=true;return;}
+    head={t:djkName(r),c:SCOL(r.st),m:`Sistem isolated · laporan DJK · ${uN(r.u)}`};
+    items=item({...r,disp:djkName(r)});
+    hint=`${r.cN} hari normal · ${r.cS} siaga · ${r.cD} defisit (${fd(1)}–${fd(SELD)}).`;
+  }else if(mv.l===0){
     const q=unitStatus(sel);
     const rs=ISO.filter(r=>r.u===sel).sort((a,b)=>rk(b.st)-rk(a.st)||b.cD-a.cD||a.n.localeCompare(b.n));
     head={t:uN(sel),c:SCOL(q.st),m:(()=>{const T=totals(rs);return `${rs.length} sistem isolated · status wilayah ${SLBL(q.st).toLowerCase()}`+(T.n?` · DMP ${mw(T.dmp)} MW · BP ${mw(T.bp)} MW · Cadangan ${mw(T.cad)} MW`:'');})()};
@@ -235,18 +267,20 @@ function renderPop(){
   el.innerHTML=`<header><div><h3>${esc(head.t)}</h3><div class="meta">${esc(head.m)}</div></div><button type="button" class="x" id="ks-mpop-x" aria-label="Tutup">×</button></header>${cnt?`<div class="cnt">${cnt}</div>`:''}<ul>${items}</ul>${hint?`<div class="hint">${hint}</div>`:''}`;
   el.hidden=false;
 }
-function all(){calcMonLast();renderDate();renderFilters();renderMap();renderDetail();renderList();renderMon();renderEval();renderRawan();renderSubs();}
+function all(){calcMonLast();renderDate();renderFilters();renderMap();renderDetail();renderList();renderDjk();renderMon();renderEval();renderRawan();renderSubs();}
 
 document.getElementById('ks-q').addEventListener('input',e=>{st.q=e.target.value;renderList();});
 const tip=document.getElementById('ks-tip');
 document.getElementById('ks-m-l').addEventListener('click',e=>{const b=e.target.closest('button[data-ml]');if(!b)return;mv.l=+b.dataset.ml;sel=null;saveM();jumpNote='';if(!fitLayerDay())all();});
 const mp=document.getElementById('ks-map');
-mp.addEventListener('click',e=>{const p=e.target.closest('[data-u],[data-g]');const k=p?(p.dataset.u||p.dataset.g):null;sel=(k&&sel!==k)?k:null;tip.hidden=true;renderMap();});
+mp.addEventListener('click',e=>{const p=e.target.closest('[data-u],[data-g],[data-s]');const k=p?(p.dataset.u||p.dataset.g||p.dataset.s):null;sel=(k&&sel!==k)?k:null;tip.hidden=true;renderMap();});
 document.getElementById('ks-mpop').addEventListener('click',e=>{if(e.target.closest('#ks-mpop-x')){sel=null;renderMap();}});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&sel){sel=null;renderMap();}});
-mp.addEventListener('mousemove',e=>{const p=e.target.closest('[data-u],[data-g]');if(!p){tip.hidden=true;return}
+mp.addEventListener('mousemove',e=>{const p=e.target.closest('[data-u],[data-g],[data-s]');if(!p){tip.hidden=true;return}
   let h;
-  if(p.dataset.u){const u=p.dataset.u,s=unitStats(u);
+  if(p.dataset.s){const r=DJK.find(x=>sid(x)===p.dataset.s);if(!r)return;
+    h=`<b>${esc(djkName(r))}</b> · laporan DJK<br>Sistem isolated · ${esc(uN(r.u))} · ${r.j} jam<br>${r.has?`DMP ${mw(r.dmp)} MW · BP ${mw(r.bp)} MW<br>Cadangan ${mw(r.cad)} MW<br>`:'Tidak ada data DMP/BP<br>'}Status: <b>${SLBL(r.st)}</b>`+(r.st==='DEFISIT'?whyTip(r):'');}
+  else if(p.dataset.u){const u=p.dataset.u,s=unitStats(u);
     const q=unitStatus(u);
     const T=totals(ISO.filter(r=>r.u===u));
     h=`<b>${esc(uN(u))}</b><br>${s.t} sistem isolated<br>Status: <b>${SLBL(q.st)}</b> (${q.n[0]} normal · ${q.n[1]} siaga · ${q.n[2]} defisit${q.ne?` · ${q.ne} tanpa data`:''})<br>${T.n?`Total DMP ${mw(T.dmp)} MW · BP ${mw(T.bp)} MW<br>Cadangan ${mw(T.cad)} MW`:'Tidak ada data DMP/BP'}`+ISO.filter(r=>r.u===u&&r.st==='DEFISIT').map(whyTip).join('')+(q.n[2]?'<span class="tw">Klik wilayah untuk rincian.</span>':'');}
@@ -268,20 +302,20 @@ function whyTip(r){const m=MONLAST[mkey(r)];return m?`<span class="tw"><b>${esc(
 let monV=0,monQ='';
 function renderMon(){
   const tbl=document.getElementById('ks-mon');
-  const LS=mv.l===1?'GRID':'ISOLATED',LT=mv.l===1?'sistem grid':'sistem isolated';
+  const LS=mv.l===1?'GRID':'ISOLATED',LT=LTX();const DK=new Set(DJK.map(mkey));
   const q=monQ.trim().toLowerCase();const today=new Date(KY,KM-1,SELD);let rows;
   if(monV===0){
     // Laporan kondisi hari ini: sistem yang siaga atau defisit di NERDA HARIAN pada tanggal terpilih.
     // Tanggal laporan = tanggal NERDA HARIAN itu; penyebab/estimasi dari laporan Monit Defisit terakhir sampai tanggal itu.
-    const lim=isoOf(SELD);const pool=(mv.l===1?GSYS:ISO).filter(r=>r.st==='DEFISIT'||r.st==='SIAGA');
-    rows=pool.map(r=>{const m=MONLAST[mkey(r)];const nm=r.s==='GRID'?gName(r.n):r.n;
+    const lim=isoOf(SELD);const pool=LPOOL().filter(r=>r.st==='DEFISIT'||r.st==='SIAGA');
+    rows=pool.map(r=>{const m=MONLAST[mkey(r)];const nm=djkName(r);
       return{t:lim,s:r.s==='GRID'?'Grid':'Isolated',uid:m?m.uid:uN(r.u),sub:nm,pen:m?m.pen:'',est:m?m.est:'',st:r.st,nomon:!m,mt:m?m.t:''};});
   }else{
-    const lim=isoOf(SELD);rows=MON.filter(m=>m.t<=lim&&m.s.toUpperCase()===LS).map(m=>{const r=m.key&&D.find(x=>mkey(x)===m.key);return{...m,st:r?r.st:''};});
+    const lim=isoOf(SELD);rows=MON.filter(m=>m.t<=lim&&(mv.l===2?DK.has(m.key):m.s.toUpperCase()===LS)).map(m=>{const r=m.key&&D.find(x=>mkey(x)===m.key);return{...m,st:r?r.st:''};});
   }
   if(q)rows=rows.filter(m=>(m.sub+' '+m.uid+' '+m.s+' '+m.pen).toLowerCase().includes(q));
   rows.sort((a,b)=>monV===0?rk(b.st)-rk(a.st)||a.sub.localeCompare(b.sub):b.t.localeCompare(a.t)||a.sub.localeCompare(b.sub));
-  const has=(mv.l===1?GSYS:ISO).some(r=>r.has);
+  const has=LPOOL().some(r=>r.has);
   if(monV===0){const nd=rows.filter(r=>r.st==='DEFISIT').length,ns=rows.filter(r=>r.st==='SIAGA').length;
     document.getElementById('ks-monsub').textContent=!has?`Belum ada data kondisi ${LT} pada ${fd(SELD,1)}.`:!rows.length&&!q?`Tidak ada ${LT} yang siaga atau defisit pada ${fd(SELD,1)} menurut NERDA HARIAN.`
       :`${rows.length} ${LT} siaga atau defisit pada ${fd(SELD,1)} menurut NERDA HARIAN: ${nd} defisit, ${ns} siaga. Penyebab dan estimasi dari laporan Monit Defisit terakhir sampai tanggal itu; tanggal laporan Monit Defisit tertulis di bawah penyebab.`;}
@@ -321,7 +355,7 @@ function evStart(t){const s=String(t||'').toLowerCase();const [L,R='']=s.split(/
   if(m<0)m=mR;if(y==null){y=yr(R);if(y!=null&&mR>=0&&m>mR)y--;}
   return y==null||m<0?0:Date.UTC(y,m,d);}
 function renderEval(){
-  const sec=document.getElementById('ks-sec-eval');sec.hidden=mv.l!==1;if(sec.hidden)return;
+  const sec=document.getElementById('ks-sec-eval');sec.hidden=mv.l===0;if(sec.hidden)return;
   // urut menurut tanggal mulai kejadian, terbaru di atas (urutan baris di file tidak dipakai)
   const rs=RIWAYAT.map((r,i)=>({r,i,t:evStart(r.tgl)})).sort((a,b)=>b.t-a.t||b.i-a.i).map(x=>x.r);const live=rs.filter(r=>isLive(r.tgl)).length;
   const cnt={};rs.forEach(r=>{const k=sysTitle(r.sis);cnt[k]=(cnt[k]||0)+1;});const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
@@ -342,8 +376,8 @@ function rwSys(n){const k=NZ(n),k2=NZ(String(n).replace(/\(.*?\)/g,''));
 const rwList=t=>{const L=String(t==null?'':t).split(/\n+/).map(x=>x.replace(/^\s*(\d+\s*[.,)]|[a-z][.)])\s*/i,'').trim()).filter(x=>x&&x!=='-');
   return !L.length?'<p class="mut">Tidak ada catatan</p>':L.length>1?`<ol>${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:`<p>${esc(L[0])}</p>`;};
 function renderRawan(){
-  const LT=mv.l===1?'sistem grid':'sistem isolated';
-  const rs=RAWAN.filter(x=>rwGrid(x.sis)===(mv.l===1));
+  const LT=LTX();
+  const rs=RAWAN.filter(x=>{if(mv.l===2){const r=rwSys(x.sis);return !!r&&r.k==='DJK';}return rwGrid(x.sis)===(mv.l===1);});
   document.getElementById('ks-rwsub').textContent=rs.length?`${rs.length} ${LT} dengan catatan kerawanan dan mitigasi di pembangkit, transmisi dan distribusi (sheet Kerawanan Sistem). Status mengikuti kondisi ${fd(SELD,1)}.`
     :RAWAN.length?`Belum ada catatan kerawanan untuk ${LT}.`:'Belum ada data kerawanan sistem. Unggah file pemantauan sistem yang memuat sheet Kerawanan Sistem.';
   document.getElementById('ks-rw').innerHTML=rs.map(x=>{const r=rwSys(x.sis);const nm=r&&r.s==='GRID'?gName(r.n):x.sis;
@@ -456,6 +490,8 @@ function parseNerda(rows){
   if(hr<0)throw new Error('Sheet NERDA HARIAN: baris judul (SISTEM … KLASIFIKASI) tidak ditemukan.');
   const H=rows[hr].map(NORM);const ci=k=>H.indexOf(k);
   const cS=ci('SISTEM'),cU=ci('UNITINDUK'),cN=ci('SUBSISTEM'),cJ=ci('JAMNYALA'),cK=ci('KLASIFIKASI');
+  // kolom DJK/NON DJK (boleh tidak ada): sistem bertanda DJK tampil di lapisan Laporan DJK
+  const cDJ=H.findIndex(h=>h==='DJKNONDJK'||h==='DJK');
   if([cS,cU,cN,cJ,cK].some(x=>x<0))throw new Error('Sheet NERDA HARIAN: kolom SISTEM, UNIT INDUK, SUB SISTEM, JAM NYALA atau KLASIFIKASI tidak lengkap.');
   const dcols=[];for(let c=cK+1;c<rows[hr].length;c++){const iso=cellISO(rows[hr][c]);if(iso)dcols.push({c,iso});}
   if(!dcols.length)throw new Error('Sheet NERDA HARIAN: kolom tanggal tidak ditemukan di baris judul.');
@@ -468,13 +504,13 @@ function parseNerda(rows){
     const nn=String(n).trim();let s=String(r[cS]||'').trim().toUpperCase(),u=String(r[cU]||'').trim();
     // sel SISTEM/UNIT INDUK yang kosong di tengah blok satu sistem ikut baris di atasnya
     if(prev&&prev.n===nn){if(!s)s=prev.s;if(!u)u=prev.u;}if(!s)continue;prev={s,u,n:nn};
-    const k=s+'|'+u+'|'+nn;if(!groups.has(k))groups.set(k,{s,u,n:nn,jam:[],rows:{}});
-    const g=groups.get(k);g.jam.push(String(r[cJ]||''));g.rows[NORM(r[cK])]=g.rows[NORM(r[cK])]||r;}
+    const k=s+'|'+u+'|'+nn;if(!groups.has(k))groups.set(k,{s,u,n:nn,jam:[],rows:{},djk:false});
+    const g=groups.get(k);g.jam.push(String(r[cJ]||''));if(cDJ>=0&&NORM(r[cDJ])==='DJK')g.djk=true;g.rows[NORM(r[cK])]=g.rows[NORM(r[cK])]||r;}
   const SC={NORMAL:0,SIAGA:1,DEFISIT:2};const day=[];
   for(const g of groups.values()){
     const cnt={};g.jam.forEach(x=>{const m=/(\d+)/.exec(x);if(m)cnt[m[1]]=(cnt[m[1]]||0)+1;});
     let jam=+(Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0]||['24'])[0];if(jam>24)jam=24;
-    const R=g.rows,Dm=R.DMPMW,Bp=R.BPMW,Cd=R.CADMW,St=R.STATUS;const o={s:g.s,u:g.u,n:g.n,j:jam,dmp:[],bp:[],cad:[],sc:[]};
+    const R=g.rows,Dm=R.DMPMW,Bp=R.BPMW,Cd=R.CADMW,St=R.STATUS;const o={s:g.s,u:g.u,n:g.n,j:jam,dmp:[],bp:[],cad:[],sc:[]};if(g.djk)o.k='DJK';
     for(let d=1;d<=nd;d++){const c=col[d];const a=c!=null&&Dm?num(Dm[c]):null,b=c!=null&&Bp?num(Bp[c]):null;
       if(a==null||(a===0&&!b)){o.dmp.push(null);o.bp.push(null);o.cad.push(null);o.sc.push(null);continue;}
       let cd=c!=null&&Cd?num(Cd[c]):null;if(cd==null)cd=Math.round((a-(b||0))*1000)/1000;

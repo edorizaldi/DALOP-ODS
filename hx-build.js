@@ -1,7 +1,7 @@
 // Penyusun dataset Hirarki Aset dari ALL_DATA_ASET_JARINGAN.xlsx (sheet GI, FEEDER, ZONA, SECTION, SEGMENT, LATERAL, GARDU, TRAFO).
 // Dipakai di tab Update Data Bulanan (unggah database aset). Masukan: { NAMA_SHEET: rows } (baris pertama = judul kolom).
 // Keluaran: { files: { hx_gi: [...], ..., gi_identitas: [...] }, stats } — isi tiap file sama bentuknya dengan hx_*.js yang dimuat tab Hirarki Aset.
-// gi_identitas = identitas GI dari sheet GI (kode jaringan, koordinat, UID, UP3, ULP, status) untuk tab Database Penyulang & Gardu Induk.
+// gi_identitas = identitas GI dari sheet GI (kode jaringan, koordinat, UID, UP3, ULP, status, tipe aset NAMA_ASSET) untuk tab Database Penyulang & Gardu Induk dan peta Hirarki Aset.
 (function (root) {
   'use strict';
   const NET = ['GI', 'FEEDER', 'ZONA', 'SECTION', 'SEGMENT', 'LATERAL'];
@@ -243,7 +243,9 @@
       return { kode: S(g(r, 'KODE_JARINGAN')), aset: S(g(r, 'KODE_ASSET')), nama: S(g(r, 'NAMA')), alamat: S(g(r, 'ALAMAT')),
         lat: lat == null ? '' : Math.round(lat * 1e6) / 1e6, lon: lon == null ? '' : Math.round(lon * 1e6) / 1e6,
         uid: DIST[num(g(r, 'DIST'))] || WIL[S(g(r, 'NAMA_DIST')).toUpperCase()] || '', up3: titleOf(g(r, 'NAMA_UP3'), 'UP3'), ulp: titleOf(g(r, 'NAMA_UNIT'), 'ULP'),
-        status: [tc(g(r, 'STATUS_NYALA')), tc(g(r, 'STATUS_ASSET'))].filter(Boolean).join(' · '), dibuat: isoOf(g(r, 'CREATED_DATE')), diubah: isoOf(g(r, 'UPDATED_DATE')) };
+        status: [tc(g(r, 'STATUS_NYALA')), tc(g(r, 'STATUS_ASSET'))].filter(Boolean).join(' · '), dibuat: isoOf(g(r, 'CREATED_DATE')), diubah: isoOf(g(r, 'UPDATED_DATE')),
+        // tipe aset (kolom NAMA_ASSET: GI, GI 150 kV, GITET 275 kV, GIS, PLTD, PLTMG, PLTU, …); kosong = Tidak diisi
+        tipe: S(g(r, 'NAMA_ASSET')) || 'Tidak diisi' };
     });
   }
 
