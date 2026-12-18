@@ -1,4 +1,4 @@
-// Tab "Desain Paparan": 1) pilih bulan cutoff, 2) susun slide (slide data dari database, slide PowerPoint
+// Tab "Desain Paparan": 1) pilih bulan cutoff, 2) pilih jenis paparan (Kinerja Keandalan, Kondisi Sistem, Laporan DJK, Campuran), 3) susun slide (slide data dari database, slide PowerPoint
 // atau gambar unggahan user, urutan), 3) buat dan unduh .pptx. Susunan slide disimpan admin ke database
 // (paparan.json + folder paparan/ di repo), jadi pengguna berikutnya cukup memilih bulan lalu mengunduh.
 (() => {
@@ -29,8 +29,20 @@
     ['Penyebab gangguan penyulang UID RKR (Riau dan Kepulauan Riau)', 'Seperti slide penyebab gangguan penyulang, khusus UID RKR (Riau dan Kepulauan Riau): rincian penyebab, komposisi, Dalam Investigasi per UP3, insight.'],
     ['Penyebab gangguan permanen penyulang UID Kaltimra', 'Seperti slide penyebab gangguan penyulang UID Kaltimra, tetapi hanya gangguan permanen (gangguan sesaat tidak dihitung): rincian penyebab, komposisi, Dalam Investigasi per UP3, insight.'],
   ];
-  const DEFAULT = () => CORE.map((_, i) => ({ k: 'core', n: i + 1 }));
+  // jenis paparan: menentukan slide data yang bisa dimasukkan; susunan disimpan per jenis
+  const JENIS = [
+    ['keandalan', 'Kinerja Keandalan', [1, 2, 3, 4, 5, 6, 7, 10]],
+    ['kondisi', 'Kondisi Sistem', [8, 9]],
+    ['djk', 'Laporan DJK', [1, 2, 3, 4, 7, 11, 12]],
+    ['campuran', 'Campuran', [13, 14, 15, 16, 17, 18]],
+  ];
+  let jenis = 'keandalan';
+  try { const j = localStorage.getItem('sl-jenis'); if (JENIS.some((x) => x[0] === j)) jenis = j; } catch (e) { /* tanpa penyimpanan lokal */ }
+  const JN = () => JENIS.find((x) => x[0] === jenis);
+  const allowed = () => JN()[2];
+  const DEFAULT = () => allowed().map((n) => ({ k: 'core', n }));
   let cutoff = null, busy = false, cat = null, D0 = null;
+  let cfgAll = { v: 2, sets: {} };
   let saved = DEFAULT(), savedInfo = null, items = DEFAULT().map(withId);
   const pending = new Map(); // fid -> {blob, ext} file unggahan yang belum tersimpan
   const blobCache = new Map(); // path -> Blob
@@ -68,10 +80,31 @@
     try { if (isAdmin()) txt = await window.SSAdmin.get(CFG); } catch (e) { txt = null; }
     if (txt == null) { try { const r = await fetch(CFG + '?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) txt = await r.text(); } catch (e) { /* belum ada */ } }
     let cfg = null; try { cfg = txt ? JSON.parse(txt) : null; } catch (e) { cfg = null; }
-    if (cfg && Array.isArray(cfg.items) && cfg.items.length) { saved = cfg.items; savedInfo = { by: cfg.by, at: cfg.at }; }
-    items = saved.map(withId); pending.clear();
-    renderList();
+    cfgAll = { v: 2, sets: {} };
+    if (cfg && cfg.sets && typeof cfg.sets === 'object') cfgAll.sets = cfg.sets;
+    // format lama (satu susunan): dipakai sebagai susunan Kinerja Keandalan, slide data di luar jenis itu dibuang
+    else if (cfg && Array.isArray(cfg.items) && cfg.items.length) {
+      const ok = JENIS[0][2]; const its = cfg.items.filter((x) => x.k !== 'core' || ok.includes(x.n));
+      if (its.length) cfgAll.sets.keandalan = { items: its, by: cfg.by, at: cfg.at };
+    }
+    applyJenis();
   }
+  function applyJenis() {
+    const st = cfgAll.sets[jenis];
+    if (st && Array.isArray(st.items) && st.items.length) { saved = st.items; savedInfo = { by: st.by, at: st.at }; } else { saved = DEFAULT(); savedInfo = null; }
+    items = saved.map(withId); pending.clear();
+    renderJenis(); renderList();
+  }
+  // ---------- langkah 2: jenis paparan ----------
+  function renderJenis() {
+    $('sl-jenis').replaceChildren(...JENIS.map(([k, l]) => { const b = el('button', 'ss-chip', l); b.type = 'button'; b.dataset.j = k; b.setAttribute('aria-pressed', String(k === jenis)); return b; }));
+    $('sl-jenis-n').textContent = `Slide data yang bisa dimasukkan: ${allowed().map((n) => `${n}. ${CORE[n - 1][0]}`).join(' · ')}.`;
+  }
+  $('sl-jenis').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-j]'); if (!b || busy || b.dataset.j === jenis) return;
+    jenis = b.dataset.j; try { localStorage.setItem('sl-jenis', jenis); } catch (er) { /* abaikan */ }
+    applyJenis(); msg('sl-add-msg', ''); msg('sl-msg', '');
+  });
 
   // ---------- langkah 1: bulan ----------
   function renderMonths() {
@@ -91,7 +124,7 @@
   }
   function renderBtn() {
     $('sl-btn').disabled = !cutoff || busy || !items.length;
-    $('sl-btn-t').textContent = !cutoff ? 'Memuat data…' : !items.length ? 'Belum ada slide di susunan' : `Buat & unduh paparan s.d. ${BLN[cutoff - 1]} 2026 (${items.length} slide)`;
+    $('sl-btn-t').textContent = !cutoff ? 'Memuat data…' : !items.length ? 'Belum ada slide di susunan' : `Buat & unduh paparan ${JN()[1]} s.d. ${BLN[cutoff - 1]} 2026 (${items.length} slide)`;
   }
 
   // ---------- langkah 2: susunan slide ----------
@@ -142,7 +175,7 @@
     }));
     // slide data yang tidak dipakai bisa ditambahkan lagi
     const used = new Set(items.filter((x) => x.k === 'core').map((x) => x.n));
-    const sel = $('sl-add-core'); const free = CORE.map((c, i) => i + 1).filter((n) => !used.has(n));
+    const sel = $('sl-add-core'); const free = allowed().filter((n) => !used.has(n));
     sel.replaceChildren(el('option', null, free.length ? 'Tambah slide data…' : 'Semua slide data sudah dipakai'), ...free.map((n) => { const o = el('option', null, `${n}. ${CORE[n - 1][0]}`); o.value = n; return o; }));
     sel.disabled = !free.length; sel.value = sel.options[0].value;
     renderState(); renderBtn();
@@ -150,7 +183,7 @@
   function renderState() {
     const dirty = sig(items) !== sig(saved) || pending.size > 0;
     const st = $('sl-state');
-    if (!dirty) st.textContent = savedInfo && savedInfo.at ? `Sama dengan susunan di database (disimpan ${savedInfo.by || 'admin'}, ${new Date(savedInfo.at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}). Tidak perlu input ulang.` : `Memakai susunan bawaan database (${CORE.length} slide data). Tidak perlu input ulang.`;
+    if (!dirty) st.textContent = savedInfo && savedInfo.at ? `Sama dengan susunan di database (disimpan ${savedInfo.by || 'admin'}, ${new Date(savedInfo.at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}). Tidak perlu input ulang.` : `Memakai susunan bawaan ${JN()[1]} (${allowed().length} slide data). Tidak perlu input ulang.`;
     else st.textContent = isAdmin() ? 'Ada perubahan yang belum disimpan ke database.' : 'Ada perubahan. Susunan ini tetap bisa langsung diunduh; untuk menyimpannya ke database perlu login admin.';
     st.className = 'sl-state' + (dirty ? ' dirty' : '');
     $('sl-save').hidden = !dirty; $('sl-reset').hidden = !dirty;
@@ -232,10 +265,11 @@
         items.forEach((x) => { if (x.fid === fid) { x.f = path; delete x.fid; } });
         if (zipCache.has(fid)) zipCache.set(path, zipCache.get(fid));
       }
-      const cfg = { v: 1, items: items.map(clean), by: (window.SSAdmin.name && window.SSAdmin.name()) || 'admin', at: new Date().toISOString() };
+      const st = { items: items.map(clean), by: (window.SSAdmin.name && window.SSAdmin.name()) || 'admin', at: new Date().toISOString() };
+      const cfg = { v: 2, sets: { ...cfgAll.sets, [jenis]: st } };
       msg('sl-add-msg', 'Menyimpan susunan…');
-      await window.SSAdmin.put(CFG, JSON.stringify(cfg, null, 1) + '\n', 'Desain Paparan: simpan susunan slide');
-      saved = cfg.items; savedInfo = { by: cfg.by, at: cfg.at }; pending.clear();
+      await window.SSAdmin.put(CFG, JSON.stringify(cfg, null, 1) + '\n', `Desain Paparan: simpan susunan slide ${JN()[1]}`);
+      cfgAll = cfg; saved = st.items; savedInfo = { by: st.by, at: st.at }; pending.clear();
       msg('sl-add-msg', 'Susunan tersimpan ke database. Halaman live ikut berubah sekitar 1 menit lagi.', 'ok');
     } catch (e) { msg('sl-add-msg', 'Gagal menyimpan: ' + ((e && e.message) || e), 'bad'); }
     busy = false; renderList();
@@ -337,7 +371,7 @@
       let blob;
       if (fills.length) blob = await window.SSPptxMerge.merge(window.JSZip, await pres.write({ outputType: 'arraybuffer' }), fills);
       else blob = await pres.write({ outputType: 'blob' });
-      const filename = `Paparan_Keandalan_Sumkal_sd_${BLN[cutoff - 1]}_2026.pptx`;
+      const filename = `Paparan_${JN()[1].replace(/\s+/g, '_')}_Sumkal_sd_${BLN[cutoff - 1]}_2026.pptx`;
       let dl = null; try { dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { dl = null; }
       if (dl) { const r = await dl.save({ filename, data: blob }); msg('sl-msg', r && r.status === 'saved' ? `${filename} sudah diunduh.` : '', 'ok'); }
       else { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); msg('sl-msg', `${filename} sudah diunduh.`, 'ok'); }
@@ -346,6 +380,7 @@
     } finally { busy = false; renderBtn(); renderState(); }
   });
 
+  renderJenis();
   renderList();
   loadSaved();
   SSD.onData(renderMonths);

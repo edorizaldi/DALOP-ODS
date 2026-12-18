@@ -1306,7 +1306,6 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
       <div class="ss-hero-main">
         <span class="ss-eyebrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>Laporan PowerPoint</span>
         <h1 class="ss-title" id="slides-h">Desain Paparan</h1>
-        <p class="ss-take">Pilih bulan cutoff data, atur slide yang akan ditampilkan, lalu unduh paparan PowerPoint. Slide data dihitung dari database dashboard sampai bulan yang dipilih. Slide tambahan bisa diunggah sebagai file PowerPoint atau gambar.</p>
       </div>
     </header>
     <div class="ss-card sl-pick">
@@ -1315,7 +1314,12 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
       <p class="sl-avail" id="sl-avail"></p>
     </div>
     <div class="ss-card sl-pick">
-      <div class="sl-step"><i>2</i>Atur slide paparan</div>
+      <div class="sl-step"><i>2</i>Pilih jenis paparan</div>
+      <div class="ss-chips ss-strong sl-months" id="sl-jenis" role="group" aria-label="Jenis paparan"></div>
+      <p class="sl-avail" id="sl-jenis-n"></p>
+    </div>
+    <div class="ss-card sl-pick">
+      <div class="sl-step"><i>3</i>Atur slide paparan</div>
       <p class="sl-avail">Urutkan dengan tombol panah atau seret baris. Susunan yang sudah disimpan di database langsung dipakai, jadi tidak perlu input ulang selama desainnya masih sama.</p>
       <div class="sl-statebar"><span class="sl-state" id="sl-state" role="status"></span><button type="button" class="h-act h-act-primary" id="sl-save" hidden>Simpan susunan ke database</button><button type="button" class="h-act" id="sl-reset" hidden>Kembalikan ke database</button></div>
       <ol class="sl-order" id="sl-order" aria-label="Urutan slide paparan"></ol>
@@ -1339,7 +1343,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
       <span class="sl-msg" id="sl-add-msg" role="status"></span>
     </div>
     <div class="ss-card sl-pick">
-      <div class="sl-step"><i>3</i>Buat dan unduh slide</div>
+      <div class="sl-step"><i>4</i>Buat dan unduh slide</div>
       <div class="sl-act"><button type="button" class="ss-u-btn" id="sl-btn" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg><span id="sl-btn-t">Memuat data…</span></button><span class="sl-msg" id="sl-msg" role="status"></span></div>
     </div>
   </section>
@@ -3574,7 +3578,7 @@ window.SSHarian={ rows:()=>lastRows, apply:(rows)=>{ override=rows; ready=false;
 <script src="upd-aset.js?v=20261118"></script>
 <script src="upd-gi.js?v=20261118"></script>
 <script src="upd-workplan.js"></script>
-<script src="slides-tab.js?v=20261218e"></script>
+<script src="slides-tab.js?v=20261218f"></script>
 <script src="kondisi_data.js"></script>
 <script src="kondisi_update.js"></script>
 <script src="kondisi-tab.js?v=20261214a"></script>
