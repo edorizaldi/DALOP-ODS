@@ -96,7 +96,7 @@ function loadData(src){
   ISO=D.filter(r=>r.s==='ISOLATED');UNITS=[...new Set(ISO.map(r=>r.u))];
   GSYS=D.filter(r=>r.s==='GRID'&&GRIDMAIN.includes(r.n));
   // lapisan Laporan DJK: sistem yang ditandai DJK di kolom DJK/NON DJK (NERDA HARIAN); grid dulu, lalu isolated
-  DJK=D.filter(r=>r.k==='DJK'&&r.n!=='TOTAL SISTEM GRID').sort((a,b)=>(a.s===b.s?0:a.s==='GRID'?-1:1));
+  DJK=D.filter(r=>r.k==='DJK'&&!/^TOTAL/.test(r.n)&&!/^\s*-/.test(r.n)).sort((a,b)=>(a.s===b.s?0:a.s==='GRID'?-1:1));
   FILEMAX=Math.max(0,...D.map(r=>{let m=0;r.a.dmp.forEach((v,i)=>{if(v!=null)m=i+1;});return m;}));
   const t=new Date();t.setHours(0,0,0,0);TODAYOFF=Math.round((t-BASED())/864e5);
   DMAX=Math.max(new Date(KY,KM,0).getDate(),TODAYOFF,FILEMAX);
@@ -107,9 +107,12 @@ loadData({meta:window.__D.kondisi_meta,day:window.__D.kondisi_day,mon:window.__D
 function renderAgg(){
   const h=document.getElementById('ks-h1');if(h)h.textContent='Kondisi Sistem SUMKAL';const eb=document.getElementById('ks-eb-m');if(eb)eb.textContent=perLabel(FILEMAX,false);
   // jumlah sistem grid/isolated dari kolom SISTEM NERDA HARIAN (baris total dan subsistem bertanda "-" tidak dihitung)
-  const nG=D.filter(r=>r.s==='GRID'&&!/^TOTAL/.test(r.n)&&!/^\s*-/.test(r.n)).length;
+  // lapisan Laporan DJK: grid = SISTEM "GRID" dan DJK/NON DJK "DJK"; isolated = SISTEM "ISOLATED" dan DJK/NON DJK "DJK"
+  const isSys=r=>!/^TOTAL/.test(r.n)&&!/^\s*-/.test(r.n);
+  const dj=mv.l===2,pool=dj?DJK:D;
+  const nG=pool.filter(r=>r.s==='GRID'&&isSys(r)).length,nI=pool.filter(r=>r.s==='ISOLATED'&&isSys(r)).length;
   document.getElementById('ks-agg').innerHTML=[
-    [nf(nG),'sistem grid',''],[nf(ISO.length),'sistem isolated','']]
+    [nf(nG),dj?'sistem grid laporan DJK':'sistem grid',''],[nf(nI),dj?'sistem isolated laporan DJK':'sistem isolated','']]
     .map(([a,b,c])=>`<div><b class="${c}">${a}</b><span>${b}</span></div>`).join('');
 }
 // ---------- grid ----------
@@ -272,7 +275,7 @@ function renderPop(){
   el.innerHTML=`<header><div><h3>${esc(head.t)}</h3><div class="meta">${esc(head.m)}</div></div><button type="button" class="x" id="ks-mpop-x" aria-label="Tutup">×</button></header>${cnt?`<div class="cnt">${cnt}</div>`:''}<ul>${items}</ul>${hint?`<div class="hint">${hint}</div>`:''}`;
   el.hidden=false;
 }
-function all(){calcMonLast();renderDate();renderFilters();renderMap();renderDetail();renderList();renderDjk();renderMon();renderEval();renderRawan();renderSubs();}
+function all(){calcMonLast();renderAgg();renderDate();renderFilters();renderMap();renderDetail();renderList();renderDjk();renderMon();renderEval();renderRawan();renderSubs();}
 
 document.getElementById('ks-q').addEventListener('input',e=>{st.q=e.target.value;renderList();});
 const tip=document.getElementById('ks-tip');
