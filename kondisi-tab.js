@@ -25,15 +25,19 @@ function applyDay(){
 function renderDate(){
   const el=document.getElementById('ks-d-sel');el.min=isoOf(DMIN);el.max=isoOf(DMAX);el.value=isoOf(SELD);
   document.getElementById('ks-d-prev').disabled=SELD<=DMIN;document.getElementById('ks-d-next').disabled=SELD>=DMAX;
-  const nh=D.filter(r=>r.has&&r.n!=='TOTAL SISTEM GRID').length;
+  // lapisan Laporan DJK: hanya sistem bertanda DJK di kolom DJK/NON DJK yang dihitung
+  const nh=(mv.l===2?DJK:D).filter(r=>r.has&&r.n!=='TOTAL SISTEM GRID').length;
   const tag=SELD===TODAYOFF-1?' (H-1)':SELD===TODAYOFF?' (hari ini)':'';
-  document.getElementById('ks-d-info').innerHTML=(jumpNote?`<b>${esc(jumpNote)}</b> `:'')+(nh?`${nh} sistem punya data pada tanggal ini.`:`Belum ada data untuk tanggal ini. Data file terisi sampai ${fd(FILEMAX,1)}. <button type="button" class="linkbtn" id="ks-d-last">Lihat ${fd(FILEMAX)}</button>`);
+  document.getElementById('ks-d-info').innerHTML=(jumpNote?`<b>${esc(jumpNote)}</b> `:'')+(nh?`${nh} sistem${mv.l===2?' laporan DJK':''} punya data pada tanggal ini.`:`Belum ada data untuk tanggal ini. Data file terisi sampai ${fd(FILEMAX,1)}. <button type="button" class="linkbtn" id="ks-d-last">Lihat ${fd(FILEMAX)}</button>`);
   renderTake(tag);
 }
 // lapisan aktif: 0 = sistem isolated, 1 = sistem grid, 2 = laporan DJK (sistem grid dan isolated yang dilaporkan ke DJK)
 const LPOOL=()=>mv.l===1?GSYS:mv.l===2?DJK:ISO;
 const LTX=()=>mv.l===1?'sistem grid':mv.l===2?'sistem laporan DJK':'sistem isolated';
 const djkName=r=>r.s==='GRID'?gName(r.n):r.n.replace(/\s*\(.*?\)\s*/g,' ').trim();
+// jenis sistem laporan DJK (grid/isolated) diambil dari kolom SISTEM sheet NERDA HARIAN
+const djkJenis=r=>r.s==='GRID'?'Sistem grid':'Sistem isolated';
+const djkUnit=r=>r.s==='GRID'?r.u:uN(r.u);
 // ringkasan singkat di kotak atas (ikut lapisan dan tanggal)
 function renderTake(tag){
   if(tag==null)tag=SELD===TODAYOFF-1?' (H-1)':SELD===TODAYOFF?' (hari ini)':'';
@@ -42,7 +46,8 @@ function renderTake(tag){
   const b=x=>`<b>${esc(x)}</b>`;const nm=r=>djkName(r);
   let t;
   if(!has.length)t=`Belum ada data ${LT} pada ${b(fd(SELD,1)+tag)}. Data terakhir terisi ${b(fd(FILEMAX,1))}.`;
-  else{t=`Pada ${b(fd(SELD,1)+tag)}, ${b(nd.length)} ${LT} defisit dan ${b(ns.length)} siaga dari ${has.length} yang punya data.`;
+  else{t=mv.l===2?`Pada ${b(fd(SELD,1)+tag)}, ${b(nd.length)} sistem dilaporkan defisit dan ${b(ns.length)} siaga dari ${has.length} sistem yang terpantau.`
+    :`Pada ${b(fd(SELD,1)+tag)}, ${b(nd.length)} ${LT} defisit dan ${b(ns.length)} siaga dari ${has.length} yang punya data.`;
     if(nd.length)t+=` Defisit: <span class="neg">${nd.slice(0,4).map(r=>esc(nm(r))).join(', ')}${nd.length>4?`, dan ${nd.length-4} lainnya`:''}</span>.`;
     if(mv.l===1){const tot=gridTotal();if(tot.has)t+=` Cadangan grid SUMKAL ${b(nf(tot.cad,1)+' MW')}${tot.full?'':' (tanpa Batam–Bintan; sebagian sistem tanpa data)'}.`;t+=esc(asofTxt());}
     if(has.length<pool.length)t+=` ${pool.length-has.length} ${LT} belum punya data.`;}
@@ -53,7 +58,7 @@ function renderTake(tag){
   document.getElementById('ks-qs').innerHTML=has.length?
     `<div class="ks-q"><span>Total daya mampu pasok (DMP)</span><b>${dg(sDmp)}<i>MW</i></b></div>`+
     `<div class="ks-q"><span>Total beban puncak (BP)</span><b>${dg(sBp)}<i>MW</i></b></div>`+
-    `<p class="ks-qn">Cadangan <b class="${cad<0?'neg':''}">${dg(cad)} MW</b> · dari ${has.length} ${mv.l===1?'sistem grid utama':mv.l===2?'sistem laporan DJK':'sistem'} yang punya data</p>`
+    `<p class="ks-qn">Cadangan <b class="${cad<0?'neg':''}">${dg(cad)} MW</b> · dari ${has.length} ${mv.l===1?'sistem grid utama yang punya data':mv.l===2?'sistem yang terpantau':'sistem yang punya data'}</p>`
     :`<div class="ks-q"><span>Total daya mampu pasok (DMP)</span><b>–</b></div><div class="ks-q"><span>Total beban puncak (BP)</span><b>–</b></div>`;
   const gv=document.getElementById('ks-gauge-v');gv.textContent=has.length?String(nd.length):'–';gv.className='ss-gauge-val'+(nd.length?' neg':'');
   document.getElementById('ks-gauge-c').innerHTML=has.length?`${LT} defisit<br>${fd(SELD)}`:`belum ada data<br>${fd(SELD)}`;
@@ -93,7 +98,7 @@ function loadData(src){
   ISO=D.filter(r=>r.s==='ISOLATED');UNITS=[...new Set(ISO.map(r=>r.u))];
   GSYS=D.filter(r=>r.s==='GRID'&&GRIDMAIN.includes(r.n));
   // lapisan Laporan DJK: sistem yang ditandai DJK di kolom DJK/NON DJK (NERDA HARIAN); grid dulu, lalu isolated
-  DJK=D.filter(r=>r.k==='DJK'&&r.n!=='TOTAL SISTEM GRID').sort((a,b)=>(a.s===b.s?0:a.s==='GRID'?-1:1));
+  DJK=D.filter(r=>r.k==='DJK'&&!/^TOTAL/.test(r.n)&&!/^\s*-/.test(r.n)).sort((a,b)=>(a.s===b.s?0:a.s==='GRID'?-1:1));
   FILEMAX=Math.max(0,...D.map(r=>{let m=0;r.a.dmp.forEach((v,i)=>{if(v!=null)m=i+1;});return m;}));
   const t=new Date();t.setHours(0,0,0,0);TODAYOFF=Math.round((t-BASED())/864e5);
   DMAX=Math.max(new Date(KY,KM,0).getDate(),TODAYOFF,FILEMAX);
@@ -103,10 +108,13 @@ let RAWAN=[],RIWAYAT=[];
 loadData({meta:window.__D.kondisi_meta,day:window.__D.kondisi_day,mon:window.__D.kondisi_mon,rawan:window.__D.kondisi_rawan,riwayat:window.__D.kondisi_riwayat});
 function renderAgg(){
   const h=document.getElementById('ks-h1');if(h)h.textContent='Kondisi Sistem SUMKAL';const eb=document.getElementById('ks-eb-m');if(eb)eb.textContent=perLabel(FILEMAX,false);
-  const lt=ISO.filter(r=>r.j<24).length;
+  // jumlah sistem grid/isolated dari kolom SISTEM NERDA HARIAN (baris total dan subsistem bertanda "-" tidak dihitung)
+  // lapisan Laporan DJK: grid = SISTEM "GRID" dan DJK/NON DJK "DJK"; isolated = SISTEM "ISOLATED" dan DJK/NON DJK "DJK"
+  const isSys=r=>!/^TOTAL/.test(r.n)&&!/^\s*-/.test(r.n);
+  const dj=mv.l===2,pool=dj?DJK:D;
+  const nG=pool.filter(r=>r.s==='GRID'&&isSys(r)).length,nI=pool.filter(r=>r.s==='ISOLATED'&&isSys(r)).length;
   document.getElementById('ks-agg').innerHTML=[
-    ['4','sistem grid (7 subsistem)',''],[nf(ISO.length),'sistem isolated',''],[nf(lt),'isolated < 24 jam','hot'],
-    [pc(lt/ISO.length),'porsi < 24 jam',''],[String(UNITS.length),'unit induk','']]
+    [nf(nG),dj?'sistem grid laporan DJK':'sistem grid',''],[nf(nI),dj?'sistem isolated laporan DJK':'sistem isolated','']]
     .map(([a,b,c])=>`<div><b class="${c}">${a}</b><span>${b}</span></div>`).join('');
 }
 // ---------- grid ----------
@@ -138,7 +146,7 @@ function renderDjk(){
     :`${DJK.length} sistem dilaporkan ke DJK (${ng} grid, ${DJK.length-ng} isolated), kondisi per ${esc(fd(SELD,1))}: ${nd} defisit, ${ns} siaga${has.length<DJK.length?`, ${DJK.length-has.length} tanpa data`:''}.`+(T.n?` Total DMP ${mw(T.dmp)} MW, BP ${mw(T.bp)} MW, cadangan <b class="${T.cad<0?'neg':''}">${mw(T.cad)} MW</b>.`:'');
   document.getElementById('ks-djk').innerHTML=DJK.map(r=>{const Tt=r.cN+r.cS+r.cD||1;
     return `<div class="gc${r.has?'':' nod'}"><h3>${esc(djkName(r))}${chip(r.st)}</h3>
-    <div class="u">${r.s==='GRID'?'Sistem grid · '+esc(r.u):'Sistem isolated · '+esc(uN(r.u))} · ${r.j} jam${r.has?'':` · <b class="asof">tidak ada data pada ${esc(fd(SELD))}</b>`}</div>
+    <div class="u">${djkJenis(r)} · ${esc(djkUnit(r))} · ${r.j} jam${r.has?'':` · <b class="asof">tidak ada data pada ${esc(fd(SELD))}</b>`}</div>
     <div class="k"><div><b>${nf(r.dmp,1)}</b><span>DMP MW</span></div><div><b>${nf(r.bp,1)}</b><span>BP MW</span></div><div><b class="${r.cad<0?'neg':''}">${nf(r.cad,1)}</b><span>Cad MW</span></div></div>
     <div class="days" aria-label="Hari status"><i class="d-n" style="width:${r.cN/Tt*100}%"></i><i class="d-s" style="width:${r.cS/Tt*100}%"></i><i class="d-d" style="width:${r.cD/Tt*100}%"></i></div>
     <div class="dl">${r.cN} hari normal · ${r.cS} siaga · ${r.cD} defisit (${fd(1)}–${fd(SELD)})</div>${whyHtml(r)}</div>`;}).join('');
@@ -226,10 +234,12 @@ function renderMap(){
       g.subs.forEach(([t,[x,y]])=>h+=svgText(x,y,[['s',t,0]]));
       h+=svgText(g.at[0],g.at[1],[['n',g.t,0],['v',r.has?(r.cad>=0?'+':'')+nf(r.cad,1)+' MW':'–',20*k],['s',r.has?`${SLBL(r.st)} · DMP ${nf(r.dmp,0)} MW`:'Tidak ada data',32*k]]);});
     // lapisan Laporan DJK: sistem isolated yang dilaporkan ke DJK digambar sebagai pin dengan label
-    if(mv.l===2)DJK.filter(r=>r.s==='ISOLATED').forEach(r=>{const P=djkPos(r);if(!P)return;const [x,y]=P.p,id=sid(r);
-      h+=`<circle class="pin djk${sel===id?' on':''}" data-s="${esc(id)}" cx="${x}" cy="${y}" r="${7*k}" style="fill:var(${SCOL(r.st)})"/>`;
+    // jenis sistem (grid/isolated) mengikuti kolom SISTEM NERDA HARIAN: grid = pin kotak, isolated = pin bulat
+    if(mv.l===2)DJK.filter(r=>!(r.s==='GRID'&&GLAYER.some(g=>g.n===r.n))).forEach(r=>{const P=djkPos(r);if(!P)return;const [x,y]=P.p,id=sid(r),rr=7*k;
+      h+=r.s==='GRID'?`<rect class="pin djk sq${sel===id?' on':''}" data-s="${esc(id)}" x="${x-rr}" y="${y-rr}" width="${2*rr}" height="${2*rr}" rx="${1.5*k}" style="fill:var(${SCOL(r.st)})"/>`
+        :`<circle class="pin djk${sel===id?' on':''}" data-s="${esc(id)}" cx="${x}" cy="${y}" r="${rr}" style="fill:var(${SCOL(r.st)})"/>`;
       h+=svgText(x+P.dx*k,y+P.dy*k,[['n',djkName(r),0],['v',r.has?(r.cad>=0?'+':'')+nf(r.cad,1)+' MW':'–',16*k],['s',r.has?SLBL(r.st):'Tidak ada data',28*k]]);});
-    document.getElementById('ks-mlegend').innerHTML=LEGSW+(mv.l===2?'<span><i class="pinl"></i>Sistem isolated laporan DJK</span>':'');
+    document.getElementById('ks-mlegend').innerHTML=LEGSW+(mv.l===2?'<span><i class="pinl sq"></i>Sistem grid laporan DJK</span><span><i class="pinl"></i>Sistem isolated laporan DJK</span>':'');
   }
   svg.innerHTML=h;
   // potong ruang laut kosong di tepi supaya peta tampil lebih besar
@@ -244,9 +254,9 @@ function renderPop(){
   if(!sel){el.hidden=true;el.innerHTML='';return;}
   let head,cnt='',items,hint='';
   const item=r=>{if(!r.has)return `<li><span class="nm">${esc(r.disp||r.n)}</span>${chip('')}<span class="d">${r.j} jam · tidak ada data pada ${fd(SELD)}</span></li>`;return `<li><span class="nm">${esc(r.disp||r.n)}</span>${chip(r.st)}<span class="d">${r.j} jam · DMP ${nf(r.dmp,2)} · BP ${nf(r.bp,2)} · Cad ${r.cad!=null&&r.cad<0?`<span class="neg">${nf(r.cad,2)}</span>`:nf(r.cad,2)} MW${r.upd?' · dari form update':''}</span>${whyHtml(r)}</li>`;};
-  if(mv.l===2&&String(sel).startsWith('ISOLATED_')){
-    const r=DJK.find(x=>sid(x)===sel);if(!r){el.hidden=true;return;}
-    head={t:djkName(r),c:SCOL(r.st),m:`Sistem isolated · laporan DJK · ${uN(r.u)}`};
+  if(mv.l===2&&DJK.some(x=>sid(x)===sel)){
+    const r=DJK.find(x=>sid(x)===sel);
+    head={t:djkName(r),c:SCOL(r.st),m:`${djkJenis(r)} · laporan DJK · ${djkUnit(r)}`};
     items=item({...r,disp:djkName(r)});
     hint=`${r.cN} hari normal · ${r.cS} siaga · ${r.cD} defisit (${fd(1)}–${fd(SELD)}).`;
   }else if(mv.l===0){
@@ -267,7 +277,7 @@ function renderPop(){
   el.innerHTML=`<header><div><h3>${esc(head.t)}</h3><div class="meta">${esc(head.m)}</div></div><button type="button" class="x" id="ks-mpop-x" aria-label="Tutup">×</button></header>${cnt?`<div class="cnt">${cnt}</div>`:''}<ul>${items}</ul>${hint?`<div class="hint">${hint}</div>`:''}`;
   el.hidden=false;
 }
-function all(){calcMonLast();renderDate();renderFilters();renderMap();renderDetail();renderList();renderDjk();renderMon();renderEval();renderRawan();renderSubs();}
+function all(){calcMonLast();renderAgg();renderDate();renderFilters();renderMap();renderDetail();renderList();renderDjk();renderMon();renderEval();renderRawan();renderSubs();}
 
 document.getElementById('ks-q').addEventListener('input',e=>{st.q=e.target.value;renderList();});
 const tip=document.getElementById('ks-tip');
@@ -279,7 +289,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&sel){sel=null;renderMap();}}
 mp.addEventListener('mousemove',e=>{const p=e.target.closest('[data-u],[data-g],[data-s]');if(!p){tip.hidden=true;return}
   let h;
   if(p.dataset.s){const r=DJK.find(x=>sid(x)===p.dataset.s);if(!r)return;
-    h=`<b>${esc(djkName(r))}</b> · laporan DJK<br>Sistem isolated · ${esc(uN(r.u))} · ${r.j} jam<br>${r.has?`DMP ${mw(r.dmp)} MW · BP ${mw(r.bp)} MW<br>Cadangan ${mw(r.cad)} MW<br>`:'Tidak ada data DMP/BP<br>'}Status: <b>${SLBL(r.st)}</b>`+(r.st==='DEFISIT'?whyTip(r):'');}
+    h=`<b>${esc(djkName(r))}</b> · laporan DJK<br>${djkJenis(r)} · ${esc(djkUnit(r))} · ${r.j} jam<br>${r.has?`DMP ${mw(r.dmp)} MW · BP ${mw(r.bp)} MW<br>Cadangan ${mw(r.cad)} MW<br>`:'Tidak ada data DMP/BP<br>'}Status: <b>${SLBL(r.st)}</b>`+(r.st==='DEFISIT'?whyTip(r):'');}
   else if(p.dataset.u){const u=p.dataset.u,s=unitStats(u);
     const q=unitStatus(u);
     const T=totals(ISO.filter(r=>r.u===u));
