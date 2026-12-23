@@ -25,10 +25,11 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 <link rel="stylesheet" href="bencana-tab.css?v=20261131">
 <link rel="stylesheet" href="acct.css">
 <link rel="stylesheet" href="lgp-tab.css?v=20261115d">
+<link rel="stylesheet" href="khusus-tab.css?v=20261215a">
 <script src="d3.min.js"></script>
 <script src="config.js?v=20261129r"></script>
 <script src="role.js?v=20261129r"></script>
-<script src="bulanan.js"></script><script src="gangguan.js"></script><script src="gangguan_dupont.js"></script><script src="gangguan_ps.js"></script><script src="gangguan_up3.js"></script><script src="info_update.js"></script><script src="workplan.js"></script><script src="kc_bulanan.js"></script><script src="koordinat.js"></script><script src="kumulatif.js"></script><script src="laporan_harian.js"></script><script src="peny_bulanan.js"></script><script src="peny_profil.js"></script><script src="peta.js"></script><script src="gi_identitas.js"></script><script src="bencana.js"></script><script src="bencana_status.js"></script><script src="gi_tegangan.js"></script><script src="target.js"></script><script src="harian_latest.js"></script>
+<script src="bulanan.js"></script><script src="gangguan.js"></script><script src="gangguan_dupont.js"></script><script src="khusus_sumut.js"></script><script src="gangguan_ps.js"></script><script src="gangguan_up3.js"></script><script src="info_update.js"></script><script src="workplan.js"></script><script src="kc_bulanan.js"></script><script src="koordinat.js"></script><script src="kumulatif.js"></script><script src="laporan_harian.js"></script><script src="peny_bulanan.js"></script><script src="peny_profil.js"></script><script src="peta.js"></script><script src="gi_identitas.js"></script><script src="bencana.js"></script><script src="bencana_status.js"></script><script src="gi_tegangan.js"></script><script src="target.js"></script><script src="harian_latest.js"></script>
 <script src="shim-auth.js?v=20261103"></script>
 <script src="viewer-key.js"></script>
 <script src="gate.js?v=20261130gh"></script>
@@ -674,6 +675,10 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
           <button type="button" class="ss-tab" id="tab-hirarki" data-tab-to="hirarki" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v5M12 8l-6 5M12 8l6 5M6 13v4M18 13v4M4 17h4v4H4zM16 17h4v4h-4z"/></svg><span class="ss-tab-t"><b>Hirarki Aset</b><small>GI, feeder, zona sampai gardu dan trafo</small></span></button>
           <button type="button" class="ss-tab" id="tab-update" data-tab-to="update" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg><span class="ss-tab-t"><b>Update Data Bulanan</b><small>Unggah file data bulanan ke database</small></span></button>
           <button type="button" class="ss-tab" id="tab-slides" data-tab-to="slides" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8M7 12l3-3 2 2 4-4"/></svg><span class="ss-tab-t"><b>Desain Paparan</b><small>Susun dan unduh slide PowerPoint</small></span></button>
+        </div></li>
+      <li class="ss-mg" data-group="khusus"><button type="button" class="ss-mg-btn" id="mg-khusus-b" aria-haspopup="true" aria-expanded="false" aria-controls="mg-khusus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg><span>Khusus</span><svg class="ss-mg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="ss-mg-pop" id="mg-khusus" role="menu" aria-labelledby="mg-khusus-b" hidden>
+          <button type="button" class="ss-tab" id="tab-khusus" data-tab-to="khusus" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg><span class="ss-tab-t"><b>Gangguan Harian UID Sumut</b><small>Kode J/G/P, padam terlama, penyebab dominan per hari</small></span></button>
         </div></li>
     </ul>
     <span class="ss-crumb" id="ss-crumb" aria-live="polite"></span>
@@ -1848,6 +1853,46 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
     </div>
   </section>
 
+  <section class="ss-sec" id="khusus" data-tab="khusus" hidden>
+    <div class="ss-dbinfo" data-dbinfo="khusus" data-source="info_update"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg><span>Database Event Padam Penyulang (APKT) · rekap harian UID Sumatera Utara</span></div>
+    <header class="ss-hero" id="ks2-ringkasan">
+      <div class="ss-hero-main">
+        <span class="ss-eyebrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>Khusus · UID Sumatera Utara</span>
+        <h1 class="ss-title">Gangguan Harian UID Sumut</h1>
+        <p class="ss-take" id="ks2-take" data-source="khusus_sumut">—</p>
+        <div class="ss-filters">
+          <div class="ss-frow"><span class="ss-flabel">Bulan</span><select id="ks2-f-bulan" aria-label="Bulan"></select></div>
+          <div class="ss-frow"><span class="ss-flabel">Tanggal</span><select id="ks2-f-tgl" aria-label="Tanggal"></select></div>
+        </div>
+      </div>
+    </header>
+    <div class="ss-card ks2-empty" id="ks2-empty" hidden>
+      <h3>Belum ada data harian</h3>
+      <p class="ss-note">Data tab ini dibentuk dari file <b>Event Padam Penyulang (APKT)</b>. Unggah file itu di tab <b>Update Data → Gangguan</b> (Login admin); rekap harian UID Sumut (jumlah kode J/G/P, penyebab gangguan, padam terlama) ikut tersimpan untuk bulan yang diunggah.</p>
+    </div>
+    <div id="ks2-body" hidden>
+      <div class="ss-tiles" id="ks2-kpi"></div>
+      <div class="ks2-grid2">
+        <div class="ss-card">
+          <h3>Komposisi laporan kode J, G, P</h3>
+          <p class="ss-note">Jumlah No. Laporan unik pada bulan atau tanggal terpilih.</p>
+          <div class="ks2-piewrap"><div id="ks2-pie"></div><ul class="ks2-leg" id="ks2-pie-leg"></ul></div>
+        </div>
+        <div class="ss-card">
+          <h3>Durasi padam terlama</h3>
+          <p class="ss-note" id="ks2-long-sub"></p>
+          <div class="ss-g-wrap"><table class="ss-table" id="ks2-long"></table></div>
+        </div>
+      </div>
+      <div class="ss-card">
+        <h3>Penyebab gangguan dominan per hari</h3>
+        <p class="ss-note">5 penyebab gangguan kode J bidang Distribusi terbanyak pada bulan terpilih, jumlah kejadian per tanggal. Tanggal terpilih ditandai kolom kuning.</p>
+        <div id="ks2-line"></div>
+        <div id="ks2-line-leg"></div>
+      </div>
+    </div>
+  </section>
+
   <section class="ss-sec" id="lgp" data-tab="lgp" hidden>
     <div class="h-actions"><div class="ss-dbinfo ss-dbinfo-inline" data-dbinfo="lgp" data-source="info_update"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg><span class="ss-dbinfo-t">Memuat info update database…</span></div><span class="h-act-msg" id="lgp-act-msg" role="status"></span><button type="button" class="h-act" id="lgp-btn-update" aria-expanded="false" aria-controls="lgp-upload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>Upload laporan harian</button><button type="button" class="h-act h-act-primary" id="lgp-btn-xlsx"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>Unduh Excel</button></div>
     <div class="h-upload ss-card" id="lgp-upload" hidden>
@@ -2071,7 +2116,7 @@ window.SSD = (() => {
 </script>
 <script>
 (() => {
-  const TABS = ['saidi', 'gangguan', 'kc', 'dp', 'workplan', 'penyulang', 'hi', 'hirarki', 'update', 'harian', 'kondisi', 'bencana', 'posko', 'lgp', 'slides'];
+  const TABS = ['saidi', 'gangguan', 'kc', 'dp', 'workplan', 'penyulang', 'hi', 'hirarki', 'update', 'harian', 'kondisi', 'bencana', 'posko', 'lgp', 'slides', 'khusus'];
   window.SSC = ['var(--x-c0)', 'var(--x-c1)', 'var(--x-c2)', 'var(--x-c3)', 'var(--x-c4)', 'var(--x-c5)', 'var(--x-c6)', 'var(--x-c7)'];
   const ALIAS = { gi: 'penyulang' }; // #gi membuka Database Penyulang & Gardu Induk
   const show = (tab) => {
@@ -3358,7 +3403,7 @@ window.SSHarian={ rows:()=>lastRows, apply:(rows)=>{ override=rows; ready=false;
 })();
 </script>
 
-<script src="apkt-parser.js?v=20261112"></script>
+<script src="apkt-parser.js?v=20261215a"></script>
 <script src="harian-detil.js?v=20261202"></script>
 <script>
 (() => {
@@ -3571,10 +3616,11 @@ window.SSHarian={ rows:()=>lastRows, apply:(rows)=>{ override=rows; ready=false;
 <script>document.getElementById('g-rc-dl').addEventListener('click', () => { const c = window.SSGRc || { scope: '', per: '' }; window.SSExport({ hideCols: ['Perubahan', 'Porsi'], card: 'g-rincian-card', btn: 'g-rc-dl', msg: 'g-rc-msg', preview: 'g-rc-pv', caption: `Jumlah No. Laporan unik per bulan · ${c.scope} · ${c.per}. % Distribusi = laporan bidang Distribusi ÷ total laporan.`, filename: `Rincian_Bulanan_Gangguan_${c.per.replace(/[^A-Za-z0-9]+/g, '_')}.png` }); });</script>
 <script src="gangguan-ps-tab.js?v=20261116ih"></script>
 <script src="lgp-tab.js?v=20261116"></script>
+<script src="khusus-tab.js?v=20261215a"></script>
 <script src="kc-tab.js"></script>
 <script src="dp-tab.js?v=20261112"></script>
-<script src="upd-core.js?v=20261112"></script>
-<script src="upd-bulanan.js?v=20261108b"></script>
+<script src="upd-core.js?v=20261215a"></script>
+<script src="upd-bulanan.js?v=20261215a"></script>
 <script src="upd-aset.js?v=20261118"></script>
 <script src="upd-gi.js?v=20261118"></script>
 <script src="upd-workplan.js"></script>
