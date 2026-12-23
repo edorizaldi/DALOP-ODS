@@ -227,6 +227,10 @@ const SSUP = (() => {
     const pb = cur.peny_bulanan.filter((r) => !ms.has(+r.bulan));
     const gps = (cur.gangguan_ps || []).filter((r) => !ms.has(+r.BULAN_NO));
     const gdp = (cur.gangguan_dupont || []).filter((r) => !apkt.hasDupont || !ms.has(+r.BULAN_NO));
+    // event anomali (kolom PENYEBAB PADAM): per penyulang (peny_anomali, kolom sama dengan peny_bulanan) dan per UID/UP3 (gangguan_anomali, kolom sama dengan gangguan_ps).
+    // Bulan yang diganti selalu dibuang; diisi lagi hanya bila file punya kolom PENYEBAB PADAM. Baris penanda BIDANG "*" = bulan itu punya data penyebab padam.
+    const pa = (cur.peny_anomali || []).filter((r) => !ms.has(+r.bulan));
+    const ga = (cur.gangguan_anomali || []).filter((r) => !ms.has(+r.BULAN_NO));
     const ix = penyIndex(cur.peny_profil);
     const namer = up3Namer(ix, units);
     const tidakNew = new Map(); // up3|penyulang -> {uid, ulpCount}
@@ -249,6 +253,18 @@ const SSUP = (() => {
         for (const d of p.dupont) { const n11 = d.length >= 11; const n = n11 ? d[9] : d[d.length - 1]; const jam = n11 ? Number(d[10]) || 0 : 0; const [unit, ulp, bidang, jenis, fas, sub, eq, cause] = d; const ps = d.length > 9 ? psKey(d[8]) || '' : ''; const kd = [unit, namer(unit, ulp), bidang, jenis, fas, sub, eq, cause, ps].join('\u0001'); const o = aggD.get(kd) || [0, 0]; o[0] += n; o[1] += jam; aggD.set(kd, o); }
         for (const [kk, o] of aggD) { const [unit, u3, bidang, jenis, fas, sub, eq, cause, ps] = kk.split('\u0001'); gdp.push({ UNIT: unit, UP3: u3, BULAN_NO: m, BIDANG: bidang, JENIS_PADAM: jenis, FASILITAS: fas, SUB_FASILITAS: sub, EQUIPMENT: eq, CAUSE: cause, PS: ps, JUMLAH: o[0], JAM: lama ? Math.round(o[1] * 100) / 100 : '' }); } }
       for (const [kk, n] of aggS) { const [kode, bidang, unit, u3, ps] = kk.split('\u0001'); gps.push({ KODE: kode, BIDANG: bidang, UNIT: unit, UP3: u3, BULAN_NO: m, PS: ps, JUMLAH: n }); }
+      if (apkt.hasPenyebab && p.anom) {
+        const aP = new Map(), aS = new Map();
+        for (const [kode, bidang, jenis, unit, ulp, peny, ps, n] of p.anom) {
+          const u3 = namer(unit, ulp); const psk = psKey(ps);
+          if (psk) { const ks = [kode, bidang, unit, u3, psk].join('\u0001'); aS.set(ks, (aS.get(ks) || 0) + n); }
+          if (!peny) continue; const f = feederOf(ix, unit, ulp, peny);
+          const kp = [f.up3, f.penyulang, words(jenis), words(ps), kode, bidang, ulpTitle(ulp)].join('\u0001'); aP.set(kp, (aP.get(kp) || 0) + n);
+        }
+        ga.push({ KODE: 'J', BIDANG: '*', UNIT: '*', UP3: '', BULAN_NO: m, PS: '', JUMLAH: 0 });
+        for (const [kk, n] of aS) { const [kode, bidang, unit, u3, ps] = kk.split('\u0001'); ga.push({ KODE: kode, BIDANG: bidang, UNIT: unit, UP3: u3, BULAN_NO: m, PS: ps, JUMLAH: n }); }
+        for (const [kk, n] of aP) { const [u3, peny, jenis, ps, kode, bidang, ulpN] = kk.split('\u0001'); pa.push({ up3: u3, penyulang: peny, bulan: m, jenis_padam: jenis, ps, kode, bidang, kali: n, ulp: ulpN }); }
+      }
       for (const [kk, n] of aggP) { const [u3, peny, jenis, ps, kode, bidang, ulpN] = kk.split('\u0001'); pb.push({ up3: u3, penyulang: peny, bulan: m, jenis_padam: jenis, ps, kode, bidang, kali: n, ulp: ulpN }); }
     }
     const sortG = (a, b) => (a.KODE + a.BIDANG + a.JENIS_PADAM + a.UNIT < b.KODE + b.BIDANG + b.JENIS_PADAM + b.UNIT ? -1 : a.KODE + a.BIDANG + a.JENIS_PADAM + a.UNIT > b.KODE + b.BIDANG + b.JENIS_PADAM + b.UNIT ? 1 : +a.BULAN_NO - +b.BULAN_NO);
@@ -258,7 +274,9 @@ const SSUP = (() => {
     const profil = rebuildTidak(cur.peny_profil, pb, ix, tidakNew);
     const gk = (r) => r.UNIT + '|' + r.UP3 + '|' + r.KODE + '|' + r.BIDANG + '|' + r.PS; gps.sort((a, b) => (gk(a) < gk(b) ? -1 : gk(a) > gk(b) ? 1 : +a.BULAN_NO - +b.BULAN_NO));
     const dk = (r) => [r.UNIT, r.UP3, r.BIDANG, r.JENIS_PADAM, r.FASILITAS, r.SUB_FASILITAS, r.EQUIPMENT, r.CAUSE, r.PS || ''].join('|'); gdp.sort((a, b) => (dk(a) < dk(b) ? -1 : dk(a) > dk(b) ? 1 : +a.BULAN_NO - +b.BULAN_NO));
-    return { gangguan_dupont: gdp, gangguan: g, gangguan_up3: gu, gangguan_ps: gps, peny_bulanan: pb, peny_profil: profil };
+    pa.sort((a, b) => (a.up3 < b.up3 ? -1 : a.up3 > b.up3 ? 1 : a.penyulang < b.penyulang ? -1 : a.penyulang > b.penyulang ? 1 : +a.bulan - +b.bulan));
+    ga.sort((a, b) => (gk(a) < gk(b) ? -1 : gk(a) > gk(b) ? 1 : +a.BULAN_NO - +b.BULAN_NO));
+    return { gangguan_dupont: gdp, gangguan: g, gangguan_up3: gu, gangguan_ps: gps, peny_bulanan: pb, peny_profil: profil, peny_anomali: pa, gangguan_anomali: ga };
   }
   // Baris di_database = Tidak: penyulang di data gangguan yang tidak ada di database.
   function rebuildTidak(profil, pb, ix, tidakNew) {
@@ -375,8 +393,10 @@ const SSUP = (() => {
     gangguan: ['KODE', 'BIDANG', 'JENIS_PADAM', 'UNIT', 'BULAN', 'BULAN_NO', 'JUMLAH'],
     gangguan_up3: ['KODE', 'BIDANG', 'JENIS_PADAM', 'UNIT', 'UP3', 'BULAN_NO', 'JUMLAH'],
     peny_bulanan: ['up3', 'penyulang', 'bulan', 'jenis_padam', 'ps', 'kode', 'bidang', 'kali', 'ulp'],
+    peny_anomali: ['up3', 'penyulang', 'bulan', 'jenis_padam', 'ps', 'kode', 'bidang', 'kali', 'ulp'],
     peny_profil: ['up3', 'uid', 'penyulang', 'ulp', 'jenis', 'tipe', 'kepemilikan', 'status', 'tahun_buat', 'lat', 'lon', 'di_database'],
     gangguan_ps: ['KODE', 'BIDANG', 'UNIT', 'UP3', 'BULAN_NO', 'PS', 'JUMLAH'],
+    gangguan_anomali: ['KODE', 'BIDANG', 'UNIT', 'UP3', 'BULAN_NO', 'PS', 'JUMLAH'],
     gangguan_dupont: ['UNIT', 'UP3', 'BULAN_NO', 'BIDANG', 'JENIS_PADAM', 'FASILITAS', 'SUB_FASILITAS', 'EQUIPMENT', 'CAUSE', 'PS', 'JUMLAH', 'JAM'],
     kc_bulanan: ['UID', 'UP3', 'KODE', 'JENIS', 'BULAN_NO', 'JUMLAH'],
   };

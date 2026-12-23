@@ -1,5 +1,7 @@
 // Tab Health Index Penyulang (menu Database).
 // Sumber: database Event Padam Penyulang saja: per penyulang (peny_bulanan) dan per UP3 (gangguan_up3, untuk UID tiap UP3).
+// Filter Evaluasi: ALL = semua event; ANOMALI = event anomali (kolom PENYEBAB PADAM, aturan per UID di anomali-rule.js) dikeluarkan
+//   memakai peny_anomali (per penyulang) dan gangguan_anomali (per UID); bulan berjalan dari laporan harian (sheet Detil Kode) bila sudah memuat kolom itu.
 // Kelas per penyulang per bulan dari gangguan kode J, jumlah permanen + sesaat, menurut filter bidang (bawaan Distribusi) dan jenis padam (bawaan semua):
 //   kronis >= 6 kali, sakit 2-5 kali, sehat 1 kali. Penyulang tanpa gangguan pada bulan itu tidak dihitung.
 (() => {
@@ -29,13 +31,13 @@
 
   // ---------- kontrol ----------
   $('hi-f-uid').addEventListener('change', (e) => dash.setParams({ hi_uid: e.target.value || null }));
-  ['hi-f-bidang', 'hi-f-jenis'].forEach((id) => $(id).addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) dash.setParams({ [b.dataset.p]: b.dataset.v || null }); }));
+  ['hi-f-bidang', 'hi-f-jenis', 'hi-f-eval'].forEach((id) => $(id).addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) dash.setParams({ [b.dataset.p]: b.dataset.v || null }); }));
   $('hi-f-bulan').addEventListener('change', (e) => dash.setParams({ hi_bulan: e.target.value ? Number(e.target.value) : null }));
   let q = '';
   $('hi-search').addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); renderList(); });
   const ctx = { name: '' };
   const exp = (id) => $(`hi-${id}-dl`).addEventListener('click', () => window.SSExport({ card: `hi-${id}-card`, btn: `hi-${id}-dl`, msg: `hi-${id}-msg`, preview: `hi-${id}-pv`, filename: `Health_Index_Penyulang_${id}_${ctx.name.replace(/[^A-Za-z0-9]+/g, '_')}.png` }));
-  exp('trend'); exp('unit'); exp('top'); exp('trn');
+  exp('trend'); exp('unit'); exp('top'); exp('trn'); exp('anom');
   // laporan PNG: header (ringkasan + kotak), rekap event permanen/sesaat, dan Top 3 per UID sesuai filter
   $('hi-rep-dl').addEventListener('click', async () => {
     const sec = $('hi'); const W = mk('div', null, 'hi-report'); W.id = 'hi-report';
@@ -46,18 +48,18 @@
     const now = new Date(); const tgl = `${now.getDate()} ${BLN[now.getMonth()]} ${now.getFullYear()} ${String(now.getHours()).padStart(2, '0')}.${String(now.getMinutes()).padStart(2, '0')}`;
     const head = mk('div', null, 'hi-rep-head');
     const logos = mk('div', null, 'hi-rep-logos'); [...document.querySelectorAll('.ss-logo img')].slice(0, 2).forEach((im) => { const c = im.cloneNode(true); c.removeAttribute('id'); logos.append(c); });
-    const tt = mk('div', null, 'hi-rep-tt'); tt.append(mk('b', 'Laporan Health Index Penyulang'), mk('span', `UID: ${ULABEL[P.hi_uid] || 'Semua UID (Sumkal)'} · Bidang: ${bidT} · Jenis padam: ${P.hi_jenis || 'Semua'} · Bulan: ${blnT}`));
+    const tt = mk('div', null, 'hi-rep-tt'); tt.append(mk('b', 'Laporan Health Index Penyulang'), mk('span', `Evaluasi: ${P.hi_eval === 'ANOMALI' ? 'Anomali (tanpa event anomali)' : 'All'} · UID: ${ULABEL[P.hi_uid] || 'Semua UID (Sumkal)'} · Bidang: ${bidT} · Jenis padam: ${P.hi_jenis || 'Semua'} · Bulan: ${blnT}`));
     head.append(logos, tt, mk('span', `Dibuat ${tgl}`, 'hi-rep-when'));
     const hero = strip($('hi-ringkasan').cloneNode(true)); hero.querySelectorAll('.ss-filters, .hi-rep').forEach((e) => e.remove());
-    W.append(head, hero, strip($('hi-unit-card').cloneNode(true)), strip($('hi-top-card').cloneNode(true)));
+    W.append(head, hero, ...(P.hi_eval === 'ANOMALI' ? [strip($('hi-anom-card').cloneNode(true))] : []), strip($('hi-unit-card').cloneNode(true)), strip($('hi-top-card').cloneNode(true)));
     sec.appendChild(W);
     try { await window.SSExport({ card: 'hi-report', btn: 'hi-rep-dl', msg: 'hi-rep-msg', preview: 'hi-rep-pv', minWidth: 1320, filename: `Laporan_Health_Index_Penyulang_${ctx.name.replace(/[^A-Za-z0-9]+/g, '_')}.png` }); }
     finally { W.remove(); }
   });
 
   // ---------- indeks data (dibangun ulang hanya bila data berubah) ----------
-  let IX = null, srcB = null, srcP = null, srcG = null, srcA = null;
-  function build(B, GU, GPS) {
+  let IX = null, srcB = null, srcP = null, srcG = null, srcA = null, srcPA = null, srcGA = null;
+  function build(B, GU, GPS, PA, GA) {
     // UP3 -> UID dari database Event Padam Penyulang per UP3 (gangguan_up3); "UID X (UP3 tidak dikenali)" -> X
     const nk = (x) => String(x || '').toUpperCase().replace(/[^A-Z]/g, '');
     const ALIAS = { BELITUNG: 'TANJUNGPANDANBELITUNG', PADANGSIDIMPUAN: 'PADANGSIDEMPUAN' };
@@ -73,6 +75,14 @@
       if (r.kode !== 'J' || (r.ps !== 'Permanen' && r.ps !== 'Sesaat')) return;
       const m = +r.bulan; const rm = f.raw[m] || (f.raw[m] = {}); const kk = r.bidang + '|' + r.jenis_padam; const o = rm[kk] || (rm[kk] = [0, 0]); o[r.ps === 'Permanen' ? 0 : 1] += Number(r.kali);
     });
+    // event anomali per penyulang (peny_anomali): f.an[m]['BIDANG|Jenis'] = [permanen, sesaat]
+    (PA || []).forEach((r) => {
+      if (r.kode !== 'J' || (r.ps !== 'Permanen' && r.ps !== 'Sesaat')) return;
+      const f = F.get(r.up3 + '\u0001' + r.penyulang); if (!f) return;
+      const m = +r.bulan; const an = f.an || (f.an = {}); const rm = an[m] || (an[m] = {}); const kk = r.bidang + '|' + r.jenis_padam; const o = rm[kk] || (rm[kk] = [0, 0]); o[r.ps === 'Permanen' ? 0 : 1] += Number(r.kali);
+    });
+    // bulan yang punya data penyebab padam (baris penanda BIDANG "*" di gangguan_anomali)
+    const am = new Set((GA || []).filter((r) => r.BIDANG === '*').map((r) => +r.BULAN_NO));
     const feeders = [...F.values()].filter((f) => UORD.includes(f.u));
     const months = [...new Set(B.map((r) => +r.bulan))].filter((m) => m >= 1 && m <= 12).sort((a, b) => a - b);
     // unit yang punya data penyulang pada bulan itu; tanpa data, penyulangnya tidak diberi kelas
@@ -82,7 +92,7 @@
     B.forEach((r) => { if (r.kode !== 'J') return; const k = +r.bulan + '|' + (u3uid.get(r.up3) || '') + '|' + r.bidang; sumP[k] = (sumP[k] || 0) + Number(r.kali); });
     GPS.forEach((r) => { if (r.KODE !== 'J') return; const k = +r.BULAN_NO + '|' + r.UNIT + '|' + r.BIDANG; sumU[k] = (sumU[k] || 0) + Number(r.JUMLAH); });
     const cov = (m, u, bids) => { let t = 0, p = 0; bids.forEach((b) => { t += sumU[m + '|' + u + '|' + b] || 0; p += sumP[m + '|' + u + '|' + b] || 0; }); return t ? p / t : null; };
-    return { feeders, months, ada, cov };
+    return { feeders, months, ada, cov, am };
   }
   // kelas penyulang f pada bulan m: 'k' | 's' | 'h' | null (tanpa gangguan atau belum ada data)
   const kat = (f, m) => {
@@ -96,23 +106,26 @@
   function render() {
     const B = SSD.data('peny_bulanan'), GU = SSD.data('gangguan_up3'), GPS = SSD.data('gangguan_ps');
     if (B.status !== 'ok' || GU.status !== 'ok' || GPS.status !== 'ok') return;
+    const PAd = SSD.data('peny_anomali'), GAd = SSD.data('gangguan_anomali'); const PA = PAd.status === 'ok' ? PAd.data : [], GA = GAd.status === 'ok' ? GAd.data : [];
     // bulan yang sudah lewat tetapi belum ada di database bulanan (mis. November) diambil dari arsip laporan harian
     const AR = harianArsip(); const arKey = AR.map((a) => `${a.bulan}:${a.sampai}:${a.rows.length}`).join(',');
-    if (srcB !== B.data || srcP !== GU.data || srcG !== GPS.data || srcA !== arKey) { srcB = B.data; srcP = GU.data; srcG = GPS.data; srcA = arKey; IX = build(B.data, GU.data, GPS.data); addArsip(IX, AR); }
+    if (srcB !== B.data || srcP !== GU.data || srcG !== GPS.data || srcA !== arKey || srcPA !== PA || srcGA !== GA) { srcB = B.data; srcP = GU.data; srcG = GPS.data; srcA = arKey; srcPA = PA; srcGA = GA; IX = build(B.data, GU.data, GPS.data, PA, GA); addArsip(IX, AR); }
     const P = dash.params();
     // bulan berjalan (laporan harian, sheet Detil Kode) disisipkan sebagai bulan tambahan: kode J, bidang Distribusi, jenis padam tidak dibedakan
     const HPx = harianPeny(); const dbLast = IX.months[IX.months.length - 1];
     const run = HPx && HPx.tahun === 2026 && HPx.bulan > dbLast ? HPx : null;
     if (IX.runSrc !== run) {
-      if (IX.runM) { IX.feeders = IX.feeders.filter((f) => !f.inj); IX.feeders.forEach((f) => { delete f.raw[IX.runM]; }); UORD.forEach((u) => IX.ada.delete(IX.runM + '|' + u)); }
+      if (IX.runM) { IX.feeders = IX.feeders.filter((f) => !f.inj); IX.feeders.forEach((f) => { delete f.raw[IX.runM]; if (f.an) delete f.an[IX.runM]; }); UORD.forEach((u) => IX.ada.delete(IX.runM + '|' + u)); IX.am.delete(IX.runM); }
       if (run) {
         const byName = new Map(); IX.feeders.forEach((f) => { const k = f.u + '|' + nn(f.peny); if (!byName.has(k)) byName.set(k, f); });
-        run.rows.forEach(([u, , peny, p, sv]) => {
+        run.rows.forEach(([u, , peny, p, sv, pA, sA]) => {
           if (!UORD.includes(u)) return; const k = u + '|' + nn(peny); let f = byName.get(k);
           if (!f) { f = { u, u3: '', peny, raw: {}, mo: {}, ulp: new Map(), inj: true }; byName.set(k, f); IX.feeders.push(f); }
           const rm = f.raw[run.bulan] || (f.raw[run.bulan] = {}); const o = rm['DISTRIBUSI|*'] || (rm['DISTRIBUSI|*'] = [0, 0]); o[0] += p; o[1] += sv;
+          if (pA || sA) { const an = f.an || (f.an = {}); const ra = an[run.bulan] || (an[run.bulan] = {}); const oa = ra['DISTRIBUSI|*'] || (ra['DISTRIBUSI|*'] = [0, 0]); oa[0] += pA || 0; oa[1] += sA || 0; }
           IX.ada.add(run.bulan + '|' + u);
         });
+        if (run.anom) IX.am.add(run.bulan);
       }
       IX.runSrc = run; IX.runM = run ? run.bulan : null; IX.fkey = null;
     }
@@ -122,12 +135,15 @@
     // filter bidang (bawaan Distribusi) dan jenis padam (bawaan semua): hitung ulang permanen/sesaat per penyulang per bulan
     const bidang = P.hi_bidang === 'SEMUA' ? null : BIDS.includes(P.hi_bidang) ? P.hi_bidang : 'DISTRIBUSI';
     const jenis = JENIS.includes(P.hi_jenis) ? P.hi_jenis : null;
-    const fkey = (bidang || '*') + '|' + (jenis || '*');
+    const ev = P.hi_eval === 'ANOMALI';
+    const fkey = (bidang || '*') + '|' + (jenis || '*') + '|' + (ev ? 'A' : 'L');
     if (IX.fkey !== fkey) {
       IX.fkey = fkey;
-      feeders.forEach((f) => { f.mo = {}; Object.entries(f.raw).forEach(([m, o]) => { const v = [0, 0]; Object.entries(o).forEach(([kk, ps]) => { const [b, j] = kk.split('|'); if ((bidang && b !== bidang) || (jenis && j !== jenis && j !== '*')) return; v[0] += ps[0]; v[1] += ps[1]; }); if (v[0] + v[1]) f.mo[m] = v; }); });
+      // Evaluasi Anomali: jumlah per penyulang dikurangi event anomali pada bidang/jenis padam yang sama
+      feeders.forEach((f) => { f.mo = {}; Object.entries(f.raw).forEach(([m, o]) => { const v = [0, 0]; const an = ev && f.an && f.an[m] ? f.an[m] : null; Object.entries(o).forEach(([kk, ps]) => { const [b, j] = kk.split('|'); if ((bidang && b !== bidang) || (jenis && j !== jenis && j !== '*')) return; const a = an && an[kk] ? an[kk] : [0, 0]; v[0] += Math.max(0, ps[0] - a[0]); v[1] += Math.max(0, ps[1] - a[1]); }); if (v[0] + v[1]) f.mo[m] = v; }); });
     }
-    const fTxt = `${jenis && jenis !== 'Gangguan' ? 'padam' : 'gangguan'} kode J${bidang ? ' bidang ' + BNAME[bidang] : ' semua bidang'}${jenis ? ', jenis padam ' + jenis : ''}`;
+    const fTxt = `${jenis && jenis !== 'Gangguan' ? 'padam' : 'gangguan'} kode J${bidang ? ' bidang ' + BNAME[bidang] : ' semua bidang'}${jenis ? ', jenis padam ' + jenis : ''}${ev ? ' tanpa event anomali' : ''}`;
+    renderChips('hi-f-eval', [['', 'Evaluasi All'], ['ANOMALI', 'Evaluasi Anomali']], ev ? 'ANOMALI' : '', 'hi_eval');
     renderChips('hi-f-bidang', [['SEMUA', 'Semua'], ['DISTRIBUSI', 'Distribusi'], ['TRANSMISI', 'Transmisi'], ['PEMBANGKIT', 'Pembangkit']], bidang || 'SEMUA', 'hi_bidang');
     renderChips('hi-f-jenis', [['', 'Semua'], ...JENIS.map((j) => [j, j])], jenis || '', 'hi_jenis');
     if (!months.length) return;
@@ -156,6 +172,7 @@
       const lastDay = new Date(2026, bm, 0).getDate();
       const sd = isRun ? `${+run.sampai.slice(8)} ${BLN[bm - 1]} 2026` : `${lastDay} ${BLN[bm - 1]} 2026`;
       const pp = (v) => pc(cur.t ? v / cur.t : 0);
+      if (ev) tk.append(mk('b', 'Evaluasi Anomali'), ' (event anomali dikeluarkan). ');
       tk.append(`Sampai tanggal ${sd}, sebanyak `, Bb(`${fmt(cur.t)} penyulang`), ` pada ${uid ? ULABEL[uid] : 'Regional SUMKAL'} mengalami gangguan. Klasifikasi gangguannya terdiri dari `,
         Bb(`${fmt(cur.k)} kronis (${pp(cur.k)})`), ', ', Bb(`${fmt(cur.s)} sakit (${pp(cur.s)})`), ', dan ', Bb(`${fmt(cur.h)} sehat (${pp(cur.h)})`), '. ');
       if (!uid) {
@@ -236,8 +253,8 @@
       });
     }
 
-    S = { fTxt, scoped, bm, where, uid, months: IX.months, bidang };
-    renderPS();
+    S = { fTxt, scoped, bm, where, uid, months: IX.months, bidang, ev };
+    renderAnom(); renderPS();
     renderList(); renderTop(); renderTrn();
     $('hi-note').textContent = `Sumber: database Event Padam Penyulang saja (gangguan per penyulang dari APKT); tidak memakai Database Penyulang. Kelas per penyulang per bulan dari jumlah gangguan permanen + sesaat kode J, mengikuti filter bidang (bawaan Distribusi) dan jenis padam (bawaan semua): kronis ≥ 6 kali, sakit 2–5 kali, sehat 1 kali. Penyulang tanpa gangguan pada bulan itu tidak dihitung; total = penyulang yang mengalami gangguan. Rekap per UP3 belum ditampilkan. Pemeriksaan kelengkapan data dibandingkan rekap Event Padam Penyulang per UID untuk bidang terpilih (semua jenis padam).`;
   }
@@ -257,13 +274,15 @@
     const byName = new Map(); ix.feeders.forEach((f) => { const k = f.u + '|' + nn(f.peny); if (!byName.has(k)) byName.set(k, f); });
     list.forEach((a) => {
       if (ix.arsip.has(a.bulan)) return;
-      a.rows.forEach(([u, ulp, peny, p, sv]) => {
+      a.rows.forEach(([u, ulp, peny, p, sv, pA, sA]) => {
         if (!UORD.includes(u)) return; const k = u + '|' + nn(peny); let f = byName.get(k);
         if (!f) { f = { u, u3: '', peny, raw: {}, mo: {}, ulp: new Map() }; byName.set(k, f); ix.feeders.push(f); }
         if (ulp && !f.ulp.size) f.ulp.set(ulp, 0);
         const rm = f.raw[a.bulan] || (f.raw[a.bulan] = {}); const o = rm['DISTRIBUSI|*'] || (rm['DISTRIBUSI|*'] = [0, 0]); o[0] += p; o[1] += sv;
+        if (pA || sA) { const an = f.an || (f.an = {}); const ra = an[a.bulan] || (an[a.bulan] = {}); const oa = ra['DISTRIBUSI|*'] || (ra['DISTRIBUSI|*'] = [0, 0]); oa[0] += pA || 0; oa[1] += sA || 0; }
         ix.ada.add(a.bulan + '|' + u);
       });
+      if (a.anom) ix.am.add(a.bulan);
       ix.months.push(a.bulan); ix.arsip.set(a.bulan, a);
     });
   }
@@ -285,8 +304,9 @@
       const g = row(f.u, f.peny); f.ulp.forEach((n, x) => g.ulp.set(x, (g.ulp.get(x) || 0) + n));
       upto.forEach((m) => { const o = f.mo[m]; if (!o) return; const v = g.mo[m] || (g.mo[m] = [0, 0]); v[0] += o[0]; v[1] += o[1]; });
     });
-    if (hpOn) HP.rows.forEach(([u, ulp, peny, p, sv]) => {
+    if (hpOn) HP.rows.forEach(([u, ulp, peny, p, sv, pA, sA]) => {
       if (uid && u !== uid) return;
+      if (S.ev) { p = Math.max(0, p - (pA || 0)); sv = Math.max(0, sv - (sA || 0)); }
       const g = row(u, peny); const v = g.bb || (g.bb = [0, 0]); v[0] += p; v[1] += sv;
       if (ulp) g.ulpH.set(ulp, (g.ulpH.get(ulp) || 0) + p + sv);
     });
@@ -423,17 +443,19 @@
     IX.feeders.forEach((f) => {
       const k = f.u + '|' + nn(f.peny);
       if (f.ulp.size) { const o = ulpDb.get(k) || new Map(); f.ulp.forEach((n, x) => o.set(x, (o.get(x) || 0) + n)); ulpDb.set(k, o); }
-      const add = (map, o) => { const v = map.get(k) || [0, 0]; Object.entries(o).forEach(([kk, ps]) => { if (kk.startsWith('DISTRIBUSI|')) { v[0] += ps[0]; v[1] += ps[1]; } }); if (v[0] + v[1]) map.set(k, v); };
-      Object.entries(f.raw).forEach(([m, o]) => { if (+m <= lastM) add(cum, o); });
-      if (f.raw[lastM]) add(prev, f.raw[lastM]);
+      const add = (map, o, m) => { const v = map.get(k) || [0, 0]; const an = S.ev && f.an && f.an[m] ? f.an[m] : {}; Object.entries(o).forEach(([kk, ps]) => { if (kk.startsWith('DISTRIBUSI|')) { const a = an[kk] || [0, 0]; v[0] += Math.max(0, ps[0] - a[0]); v[1] += Math.max(0, ps[1] - a[1]); } }); if (v[0] + v[1]) map.set(k, v); };
+      Object.entries(f.raw).forEach(([m, o]) => { if (+m <= lastM) add(cum, o, m); });
+      if (f.raw[lastM]) add(prev, f.raw[lastM], lastM);
     });
     const G = new Map();
-    HP.rows.forEach(([u, ulp, peny, p, sv]) => { const k = u + '|' + nn(peny); const g = G.get(k) || { u, peny, p: 0, s: 0, ulpH: new Map() }; g.p += p; g.s += sv; if (ulp) g.ulpH.set(ulp, (g.ulpH.get(ulp) || 0) + p + sv); G.set(k, g); });
+    const hpE = (p, sv, pA, sA) => (S.ev ? [Math.max(0, p - (pA || 0)), Math.max(0, sv - (sA || 0))] : [p, sv]);
+    HP.rows.forEach(([u, ulp, peny, p0, sv0, pA, sA]) => { const [p, sv] = hpE(p0, sv0, pA, sA); const k = u + '|' + nn(peny); const g = G.get(k) || { u, peny, p: 0, s: 0, ulpH: new Map() }; g.p += p; g.s += sv; if (ulp) g.ulpH.set(ulp, (g.ulpH.get(ulp) || 0) + p + sv); G.set(k, g); });
     // kumulatif per UID = database Event Padam Penyulang (kode J, Distribusi, Jan s.d. bulan lalu) + laporan harian sheet Detil Kode (bulan berjalan)
     const uTot = {};
     const GPS = SSD.data('gangguan_ps');
     if (GPS.status === 'ok') GPS.data.forEach((r) => { if (r.KODE !== 'J' || r.BIDANG !== 'DISTRIBUSI' || +r.BULAN_NO > lastM || (r.PS !== 'Permanen' && r.PS !== 'Sesaat')) return; const o = uTot[r.UNIT] || (uTot[r.UNIT] = [0, 0]); o[r.PS === 'Permanen' ? 0 : 1] += Number(r.JUMLAH); });
-    HP.rows.forEach(([u, , , p, sv]) => { const o = uTot[u] || (uTot[u] = [0, 0]); o[0] += p; o[1] += sv; });
+    if (S.ev) { const GAd = SSD.data('gangguan_anomali'); if (GAd.status === 'ok') GAd.data.forEach((r) => { if (r.KODE !== 'J' || r.BIDANG !== 'DISTRIBUSI' || +r.BULAN_NO > lastM || (r.PS !== 'Permanen' && r.PS !== 'Sesaat')) return; const o = uTot[r.UNIT] || (uTot[r.UNIT] = [0, 0]); o[r.PS === 'Permanen' ? 0 : 1] -= Number(r.JUMLAH); }); }
+    HP.rows.forEach(([u, , , p0, sv0, pA, sA]) => { const [p, sv] = hpE(p0, sv0, pA, sA); const o = uTot[u] || (uTot[u] = [0, 0]); o[0] += p; o[1] += sv; });
     const mode = (m) => [...m].sort((a, b) => b[1] - a[1])[0][0];
     const isKr = ([, g]) => g.p + g.s >= 6;
     const byKr = (a, b) => (b[1].p + b[1].s) - (a[1].p + a[1].s) || b[1].p - a[1].p || a[1].peny.localeCompare(b[1].peny);
@@ -542,9 +564,14 @@
       if (r.KODE !== 'J' || (bidang && r.BIDANG !== bidang) || (r.PS !== 'Permanen' && r.PS !== 'Sesaat')) return;
       const k = r.UNIT + '|' + (r.PS === 'Permanen' ? 0 : 1) + '|' + (+r.BULAN_NO); v[k] = (v[k] || 0) + Number(r.JUMLAH);
     });
+    // Evaluasi Anomali: rekap per UID dikurangi event anomali (gangguan_anomali)
+    if (S.ev) { const GAd = SSD.data('gangguan_anomali'); if (GAd.status === 'ok') GAd.data.forEach((r) => {
+      if (r.KODE !== 'J' || (bidang && r.BIDANG !== bidang) || (r.PS !== 'Permanen' && r.PS !== 'Sesaat')) return;
+      const k = r.UNIT + '|' + (r.PS === 'Permanen' ? 0 : 1) + '|' + (+r.BULAN_NO); v[k] = (v[k] || 0) - Number(r.JUMLAH);
+    }); }
     const HP0 = harianPeny(); const lastM = months[months.length - 1];
     const HP = HP0 && HP0.tahun === 2026 && HP0.bulan > lastM && bm >= lastM && (!bidang || bidang === 'DISTRIBUSI') ? HP0 : null;
-    const hb = {}; if (HP) HP.rows.forEach(([u, , , p, sv]) => { const o = hb[u] || (hb[u] = [0, 0]); o[0] += p; o[1] += sv; });
+    const hb = {}; if (HP) HP.rows.forEach(([u, , , p, sv, pA, sA]) => { const o = hb[u] || (hb[u] = [0, 0]); if (S.ev) { p = Math.max(0, p - (pA || 0)); sv = Math.max(0, sv - (sA || 0)); } o[0] += p; o[1] += sv; });
     const bbTxt = HP ? `${BS[HP.bulan - 1]} s.d. ${+HP.sampai.slice(8)}` : '';
     $('hi-unit-h').textContent = `Rekap event permanen dan sesaat · ${uid ? ULABEL[uid] : 'Sumkal'} · Jan–${BS[Math.min(bm, lastM) - 1]}${HP ? ' + ' + bbTxt : ''} 2026`;
     const get = (u, i, m) => (u ? v[u + '|' + i + '|' + m] || 0 : UORD.reduce((a, x) => a + (v[x + '|' + i + '|' + m] || 0), 0));
@@ -575,7 +602,42 @@
         if (bw >= 18) svg.append('g').selectAll('text').data(ser.filter((d) => d[key] > 0)).join('text').attr('x', (d) => x(d.lab) + x1(key) + x1.bandwidth() / 2).attr('y', (d) => y(d[key]) - 5).attr('text-anchor', 'middle').attr('fill', 'var(--color-fg-muted)').style('font-size', '10px').text((d) => fmt(d[key]));
       });
     }
-    $('hi-unit-note').textContent = `Event gangguan diambil dari kode J ${bidang ? 'bidang ' + BNAME[bidang] : 'seluruh bidang'} untuk seluruh jenis padam. Pilih UID di atas untuk melihat UID tertentu.`;
+    $('hi-unit-note').textContent = `Event gangguan diambil dari kode J ${bidang ? 'bidang ' + BNAME[bidang] : 'seluruh bidang'} untuk seluruh jenis padam${S.ev ? ', tanpa event anomali' : ''}. Pilih UID di atas untuk melihat UID tertentu.`;
+  }
+  // ---------- Evaluasi Anomali: event anomali dan event normal per UID (bulan terpilih dan kumulatif Jan s.d. bulan terpilih) ----------
+  function renderAnom() {
+    const card = $('hi-anom-card'); if (!S || !IX) return; card.hidden = !S.ev; if (!S.ev) return;
+    const { bm, uid, months, bidang } = S; const lastM = months[months.length - 1]; const mx = Math.min(bm, lastM);
+    const GPS = SSD.data('gangguan_ps'), GAd = SSD.data('gangguan_anomali'); if (GPS.status !== 'ok') return;
+    const T = {}, A = {}; const ok = (r) => r.KODE === 'J' && (!bidang || r.BIDANG === bidang) && (r.PS === 'Permanen' || r.PS === 'Sesaat') && +r.BULAN_NO <= mx;
+    const put = (o, r) => { const m = +r.BULAN_NO; const x = o[r.UNIT] || (o[r.UNIT] = {}); x[m] = (x[m] || 0) + Number(r.JUMLAH); };
+    GPS.data.forEach((r) => { if (ok(r)) put(T, r); }); if (GAd.status === 'ok') GAd.data.forEach((r) => { if (ok(r)) put(A, r); });
+    const sumM = (o, u, f) => Object.entries(o[u] || {}).reduce((a, [m, n]) => a + (f(+m) ? n : 0), 0);
+    const HP0 = harianPeny(); const HP = HP0 && HP0.tahun === 2026 && HP0.bulan > lastM && bm === HP0.bulan && (!bidang || bidang === 'DISTRIBUSI') ? HP0 : null;
+    const hb = {}; if (HP) HP.rows.forEach(([u, , , p, sv, pA, sA]) => { const o = hb[u] || (hb[u] = [0, 0]); o[0] += p + sv; o[1] += (pA || 0) + (sA || 0); });
+    const selLab = HP ? `${BS[HP.bulan - 1]} s.d. ${+HP.sampai.slice(8)}` : BLN[mx - 1];
+    $('hi-anom-h').textContent = `Event anomali dan event normal per UID · ${selLab} dan kumulatif Jan–${HP ? selLab : BS[mx - 1]} 2026`;
+    const th = mk('thead'), h1 = mk('tr'), h2 = mk('tr');
+    const c1 = (t, cls, rs, cs) => { const e = mk('th', t, cls); if (rs) e.rowSpan = rs; if (cs) e.colSpan = cs; h1.append(e); };
+    c1('UID', '', 2); c1(selLab, 'hi-gph hi-gp-prev', 0, 4); c1(`Kumulatif Jan–${HP ? selLab : BS[mx - 1]}`, 'hi-gph hi-gp-cum', 0, 4);
+    ['Total event', 'Anomali', 'Normal', '% anomali', 'Total event', 'Anomali', 'Normal', '% anomali'].forEach((t) => h2.append(mk('th', t, 'num')));
+    th.append(h1, h2);
+    const tb = mk('tbody'); const tot = [0, 0, 0, 0];
+    const line = (name, v, cls) => { const tr = mk('tr', null, cls || ''); tr.append(mk('td', null, 'hi-tu')); tr.lastChild.append(mk('b', name));
+      [[v[0], v[1]], [v[2], v[3]]].forEach(([t, a]) => { tr.append(mk('td', fmt(t), 'num'), mk('td', fmt(a), 'num hi-anom-a' + (a ? '' : ' gx-zero')), mk('td', fmt(t - a), 'num'), mk('td', t ? pc(a / t) : '–', 'num')); });
+      tb.append(tr); };
+    (uid ? [uid] : UORD).forEach((u) => {
+      let s0, a0; if (HP) { s0 = (hb[u] || [0, 0])[0]; a0 = (hb[u] || [0, 0])[1]; } else { s0 = sumM(T, u, (m) => m === mx); a0 = sumM(A, u, (m) => m === mx); }
+      const sc = sumM(T, u, () => true) + (HP ? s0 : 0), ac = sumM(A, u, () => true) + (HP ? a0 : 0);
+      const v = [s0, a0, sc, ac]; v.forEach((x, i) => { tot[i] += x; }); line(ULABEL[u], v, S.uid === u ? 'on' : '');
+    });
+    if (!uid) line('Total Sumkal', tot, 'hi-tot');
+    $('hi-anom').replaceChildren(th, tb);
+    const tanpa = months.filter((m) => m <= mx && !IX.am.has(m)).map((m) => BLN[m - 1]);
+    const K = window.SSAnomali; const aturan = K ? `Anomali = kolom Penyebab Padam memuat "ANOMALI" (semua UID kecuali S2JB); S2JB "${K.RULE.S2JB.join('", "')}"; Kalselteng "${K.RULE.KALSELTENG.join('", "')}"; Kaltimra "${K.RULE.KALTIMRA.join('", "')}".` : '';
+    $('hi-anom-note').textContent = `Event gangguan kode J ${bidang ? 'bidang ' + BNAME[bidang] : 'seluruh bidang'}, permanen + sesaat. Event normal = total event dikurangi event anomali; seluruh grafik dan tabel di bawah memakai event normal. ${aturan}`
+      + (tanpa.length ? ` ${tanpa.join(', ')}: data bulanan belum memuat kolom Penyebab Padam, jadi belum ada event anomali yang dikeluarkan.` : '')
+      + (HP && !HP.anom ? ` ${selLab}: laporan harian tersimpan belum memuat kolom Penyebab Padam; unggah ulang laporan harian agar event anomali bulan berjalan ikut dikeluarkan.` : '');
   }
   document.addEventListener('ss-harian-saved', () => { try { renderList(); renderTop(); renderPS(); } catch (e) { console.error(e); } });
 

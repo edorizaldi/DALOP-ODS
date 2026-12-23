@@ -19,7 +19,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 <link rel="stylesheet" href="posko-kalk.css?v=20261209x">
 <link rel="stylesheet" href="workplan-tab.css">
 <link rel="stylesheet" href="gangguan-ps-tab.css?v=20261116ig">
-<link rel="stylesheet" href="hi-tab.css?v=20261116u">
+<link rel="stylesheet" href="hi-tab.css?v=20261223a">
 <link rel="stylesheet" href="db-tab.css?v=20261117">
 <link rel="stylesheet" href="hx-map.css?v=20261216b">
 <link rel="stylesheet" href="bencana-tab.css?v=20261131">
@@ -28,7 +28,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 <script src="d3.min.js"></script>
 <script src="config.js?v=20261129r"></script>
 <script src="role.js?v=20261129r"></script>
-<script src="bulanan.js"></script><script src="gangguan.js"></script><script src="gangguan_dupont.js"></script><script src="gangguan_ps.js"></script><script src="gangguan_up3.js"></script><script src="info_update.js"></script><script src="workplan.js"></script><script src="kc_bulanan.js"></script><script src="koordinat.js"></script><script src="kumulatif.js"></script><script src="laporan_harian.js"></script><script src="peny_bulanan.js"></script><script src="peny_profil.js"></script><script src="peta.js"></script><script src="gi_identitas.js"></script><script src="bencana.js"></script><script src="bencana_status.js"></script><script src="gi_tegangan.js"></script><script src="target.js"></script><script src="harian_latest.js"></script>
+<script src="bulanan.js"></script><script src="gangguan.js"></script><script src="gangguan_dupont.js"></script><script src="gangguan_ps.js"></script><script src="gangguan_anomali.js"></script><script src="peny_anomali.js"></script><script src="gangguan_up3.js"></script><script src="info_update.js"></script><script src="workplan.js"></script><script src="kc_bulanan.js"></script><script src="koordinat.js"></script><script src="kumulatif.js"></script><script src="laporan_harian.js"></script><script src="peny_bulanan.js"></script><script src="peny_profil.js"></script><script src="peta.js"></script><script src="gi_identitas.js"></script><script src="bencana.js"></script><script src="bencana_status.js"></script><script src="gi_tegangan.js"></script><script src="target.js"></script><script src="harian_latest.js"></script>
 <script src="shim-auth.js?v=20261103"></script>
 <script src="viewer-key.js"></script>
 <script src="gate.js?v=20261130gh"></script>
@@ -1093,6 +1093,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
         <h1 class="ss-title" id="hi-h">Health Index Penyulang</h1>
         <p class="ss-take dash-skeleton" id="hi-take" data-source="peny_bulanan gangguan_up3">—</p>
         <div class="ss-filters" id="hi-filter" data-source="peny_bulanan">
+          <div class="ss-frow"><span class="ss-flabel">Evaluasi</span><div class="ss-chips" id="hi-f-eval" role="group" aria-label="Evaluasi"></div></div>
           <div class="ss-frow"><span class="ss-flabel">UID</span><select id="hi-f-uid" aria-label="UID"></select></div>
           <div class="ss-frow"><span class="ss-flabel">Bidang</span><div class="ss-chips" id="hi-f-bidang" role="group" aria-label="Bidang"></div></div>
           <div class="ss-frow"><span class="ss-flabel">Jenis padam</span><div class="ss-chips" id="hi-f-jenis" role="group" aria-label="Jenis padam"></div></div>
@@ -1126,6 +1127,12 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
       </div>
     </header>
     <div class="h-preview" id="hi-rep-pv" hidden><span class="ss-note"></span><img alt="Laporan Health Index Penyulang"></div>
+    <div class="ss-card" id="hi-anom-card" hidden>
+      <div class="dp-head"><h3 id="hi-anom-h">Event anomali dan event normal per UID</h3><div class="dp-dl"><span class="ss-note" id="hi-anom-msg" role="status"></span><button type="button" class="h-act h-act-primary" id="hi-anom-dl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>Download PNG</button></div></div>
+      <p class="ss-note" id="hi-anom-note"></p>
+      <div class="ss-g-wrap" data-source="gangguan_ps gangguan_anomali"><table class="ss-table gx-table hi-top hi-anom" id="hi-anom"></table></div>
+      <div class="h-preview" id="hi-anom-pv" hidden><span class="ss-note"></span><img alt="Event anomali dan event normal per UID"></div>
+    </div>
     <div class="ss-card" id="hi-unit-card">
       <div class="dp-head"><h3 id="hi-unit-h">Rekap event permanen dan sesaat per UID</h3><div class="dp-dl"><span class="ss-note" id="hi-unit-msg" role="status"></span><button type="button" class="h-act h-act-primary" id="hi-unit-dl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>Download PNG</button></div></div>
       <p class="ss-note" id="hi-unit-note"></p>
@@ -3096,7 +3103,7 @@ SSD.calc('up3_yoy', {
 <script src="bencana-tab.js?v=20261131"></script>
 <script src="posko-kalk.js?v=20261209x"></script>
 <script src="posko-tab.js?v=20261210k"></script>
-<script src="hi-tab.js?v=20261202"></script>
+<script src="hi-tab.js?v=20261223a"></script>
 
 <script>
 (() => {
@@ -3358,8 +3365,9 @@ window.SSHarian={ rows:()=>lastRows, apply:(rows)=>{ override=rows; ready=false;
 })();
 </script>
 
-<script src="apkt-parser.js?v=20261112"></script>
-<script src="harian-detil.js?v=20261202"></script>
+<script src="anomali-rule.js?v=20261223a"></script>
+<script src="apkt-parser.js?v=20261223a"></script>
+<script src="harian-detil.js?v=20261223a"></script>
 <script>
 (() => {
   const BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -3573,8 +3581,8 @@ window.SSHarian={ rows:()=>lastRows, apply:(rows)=>{ override=rows; ready=false;
 <script src="lgp-tab.js?v=20261116"></script>
 <script src="kc-tab.js"></script>
 <script src="dp-tab.js?v=20261112"></script>
-<script src="upd-core.js?v=20261112"></script>
-<script src="upd-bulanan.js?v=20261108b"></script>
+<script src="upd-core.js?v=20261223a"></script>
+<script src="upd-bulanan.js?v=20261223a"></script>
 <script src="upd-aset.js?v=20261118"></script>
 <script src="upd-gi.js?v=20261118"></script>
 <script src="upd-workplan.js"></script>
