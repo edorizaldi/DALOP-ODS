@@ -166,3 +166,7 @@
 .hi-trn .hi-trn-nil { color: var(--color-fg-muted); font-style: italic; text-align: left !important; list-style: none; margin-left: -1.3em; }
 .hi-trn-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin: 0 3px 0 6px; }
 #hi-trn-note:empty { display: none; }
+/* Evaluasi Anomali: event anomali vs normal per UID */
+#hi .hi-anom td.hi-anom-a { color: #B3261E; font-weight: 600; }
+#hi .hi-anom td.hi-anom-a.gx-zero { color: var(--color-fg-muted); font-weight: 400; }
+#hi .hi-anom th, #hi .hi-anom td { white-space: nowrap; }
