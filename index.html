@@ -666,6 +666,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
         <div class="ss-mg-pop" id="mg-siaga" role="menu" aria-labelledby="mg-siaga-b" hidden>
           <button type="button" class="ss-tab" id="tab-bencana" data-tab-to="bencana" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.3"/></svg><span class="ss-tab-t"><b>Disaster Dashboard</b><small>Tanggap darurat: penyulang, gardu dan trafo padam per wilayah, cuaca, gempa BMKG</small></span></button>
           <button type="button" class="ss-tab" id="tab-posko" data-tab-to="posko" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><path d="M9.5 10h5M12 7.5v5"/></svg><span class="ss-tab-t"><b>Pemantauan Posko</b><small>Posko yantek per kabupaten/kota, posko terdekat bila belum ada</small></span></button>
+          <button type="button" class="ss-tab" id="tab-anomali" data-tab-to="anomali" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-3 3 6 2-3h7"/><path d="M12 3v2M12 19v2"/></svg><span class="ss-tab-t"><b>Evaluasi Anomali Gangguan</b><small>Health index penyulang tanpa event anomali (kolom Penyebab Padam)</small></span></button>
         </div></li>
       <li class="ss-mg" data-group="database"><button type="button" class="ss-mg-btn" id="mg-database-b" aria-haspopup="true" aria-expanded="false" aria-controls="mg-database"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg><span>Database</span><svg class="ss-mg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         <div class="ss-mg-pop" id="mg-database" role="menu" aria-labelledby="mg-database-b" hidden>
@@ -1085,15 +1086,14 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
     </div>
   </section>
 
-  <section class="ss-sec" id="hi" data-tab="hi" hidden>
+  <section class="ss-sec" id="hi" data-tab="hi anomali" hidden>
     <div class="ss-dbinfo" data-dbinfo="hi" data-source="info_update"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg><span class="ss-dbinfo-t">Memuat info update database…</span></div>
     <header class="ss-hero" id="hi-ringkasan">
       <div class="ss-hero-main">
-        <span class="ss-eyebrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-3 3 6 2-3h7"/></svg>Health index penyulang · kode J</span>
+        <span class="ss-eyebrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-3 3 6 2-3h7"/></svg><span id="hi-eyebrow-t">Health index penyulang · kode J</span></span>
         <h1 class="ss-title" id="hi-h">Health Index Penyulang</h1>
         <p class="ss-take dash-skeleton" id="hi-take" data-source="peny_bulanan gangguan_up3">—</p>
         <div class="ss-filters" id="hi-filter" data-source="peny_bulanan">
-          <div class="ss-frow"><span class="ss-flabel">Evaluasi</span><div class="ss-chips" id="hi-f-eval" role="group" aria-label="Evaluasi"></div></div>
           <div class="ss-frow"><span class="ss-flabel">UID</span><select id="hi-f-uid" aria-label="UID"></select></div>
           <div class="ss-frow"><span class="ss-flabel">Bidang</span><div class="ss-chips" id="hi-f-bidang" role="group" aria-label="Bidang"></div></div>
           <div class="ss-frow"><span class="ss-flabel">Jenis padam</span><div class="ss-chips" id="hi-f-jenis" role="group" aria-label="Jenis padam"></div></div>
@@ -2078,13 +2078,13 @@ window.SSD = (() => {
 </script>
 <script>
 (() => {
-  const TABS = ['saidi', 'gangguan', 'kc', 'dp', 'workplan', 'penyulang', 'hi', 'hirarki', 'update', 'harian', 'kondisi', 'bencana', 'posko', 'lgp', 'slides'];
+  const TABS = ['saidi', 'gangguan', 'kc', 'dp', 'workplan', 'penyulang', 'hi', 'hirarki', 'update', 'harian', 'kondisi', 'bencana', 'posko', 'anomali', 'lgp', 'slides'];
   window.SSC = ['var(--x-c0)', 'var(--x-c1)', 'var(--x-c2)', 'var(--x-c3)', 'var(--x-c4)', 'var(--x-c5)', 'var(--x-c6)', 'var(--x-c7)'];
   const ALIAS = { gi: 'penyulang' }; // #gi membuka Database Penyulang & Gardu Induk
   const show = (tab) => {
     if (ALIAS[tab]) tab = ALIAS[tab];
     if (!TABS.includes(tab)) tab = 'saidi';
-    document.querySelectorAll('#ss-shell [data-tab]').forEach((el) => { el.hidden = el.dataset.tab !== tab; });
+    document.querySelectorAll('#ss-shell [data-tab]').forEach((el) => { el.hidden = !el.dataset.tab.split(' ').includes(tab); }); // satu bagian bisa dipakai beberapa tab (mis. hi dan anomali)
     document.querySelectorAll('#ss-shell .ss-tab').forEach((b) => { if (b.dataset.tabTo === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (window.SSDbInfo && window.SSDbInfo.chip) window.SSDbInfo.chip(tab);
     document.querySelectorAll('#ss-shell .ss-mg').forEach((g) => {
@@ -3103,7 +3103,7 @@ SSD.calc('up3_yoy', {
 <script src="bencana-tab.js?v=20261131"></script>
 <script src="posko-kalk.js?v=20261209x"></script>
 <script src="posko-tab.js?v=20261210k"></script>
-<script src="hi-tab.js?v=20261223a"></script>
+<script src="hi-tab.js?v=20261228a"></script>
 
 <script>
 (() => {
@@ -3551,7 +3551,7 @@ window.SSHarian={ rows:()=>lastRows, apply:(rows)=>{ override=rows; ready=false;
   const chip = (tab) => {
     tab = tab || (window.dash && dash.params().tab) || 'saidi';
     const el = document.getElementById('ss-datechip'); if (!el) return;
-    const r = INFO[tab];
+    const r = INFO[tab] || (tab === 'anomali' ? INFO.hi : null); // tab Evaluasi Anomali Gangguan memakai database yang sama dengan Health Index
     if (!r) { el.hidden = true; return; }
     const per = String(r.periode || '');
     const txt = BLN.some((m) => per.startsWith(m)) || /^\d/.test(per) ? per : per.charAt(0).toLowerCase() + per.slice(1);
