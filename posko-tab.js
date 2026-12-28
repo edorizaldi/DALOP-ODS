@@ -14,6 +14,19 @@
   const PROV_UID = { 11: 'ACEH', 12: 'SUMUT', 13: 'SUMBAR', 14: 'RKR', 21: 'RKR', 15: 'S2JB', 16: 'S2JB', 17: 'S2JB', 18: 'LAMPUNG', 19: 'BABEL', 61: 'KALBAR', 62: 'KALSELTENG', 63: 'KALSELTENG', 64: 'KALTIMRA', 65: 'KALTIMRA' };
   const f0 = new Intl.NumberFormat('id-ID'), f1 = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 });
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  // ---------- aset GI dan pembangkit (sheet GI hirarki aset jaringan, gi_identitas: kolom tipe = NAMA_ASSET) ----------
+  // GI, GI 150 kV, GITET 275 kV: +4 yantek GI per aset; PLTD, PLTMG, PLTU, PLTBM: +8 yantek pembangkit per aset;
+  // tipe "Tidak diisi": dicatat untuk pemutakhiran data; tipe lain (GIS, GH, PLTA, PLTG, PLTBG, PLTMH) belum punya aturan penambahan.
+  const AS_GI = ['GI', 'GI 150 kV', 'GITET 275 kV'], AS_PB = ['PLTD', 'PLTMG', 'PLTU', 'PLTBM'], YT_GI = 4, YT_PB = 8;
+  const AS_K = { gi: 'GI', pb: 'Pembangkit', kosong: 'Tipe belum diisi', lain: 'Tipe lain' };
+  let asSrc = null, asList = [];
+  function asetAll() {
+    const A = window.__D.gi_identitas || []; if (A === asSrc) return asList; asSrc = A;
+    asList = A.map((g) => { const t = g.tipe || 'Tidak diisi'; const k = AS_GI.includes(t) ? 'gi' : AS_PB.includes(t) ? 'pb' : t === 'Tidak diisi' ? 'kosong' : 'lain';
+      const la = parseFloat(g.lat), lo = parseFloat(g.lon); const ok = isFinite(la) && isFinite(lo) && la > -12 && la < 9 && lo > 90 && lo < 142;
+      return { kode: g.kode, aset: g.aset, nama: g.nama, uid: g.uid, up3: g.up3, ulp: g.ulp, t, k, lat: ok ? la : null, lon: ok ? lo : null, yt: k === 'gi' ? YT_GI : k === 'pb' ? YT_PB : 0 }; });
+    return asList;
+  }
   const short = (n) => String(n || '').replace(/^Kabupaten\s+/i, 'Kab. ');
 
   // ---------- muat data saat tab dibuka ----------
@@ -697,7 +710,7 @@
       `<tr class="pk-utot pk-urow${uid ? '' : ' on'}"><td><button type="button" class="pk-ubtn pk-ubsum" data-u="" aria-pressed="${!uid}" title="Tampilkan seluruh Sumkal">Sumkal</button></td>${nm(f0.format(D.kab.length))}${nm(f0.format(D.posko.length))}${nm(f0.format(D.posko.reduce((a, x) => a + x.yt, 0)) + '*')}${nm(f0.format(D.kab.filter((k) => !k.posko.length).length), D.kab.some((k) => !k.posko.length) ? 'bad' : 'z')}` +
         `${nm(KJ ? f0.format(tP) : '–', 'pk-g0')}${nm(KJ ? f0.format(tS) : '–')}${nm(KJ ? f0.format(tP + tS) : '–', 'pk-tj')}${nm(KG ? f0.format(tG) : '–', 'pk-kg')}${nm(KJ && KG ? f0.format(tP + tS + tG) : '–', 'pk-tjg')}${nm(D.posko.length ? f1r.format(D.posko.reduce((a, x) => a + x.yt, 0) / D.posko.length) : '–', 'pk-r0')}${nm(woS(tWO, D.posko.length))}${lisC(lisAgg(LN))}</tr></tbody></table></div>` +
       `<p class="pk-ufoot">${D.posko.some((x) => !x.yt) ? `* ${f0.format(D.posko.filter((x) => !x.yt).length)} posko belum mengisi jumlah yantek. ` : ''}Rasio WO/posko/shift = (gangguan kode J + kode G) ÷ 365 hari ÷ 3 shift ÷ jumlah posko. Kode J: gangguan penyulang bidang Distribusi (database Event Padam Penyulang)${kjB ? ', ' + kjB + ' 2026' : ''}. Kode G: laporan gangguan pelanggan APKT (Rekapitulasi Gangguan All, laporan total)${KG ? ', ' + esc(KG.periode.replace(/-/g, ' ').replace(' SD TGL ', ' s.d. ')) : ''}.</p>`;
-    drawMap(); drawTable(); drawPData(); drawOpt();
+    drawMap(); drawTable(); drawPData(); drawAset(); drawOpt();
     if (pView === 'flow') { drawFlow(); drawMeth(); }
     if (window.poskoKalk) window.poskoKalk.draw({ UIDS, UNAME, UCOL, per: D.per, uid, kj: kodeJ(), kg: window.__D.posko_kodeg || null, kk: window.__D.posko_kalk || null });
   }
@@ -744,8 +757,8 @@
     if (ex) { ex.addEventListener('load', () => done(true)); ex.addEventListener('error', () => done(false)); return false; }
     const s = document.createElement('script'); s.src = LJS; s.onload = () => done(true); s.onerror = () => done(false); document.head.appendChild(s); return false;
   };
-  const MS = { base: store.get('pk-base', 'abu'), lay: { batas: true, gardu: true, posko: false, usulan: false } };
-  let map = null, baseL = null, RK = null, RO = null, gLayer = null, kabG = null, labG = null, ovL = null, kfL = null, psL = null, tbL = null;
+  const MS = { base: store.get('pk-base', 'abu'), lay: { batas: true, gardu: true, posko: false, usulan: false, aset: true } };
+  let map = null, baseL = null, RK = null, RO = null, gLayer = null, kabG = null, labG = null, ovL = null, kfL = null, psL = null, tbL = null; let asL = null;
   let kabFor = null, kabPoly = new Map(), viewKey = '', hovKab = null, hovU = '', hovMark = null, tipEl = null;
   const latlngs = (g) => g.map((poly) => poly.map((ring) => ring.map(([x, y]) => [y, x])));
   // proyeksi Web Mercator pada zoom 0 (piksel), dihitung sekali untuk semua gardu
@@ -872,6 +885,13 @@
     // usulan posko baru (lapisan opsional)
     if (tbL) { map.removeLayer(tbL); tbL = null; }
     if (MS.lay.usulan) { tbL = L.layerGroup(); O.tambah.forEach((t) => { if (uid && t.uid !== uid && selK < 0) return; markTip(L.circleMarker([t.lat, t.lon], { renderer: RO, radius: Math.min(11, 4 + Math.sqrt(t.gardu) / 3), color: '#fff', weight: 1.5, fillColor: '#7B3FC4', fillOpacity: 0.9 }), `Usulan posko baru #${t.no}`, [['UID', UNAME[t.uid]], ['Kab/kota', t.kab ? short(t.kab.n) : '–'], ['Menjangkau', f0.format(t.gardu) + ' gardu belum terjangkau'], ['Posko terdekat', t.p ? `${t.p.nama} (± ${f1.format(t.km)} km garis lurus)` : '–'], ['Diisi dari', t.from ? `relokasi ${t.from.nama}` : 'posko baru']]).addTo(tbL); }); tbL.addTo(map); }
+    // GI dan pembangkit (koordinat sheet GI hirarki aset): biru = GI, oranye = pembangkit, abu-abu = tipe lain
+    if (asL) { map.removeLayer(asL); asL = null; }
+    if (MS.lay.aset) { asL = L.layerGroup(); asetAll().forEach((a) => { if (a.lat == null || (uid && a.uid !== uid && selK < 0)) return;
+      const c = a.k === 'gi' ? '#1D4E89' : a.k === 'pb' ? '#D9480F' : '#868E96';
+      markTip(L.circleMarker([a.lat, a.lon], { renderer: RO, radius: a.k === 'lain' ? 4 : 5.5, color: '#fff', weight: 1.5, fillColor: c, fillOpacity: 1 }), a.nama,
+        [['Tipe aset', a.t], ['UID', UNAME[a.uid] || a.uid || '–'], ['UP3 · ULP', `${a.up3 || '–'} · ${a.ulp || '–'}`], ['Penambahan yantek', a.yt ? `+${a.yt} orang (yantek ${a.k === 'gi' ? 'GI' : 'pembangkit'})` : 'belum ada aturan'], ['Koordinat', `${a.lat.toFixed(5)}, ${a.lon.toFixed(5)}`]]).addTo(asL); });
+      asL.addTo(map); }
     // lokasi desa lisdes s.d. tahun proyeksi (pulse): hijau = dalam radius posko saat ini, merah = belum
     if (lsL) { map.removeLayer(lsL.layer); lsL.stop(); lsL = null; }
     if (OPT.Y > GP.y0) { const it = lisNow(D, O, OPT.Y).filter((x) => !(uid && x.uid !== uid && selK < 0));
@@ -895,6 +915,7 @@
     lg += sw('#F2C230', kf ? 'Posko di kab/kota ini (putih: sekitar)' : MS.lay.posko ? 'Posko yantek' : 'Posko (saat gardu disorot)', 'dot');
     if (kf && tblSt && tblSt[selK] && tblSt[selK].best >= 0) lg += sw('transparent', 'Gardu dengan posko terbanyak', 'dot pk-lg-best');
     if (MS.lay.usulan) lg += sw('#7B3FC4', `Usulan posko baru (${RL()})`, 'dot');
+    if (MS.lay.aset) lg += sw('#1D4E89', 'GI, GI 150 kV, GITET 275 kV', 'dot') + sw('#D9480F', 'Pembangkit (PLTD, PLTMG, PLTU, PLTBM)', 'dot') + sw('#868E96', 'Tipe aset lain', 'dot');
     if (OPT.Y > GP.y0) lg += `<b class="pk-lgh">Desa lisdes s.d. ${OPT.Y}</b>` + sw('#2F9E5B', `Dalam ${RL()} posko saat ini`, 'dot') + sw('#D0453A', 'Belum terjangkau posko (berdenyut)', 'dot pk-lg-pulse') + '<span class="hxm-lg"><i class="pk-lg-clu"></i>Kelompok desa: angka = gardu lisdes, cincin = porsi hijau/merah; klik untuk memperbesar</span>';
     $('pk-legend').innerHTML = lg;
     $('pk-note').textContent = `Titik = ${f0.format(G.n)} gardu distribusi (Database Aset, ALL DATA ASET JARINGAN sheet Gardu). Arahkan kursor ke gardu untuk menampilkan posko dalam ${RL()} dan jumlahnya; jarak = jarak tempuh lewat jalan, sungai, dan penyeberangan (OpenStreetMap); ` + (uid ? 'arahkan ke kab/kota untuk jumlah posko atau posko terdekat; klik kab/kota untuk memperbesar ke kab/kota itu, lalu kembali lewat tombol di atas peta, tombol beranda, atau Esc.' : 'klik wilayah UID untuk memperbesar.') + ' Peta dasar, lapisan posko dan usulan posko baru bisa diatur di tombol Lapisan.' + (D.tanpaKab.length ? ` ${D.tanpaKab.length} titik posko berada di luar batas kab/kota Sumkal dan tidak dihitung.` : '');
@@ -1225,11 +1246,50 @@
       oItems = RD.filter((r) => m(r.p.nama + ' ' + r.q.nama + ' ' + UNAME[r.p.uid])).sort(byTuj((a, b) => a.km - b.km));
       rows = oItems.map((r, oi) => `<tr data-oi="${oi}"><td><b>${esc(r.p.nama)}</b><small class="pk-l2">${esc(UNAME[r.p.uid])} · ${f1.format(r.km)} km dari ${esc(r.q.nama)}</small><small class="pk-l2 pk-tuj">${tujS(r)}</small></td><td class="num">${f0.format(r.gl)}</td></tr>`);
     }
-    $('pk-opt-thead').innerHTML = `<tr>${head}</tr>`; drawOptMap(); drawULP(); drawPData('o');
+    $('pk-opt-thead').innerHTML = `<tr>${head}</tr>`; drawOptMap(); drawULP(); drawPData('o'); drawAsetRekap();
     $('pk-opt-tbody').innerHTML = rows.join('') || `<tr><td colspan="2" class="pk-muted">Tidak ada data.</td></tr>`;
     const tetapN = (al) => (O.tetap || []).filter((x) => x.alasan === al && (uid ? x.p.uid === uid : 1) && inD(x.p.uid));
     const tNote = optTab === 'hapus' || optTab === 'relok' ? (() => { const T2 = tetapN(optTab === 'hapus' ? 'tanpa' : 'dekat'); return T2.length ? ` · ${f0.format(T2.length)} posko dipertahankan karena melayani ${f0.format(T2.reduce((a2, x) => a2 + x.gL, 0))} gardu lisdes s.d. ${O.HZ}` : ''; })() : '';
     $('pk-opt-count').textContent = `${f0.format(rows.length)} baris` + tNote + (optTab === 'tambah' || optTab === 'lisdes' ? ` · butuh ${f0.format(ytTot)} personel yantek` : '') + (optTab === 'desa' ? ` · ${f0.format(oItems.filter((x) => x.d > OPT.R).reduce((a2, x) => a2 + x.gardu, 0))} gardu lisdes belum terjangkau (kelompok < ${GP.min} gardu)` : '') + (optTab === 'tambah' && O.sisa && !optU && !uid ? ` · ${f0.format(O.sisa)} gardu belum terjangkau tersebar (< 10 gardu per lokasi), tidak diusulkan` : '');
+  }
+
+  // ---------- tabel Data GI dan pembangkit (halaman Pemantauan Posko) ----------
+  const AS_ST = { sort: { k: 'uid', d: 1 } };
+  function drawAset() {
+    if (!cur || !$('pk-aset-tb')) return; const uid = cur.uid; const q = ($('pk-aset-q').value || '').trim().toLowerCase();
+    const A = asetAll().filter((a) => !uid || a.uid === uid);
+    const n = (k) => A.filter((a) => a.k === k).length; const nxy = A.filter((a) => a.lat != null).length;
+    $('pk-aset-h').textContent = `Data GI dan pembangkit · ${uid ? UNAME[uid] : 'Sumkal'}`;
+    $('pk-aset-sub').textContent = `${f0.format(n('gi'))} GI (+${f0.format(n('gi') * YT_GI)} yantek GI) · ${f0.format(n('pb'))} pembangkit (+${f0.format(n('pb') * YT_PB)} yantek pembangkit) · ${f0.format(n('kosong'))} tipe belum diisi · ${f0.format(nxy)} dari ${f0.format(A.length)} berkoordinat`;
+    const KO = { gi: 0, pb: 1, lain: 2, kosong: 3 }; const { k: sk, d } = AS_ST.sort;
+    const val = { uid: (a) => UIDS.indexOf(a.uid), up3: (a) => a.up3 || '', nama: (a) => a.nama || '', t: (a) => a.t, k: (a) => KO[a.k], yt: (a) => a.yt, xy: (a) => (a.lat == null ? 1 : 0) };
+    const rows = A.filter((a) => !q || [a.nama, a.t, a.up3, a.ulp, UNAME[a.uid], AS_K[a.k]].join(' ').toLowerCase().includes(q))
+      .sort((a, b) => { const x = val[sk](a), y = val[sk](b); return (x < y ? -1 : x > y ? 1 : 0) * d || UIDS.indexOf(a.uid) - UIDS.indexOf(b.uid) || KO[a.k] - KO[b.k] || String(a.nama).localeCompare(b.nama); });
+    const th = (k, t, num) => `<th data-sk="${k}" tabindex="0" class="${num ? 'num' : ''}" aria-sort="${sk === k ? (d > 0 ? 'ascending' : 'descending') : 'none'}">${t}${sk === k ? (d > 0 ? ' ▲' : ' ▼') : ''}</th>`;
+    $('pk-aset-th').innerHTML = `<tr>${th('uid', 'UID')}${th('up3', 'UP3 · ULP')}${th('nama', 'Nama aset')}${th('t', 'Tipe aset')}${th('k', 'Kelompok')}${th('xy', 'Koordinat')}${th('yt', 'Tambahan yantek', 1)}<th>Catatan</th></tr>`;
+    const note = (a) => (a.k === 'kosong' ? 'Tipe aset (NAMA_ASSET) belum diisi: perlu pemutakhiran data aset' : a.k === 'lain' ? 'Belum ada aturan penambahan yantek untuk tipe ini' : '') + (a.lat == null ? (a.k === 'kosong' || a.k === 'lain' ? '; ' : '') + 'koordinat belum diisi' : '');
+    $('pk-aset-tb').innerHTML = rows.map((a) => `<tr${a.lat != null ? ` data-ll="${a.lat},${a.lon}"` : ''} class="${a.k === 'kosong' ? 'pk-as-upd' : ''}"><td>${esc(UNAME[a.uid] || a.uid || '–')}</td><td>${esc(a.up3 || '–')}<small class="pk-l2">${esc(a.ulp || '')}</small></td><td><b>${esc(a.nama || a.kode)}</b></td><td>${esc(a.t)}</td><td><span class="pk-as-k pk-as-${a.k}">${AS_K[a.k]}</span></td><td>${a.lat != null ? `${a.lat.toFixed(5)}, ${a.lon.toFixed(5)}` : '<span class="pk-muted">–</span>'}</td><td class="num">${a.yt ? '+' + a.yt : '–'}</td><td class="pk-muted">${esc(note(a))}</td></tr>`).join('') || '<tr><td colspan="8" class="pk-muted">Tidak ada data.</td></tr>';
+    $('pk-aset-note').textContent = `Sumber: sheet GI data aset jaringan (kolom NAMA_ASSET sebagai tipe aset, koordinat LATITUDE/LONGITUDE). GI, GI 150 kV, GITET 275 kV: +${YT_GI} yantek GI per aset; PLTD, PLTMG, PLTU, PLTBM: +${YT_PB} yantek pembangkit per aset. Tipe "Tidak diisi" perlu pemutakhiran data. Tipe lain (GIS, GH, PLTA, PLTG, PLTBG, PLTMH) belum punya aturan penambahan. Klik baris untuk melihat lokasinya di peta.`;
+  }
+  $('pk-aset-q').addEventListener('input', drawAset);
+  { const by = (t) => { const k = t.dataset.sk, o = AS_ST.sort; AS_ST.sort = { k, d: o.k === k ? -o.d : k === 'yt' ? -1 : 1 }; drawAset(); };
+    $('pk-aset-th').addEventListener('click', (e) => { const t = e.target.closest('th[data-sk]'); if (t) by(t); });
+    $('pk-aset-th').addEventListener('keydown', (e) => { const t = e.target.closest('th[data-sk]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); by(t); } }); }
+  $('pk-aset-tb').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-ll]'); if (!tr || !map) return; const [la, lo] = tr.dataset.ll.split(',').map(Number);
+    if (!MS.lay.aset) { MS.lay.aset = true; const cb = document.querySelector('#pk-panel input[name="pk-lay"][value="aset"]'); if (cb) cb.checked = true; drawMap(true); }
+    map.setView([la, lo], 11); $('pk-map').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  // ---------- rekap penambahan yantek GI dan pembangkit per UID (halaman Optimasi, di bawah Detail posko) ----------
+  function drawAsetRekap() {
+    if (!cur || !$('pk-oaset-tb')) return; const { D, uid } = cur; const O = optim(D); const t = OPT.Y; const A = asetAll();
+    const cnt = (u, k) => A.filter((a) => (!u || a.uid === u) && a.k === k).length;
+    const line = (u, lab, cls) => { const gi = cnt(u, 'gi'), pb = cnt(u, 'pb'), ko = cnt(u, 'kosong'), la = cnt(u, 'lain'); const yG = gi * YT_GI, yP = pb * YT_PB; const yPos = optSummary(D, O, u || '', t).addYt;
+      return `<tr class="${cls}"><td>${lab}</td><td class="num">${f0.format(gi)}</td><td class="num">+${f0.format(yG)}</td><td class="num">${f0.format(pb)}</td><td class="num">+${f0.format(yP)}</td><td class="num"><b>+${f0.format(yG + yP)}</b></td><td class="num">+${f0.format(yPos)}</td><td class="num"><b>+${f0.format(yPos + yG + yP)}</b></td><td class="num ${ko ? 'pk-as-warn' : ''}">${f0.format(ko)}</td><td class="num">${f0.format(la)}</td></tr>`; };
+    $('pk-oaset-th').innerHTML = `<tr><th>UID</th><th class="num">GI</th><th class="num" title="${YT_GI} orang per GI (GI, GI 150 kV, GITET 275 kV)">Yantek GI</th><th class="num">Pembangkit</th><th class="num" title="${YT_PB} orang per pembangkit (PLTD, PLTMG, PLTU, PLTBM)">Yantek pembangkit</th><th class="num">Total yantek GI + pembangkit</th><th class="num" title="Penambahan personel yantek posko hasil optimasi (sama dengan kotak Penambahan personel yantek)">Penambahan yantek posko</th><th class="num">Total penambahan yantek</th><th class="num" title="Aset dengan tipe (NAMA_ASSET) belum diisi: perlu pemutakhiran data">Tipe belum diisi</th><th class="num" title="GIS, GH, PLTA, PLTG, PLTBG, PLTMH: belum ada aturan penambahan">Tipe lain</th></tr>`;
+    $('pk-oaset-tb').innerHTML = (uid ? [uid] : UIDS).map((u) => line(u, `<span class="pk-un" style="--uc:${UCOL[u]}"><i></i>${esc(UNAME[u])}</span>`, '')).join('') + (uid ? '' : line('', '<b>Sumkal</b>', 'pk-tot'));
+    $('pk-oaset-sub').textContent = `${uid ? UNAME[uid] : 'Sumkal'}${t > GP.y0 ? ` · penambahan yantek posko termasuk lisdes s.d. ${t}` : ''}`;
+    const K = A.filter((a) => (!uid || a.uid === uid) && a.k === 'kosong');
+    $('pk-oaset-note').textContent = `Yantek GI = ${YT_GI} orang × jumlah GI (GI, GI 150 kV, GITET 275 kV); yantek pembangkit = ${YT_PB} orang × jumlah pembangkit (PLTD, PLTMG, PLTU, PLTBM), dari sheet GI data aset jaringan. Total penambahan yantek = penambahan yantek posko + yantek GI + yantek pembangkit.`
+      + (K.length ? ` Catatan pemutakhiran data: ${f0.format(K.length)} aset belum diisi tipenya (NAMA_ASSET): ${K.slice(0, 8).map((a) => `${a.nama} (${UNAME[a.uid] || a.uid})`).join(', ')}${K.length > 8 ? `, dan ${f0.format(K.length - 8)} lainnya (lihat tabel Data GI dan pembangkit)` : ''}.` : '');
   }
 
   SSD.onData(render);

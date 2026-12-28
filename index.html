@@ -15,7 +15,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 <link rel="stylesheet" href="slides-tab.css">
 <link rel="stylesheet" href="kondisi-tab.css?v=20261218b">
 <link rel="stylesheet" href="hirarki-tab.css">
-<link rel="stylesheet" href="posko-tab.css?v=20261209x">
+<link rel="stylesheet" href="posko-tab.css?v=20261228a">
 <link rel="stylesheet" href="posko-kalk.css?v=20261209x">
 <link rel="stylesheet" href="workplan-tab.css">
 <link rel="stylesheet" href="gangguan-ps-tab.css?v=20261116ig">
@@ -1780,6 +1780,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
             <label><input type="checkbox" name="pk-lay" value="gardu" checked> Titik gardu</label>
             <label><input type="checkbox" name="pk-lay" value="posko"> Semua posko <small>(selalu tampil)</small></label>
             <label><input type="checkbox" name="pk-lay" value="usulan"> Usulan posko baru</label>
+            <label><input type="checkbox" name="pk-lay" value="aset" checked> GI dan pembangkit</label>
             <h4>Peta dasar</h4>
             <div class="hxm-base" id="pk-base"><button type="button" data-b="abu"><i class="b-abu"></i>Abu-abu</button><button type="button" data-b="topo"><i class="b-topo"></i>Topografi</button><button type="button" data-b="citra"><i class="b-citra"></i>Citra satelit</button><button type="button" data-b="jalan"><i class="b-jalan"></i>Jalan</button></div>
             <h4>Legenda</h4>
@@ -1799,6 +1800,11 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
     <section class="pk-pdata pk-main" id="pk-pdata" aria-labelledby="pk-pdata-h">
       <div class="pk-pdhead"><div><h3 id="pk-pdata-h">Data posko</h3><span class="ss-note" id="pk-pdata-sub"></span></div><input type="search" id="pk-pdata-q" placeholder="Cari posko, UP3, ULP atau vendor" aria-label="Cari data posko"></div>
       <div class="pk-pdscroll"><table class="pk-pdt"><thead id="pk-pdata-th"></thead><tbody id="pk-pdata-tb"></tbody></table></div>
+    </section>
+    <section class="pk-pdata pk-main" id="pk-aset" aria-labelledby="pk-aset-h">
+      <div class="pk-pdhead"><div><h3 id="pk-aset-h">Data GI dan pembangkit</h3><span class="ss-note" id="pk-aset-sub"></span></div><input type="search" id="pk-aset-q" placeholder="Cari nama, tipe, UP3 atau kelompok" aria-label="Cari data GI dan pembangkit"></div>
+      <div class="pk-pdscroll"><table class="pk-pdt"><thead id="pk-aset-th"></thead><tbody id="pk-aset-tb"></tbody></table></div>
+      <p class="ss-note pk-as-note" id="pk-aset-note"></p>
     </section>
     <section class="pk-pdata pk-kalk" id="pk-kalk" hidden aria-labelledby="pk-kalk-h"><div class="pk-pdhead"><div><h3 id="pk-kalk-h">Kalkulator yantek</h3><span class="ss-note" id="pk-kalk-sub"></span></div></div><div id="pk-kalk-b"></div></section>
     <section class="pk-pdata pk-flowsec" id="pk-flow" aria-labelledby="pk-flow-h" hidden>
@@ -1844,6 +1850,11 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
       <section class="pk-pdata" id="pk-odata" aria-labelledby="pk-odata-h">
         <div class="pk-pdhead"><div><h3 id="pk-odata-h">Detail posko</h3><span class="ss-note" id="pk-odata-sub"></span></div><input type="search" id="pk-odata-q" placeholder="Cari posko, UP3, ULP, vendor atau status" aria-label="Cari detail posko"></div>
         <div class="pk-pdscroll"><table class="pk-pdt"><thead id="pk-odata-th"></thead><tbody id="pk-odata-tb"></tbody></table></div>
+      </section>
+      <section class="pk-pdata" id="pk-oaset" aria-labelledby="pk-oaset-h">
+        <div class="pk-pdhead"><div><h3 id="pk-oaset-h">Rekap penambahan yantek GI dan pembangkit per UID</h3><span class="ss-note" id="pk-oaset-sub"></span></div></div>
+        <div class="pk-pdscroll"><table class="pk-pdt pk-oaset-t"><thead id="pk-oaset-th"></thead><tbody id="pk-oaset-tb"></tbody></table></div>
+        <p class="ss-note pk-as-note" id="pk-oaset-note"></p>
       </section>
     </div>
   </section>
@@ -3095,7 +3106,7 @@ SSD.calc('up3_yoy', {
 <script src="bencana-posko.js?v=20261124"></script>
 <script src="bencana-tab.js?v=20261131"></script>
 <script src="posko-kalk.js?v=20261209x"></script>
-<script src="posko-tab.js?v=20261210k"></script>
+<script src="posko-tab.js?v=20261228a"></script>
 <script src="hi-tab.js?v=20261202"></script>
 
 <script>

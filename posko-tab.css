@@ -493,3 +493,15 @@
 #posko .pk-lisbar button.pk-lnone{margin-right:4px}
 #posko .pk-uidt th.pk-gh4{border-bottom-color:#9fd0b3;color:#1f6b45}
 #posko .pk-uidt .pk-r0,#posko .pk-uidt th.pk-gh4{border-left:2px solid #e3e8ef}
+
+/* GI dan pembangkit: tabel data dan rekap penambahan yantek */
+#posko .pk-as-k{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:600;white-space:nowrap}
+#posko .pk-as-gi{background:#E3ECF8;color:#1D4E89}
+#posko .pk-as-pb{background:#FDEBDD;color:#A33A08}
+#posko .pk-as-lain{background:#EEF0F2;color:#5B6470}
+#posko .pk-as-kosong{background:#FFF1CC;color:#8A5A00}
+#posko tr.pk-as-upd td{background:#FFFBEF}
+#posko .pk-as-warn{color:#B3261E;font-weight:600}
+#posko .pk-as-note{margin:8px 2px 0}
+#posko .pk-oaset-t tbody tr{cursor:default}
+#posko .pk-oaset-t tr.pk-tot td{background:#f4f7fb;font-weight:600}
