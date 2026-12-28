@@ -255,14 +255,16 @@ const SSUP = (() => {
       for (const [kk, n] of aggS) { const [kode, bidang, unit, u3, ps] = kk.split('\u0001'); gps.push({ KODE: kode, BIDANG: bidang, UNIT: unit, UP3: u3, BULAN_NO: m, PS: ps, JUMLAH: n }); }
       if (apkt.hasPenyebab && p.anom) {
         const aP = new Map(), aS = new Map();
-        for (const [kode, bidang, jenis, unit, ulp, peny, ps, n] of p.anom) {
+        for (const a of p.anom) {
+          // baris: [kode, bidang, jenis, unit, ulp, penyulang, ps, (jenis anomali), jumlah]; format lama tanpa jenis anomali tetap dibaca
+          const [kode, bidang, jenis, unit, ulp, peny, ps] = a; const ja = a.length >= 9 ? a[7] : ''; const n = a[a.length - 1];
           const u3 = namer(unit, ulp); const psk = psKey(ps);
-          if (psk) { const ks = [kode, bidang, unit, u3, psk].join('\u0001'); aS.set(ks, (aS.get(ks) || 0) + n); }
+          if (psk) { const ks = [kode, bidang, unit, u3, psk, ja].join('\u0001'); aS.set(ks, (aS.get(ks) || 0) + n); }
           if (!peny) continue; const f = feederOf(ix, unit, ulp, peny);
           const kp = [f.up3, f.penyulang, words(jenis), words(ps), kode, bidang, ulpTitle(ulp)].join('\u0001'); aP.set(kp, (aP.get(kp) || 0) + n);
         }
-        ga.push({ KODE: 'J', BIDANG: '*', UNIT: '*', UP3: '', BULAN_NO: m, PS: '', JUMLAH: 0 });
-        for (const [kk, n] of aS) { const [kode, bidang, unit, u3, ps] = kk.split('\u0001'); ga.push({ KODE: kode, BIDANG: bidang, UNIT: unit, UP3: u3, BULAN_NO: m, PS: ps, JUMLAH: n }); }
+        ga.push({ KODE: 'J', BIDANG: '*', UNIT: '*', UP3: '', BULAN_NO: m, PS: '', JUMLAH: 0, JENIS_ANOM: '' });
+        for (const [kk, n] of aS) { const [kode, bidang, unit, u3, ps, ja] = kk.split('\u0001'); ga.push({ KODE: kode, BIDANG: bidang, UNIT: unit, UP3: u3, BULAN_NO: m, PS: ps, JUMLAH: n, JENIS_ANOM: ja }); }
         for (const [kk, n] of aP) { const [u3, peny, jenis, ps, kode, bidang, ulpN] = kk.split('\u0001'); pa.push({ up3: u3, penyulang: peny, bulan: m, jenis_padam: jenis, ps, kode, bidang, kali: n, ulp: ulpN }); }
       }
       for (const [kk, n] of aggP) { const [u3, peny, jenis, ps, kode, bidang, ulpN] = kk.split('\u0001'); pb.push({ up3: u3, penyulang: peny, bulan: m, jenis_padam: jenis, ps, kode, bidang, kali: n, ulp: ulpN }); }
@@ -396,7 +398,7 @@ const SSUP = (() => {
     peny_anomali: ['up3', 'penyulang', 'bulan', 'jenis_padam', 'ps', 'kode', 'bidang', 'kali', 'ulp'],
     peny_profil: ['up3', 'uid', 'penyulang', 'ulp', 'jenis', 'tipe', 'kepemilikan', 'status', 'tahun_buat', 'lat', 'lon', 'di_database'],
     gangguan_ps: ['KODE', 'BIDANG', 'UNIT', 'UP3', 'BULAN_NO', 'PS', 'JUMLAH'],
-    gangguan_anomali: ['KODE', 'BIDANG', 'UNIT', 'UP3', 'BULAN_NO', 'PS', 'JUMLAH'],
+    gangguan_anomali: ['KODE', 'BIDANG', 'UNIT', 'UP3', 'BULAN_NO', 'PS', 'JUMLAH', 'JENIS_ANOM'],
     gangguan_dupont: ['UNIT', 'UP3', 'BULAN_NO', 'BIDANG', 'JENIS_PADAM', 'FASILITAS', 'SUB_FASILITAS', 'EQUIPMENT', 'CAUSE', 'PS', 'JUMLAH', 'JAM'],
     kc_bulanan: ['UID', 'UP3', 'KODE', 'JENIS', 'BULAN_NO', 'JUMLAH'],
   };

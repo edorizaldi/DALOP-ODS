@@ -38,7 +38,7 @@
       const peny = str(r[cP]).toUpperCase(); if (!peny) continue;
       const d = cT >= 0 ? isoDate(r[cT]) : '';
       if (d) bulan.set(d.slice(0, 7), (bulan.get(d.slice(0, 7)) || 0) + 1);
-      ev.push([u, cL >= 0 ? ulpName(r[cL]) : '', peny, ps === 'P', d, cPP >= 0 && AN ? AN.isAnom(u, r[cPP]) : false]);
+      ev.push([u, cL >= 0 ? ulpName(r[cL]) : '', peny, ps === 'P', d, cPP >= 0 && AN ? (AN.jenisAnom ? AN.jenisAnom(u, r[cPP]) : AN.isAnom(u, r[cPP])) : false]);
     }
     if (!ev.length) throw new Error('sheet Detil Kode: tidak ada kejadian kode J dengan penyulang');
     const per = [...bulan].sort((x, y) => (x[0] < y[0] ? -1 : 1));
@@ -47,15 +47,15 @@
   // gangguan per penyulang untuk bulan berjalan = bulan dari tanggal realisasi tgl (YYYY-MM-DD), kejadian s.d. tgl
   function forMonth(det, tgl) {
     const ym = String(tgl || '').slice(0, 7); if (!ym) return null;
-    const agg = new Map(); let j = 0, dari = '', sampai = '';
+    const agg = new Map(), aj = {}; let j = 0, dari = '', sampai = '';
     det.ev.forEach(([u, ulp, peny, isP, d, an]) => {
       if (!d || d.slice(0, 7) !== ym || d > tgl) return;
       j++; if (!dari || d < dari) dari = d; if (!sampai || d > sampai) sampai = d;
-      const k = u + '\u0001' + ulp + '\u0001' + peny; const o = agg.get(k) || [0, 0, 0, 0]; o[isP ? 0 : 1]++; if (an) o[isP ? 2 : 3]++; agg.set(k, o);
+      const k = u + '\u0001' + ulp + '\u0001' + peny; const o = agg.get(k) || [0, 0, 0, 0]; o[isP ? 0 : 1]++; if (an) { o[isP ? 2 : 3]++; if (typeof an === 'string') { const x = aj[u] || (aj[u] = {}); x[an] = (x[an] || 0) + 1; } } agg.set(k, o);
     });
     if (!j) return null;
     const [tahun, bln] = ym.split('-').map(Number);
-    return { tahun, bulan: bln, dari, sampai, baris: det.baris, unik: det.unik, j, anom: !!det.anom, rows: [...agg].map(([k, o]) => [...k.split('\u0001'), o[0], o[1], o[2], o[3]]) };
+    return { tahun, bulan: bln, dari, sampai, baris: det.baris, unik: det.unik, j, anom: !!det.anom, anomJenis: aj, rows: [...agg].map(([k, o]) => [...k.split('\u0001'), o[0], o[1], o[2], o[3]]) };
   }
   // beberapa sheet: [{ name, rows }] -> { det (gabungan) , sheets: [{ name, ok, err, j }] }
   function parseMany(list) {

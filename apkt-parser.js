@@ -197,7 +197,7 @@ const APKT = (() => {
       p.agg.set(key, (p.agg.get(key) || 0) + 1);
       const dkey = key + '\u0001' + U(store.ULP[i]) + '\u0001' + U(store.PENY[i]) + '\u0001' + U(store.PS[i]);
       p.det.set(dkey, (p.det.get(dkey) || 0) + 1);
-      if (hasPP && ANOM && U(store.KODE[i]) === 'J' && ANOM.isAnom(U(store.UNIT[i]), S(store.PP[i]))) p.an.set(dkey, (p.an.get(dkey) || 0) + 1);
+      if (hasPP && ANOM && U(store.KODE[i]) === 'J') { const ja = ANOM.jenisAnom(U(store.UNIT[i]), S(store.PP[i])); if (ja) { const ak = dkey + '\u0001' + ja; p.an.set(ak, (p.an.get(ak) || 0) + 1); } }
       if (U(store.KODE[i]) === 'J') { const T = (v) => S(v).trim(); const pk = [U(store.UNIT[i]), U(store.ULP[i]), U(store.BIDANG[i]), U(store.JENIS[i]), T(store.FAS[i]), T(store.SUBF[i]), T(store.EQ[i]), T(store.CAUSE[i]), U(store.PS[i])].join('\u0001'); const o = p.dp.get(pk) || [0, 0]; o[0]++; o[1] += jamOf(store.LAMA[i]); p.dp.set(pk, o); }
     }
     const perMonth = {};

@@ -185,7 +185,7 @@
 .hi-anchart-h b { display: block; font-size: 14px; color: var(--color-fg); }
 .hi-anchart-h span { display: block; font-size: 11.5px; line-height: 1.35; color: var(--color-fg-muted); }
 .hi-anchart-c { display: grid; gap: 1px; }
-.hi-anrow { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 92px minmax(0, 1fr) 96px 78px; align-items: center; gap: 10px; padding: 4px 6px; border-radius: 7px; cursor: pointer; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.hi-anrow { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 84px minmax(0, 1fr) 104px; align-items: center; gap: 10px; padding: 4px 6px; border-radius: 7px; cursor: pointer; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .hi-anrow:hover { background: color-mix(in srgb, #B3261E 6%, transparent); }
 .hi-anrow:focus-visible { outline: 2px solid #1d5fa8; outline-offset: 1px; }
 .hi-anrow.on { background: color-mix(in srgb, #B3261E 10%, transparent); }
@@ -194,7 +194,7 @@
 .hi-anhead:hover { background: none; }
 .hi-anhead .r { text-align: right; }
 .hi-annm { font-weight: 600; color: var(--color-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hi-anbar { height: 12px; border-radius: 999px; background: color-mix(in srgb, #B3261E 10%, transparent); overflow: hidden; }
+.hi-anbar { height: 18px; border-radius: 999px; background: color-mix(in srgb, #B3261E 10%, transparent); overflow: hidden; }
 .hi-anbar i { display: block; height: 100%; border-radius: inherit; background: #B3261E; transition: width .4s ease; }
 .hi-anv { display: flex; justify-content: flex-end; gap: 6px; }
 .hi-anv b { color: #B3261E; }
@@ -206,3 +206,11 @@
 #hi .hi-pscmp { margin-top: 4px; }
 #hi .hi-pscmp tr.hi-ps-n td { font-weight: 600; }
 #hi .hi-pscmp td.hi-cum { font-weight: 700; }
+.hi-anchart-bar { display: grid; gap: 8px; }
+#hi-f-anper .ss-chip { font-size: 11.5px; padding: 3px 10px; }
+.hi-anleg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--color-fg-muted); }
+.hi-anleg span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.hi-anleg i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.hi-anleg em { font-style: normal; font-weight: 600; color: var(--color-fg); font-variant-numeric: tabular-nums; }
+.hi-anstk { display: flex; height: 100%; border-radius: inherit; overflow: hidden; transition: width .4s ease; }
+.hi-anstk i { display: block; border-radius: 0; min-width: 2px; height: 100%; font-style: normal; font-size: 10px; font-weight: 700; line-height: 18px; color: #fff; text-align: center; overflow: hidden; white-space: nowrap; box-shadow: inset -1px 0 0 rgba(255,255,255,.55); }
