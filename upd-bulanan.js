@@ -216,21 +216,21 @@
     const b = $('up-g-go'); b.disabled = !gRes.pick.size; b.textContent = gRes.pick.size ? `Update dashboard sekarang (${gRes.pick.size} bulan)` : 'Update dashboard sekarang';
   }
   async function gGo() {
-    const d = need(['gangguan', 'gangguan_up3', 'peny_bulanan', 'peny_profil', 'bulanan', 'gangguan_ps', 'gangguan_dupont']); if (!d || !gRes) { msg('up-g-msg', 'Data dashboard belum selesai dimuat. Coba lagi sebentar.', 'bad'); return; }
+    const d = need(['gangguan', 'gangguan_up3', 'peny_bulanan', 'peny_profil', 'bulanan', 'gangguan_ps', 'gangguan_dupont', 'peny_anomali', 'gangguan_anomali']); if (!d || !gRes) { msg('up-g-msg', 'Data dashboard belum selesai dimuat. Coba lagi sebentar.', 'bad'); return; }
     const b = $('up-g-go'); b.disabled = true;
     try {
       msg('up-g-msg', 'Menghitung ulang gangguan per unit, per UP3 dan per penyulang…');
-      const cur = { gangguan: d[0], gangguan_up3: d[1], peny_bulanan: d[2], peny_profil: d[3], gangguan_ps: d[5], gangguan_dupont: d[6] };
+      const cur = { gangguan: d[0], gangguan_up3: d[1], peny_bulanan: d[2], peny_profil: d[3], gangguan_ps: d[5], gangguan_dupont: d[6], peny_anomali: d[7], gangguan_anomali: d[8] };
       const out = U.gangguanMerge(cur, gRes.res, [...gRes.pick], U.unitsFrom(d[4]));
-      const C = U.COLS; const items = ['gangguan', 'gangguan_up3', 'gangguan_ps', 'gangguan_dupont', 'peny_bulanan', 'peny_profil'].filter((id) => id !== 'gangguan_dupont' || gRes.res.hasDupont).map((id) => ({
-        id, text: U.toCSV(C[id], out[id]), name: { gangguan: 'gangguan_unik_bulanan.csv', gangguan_up3: 'gangguan_up3_bulanan.csv', gangguan_ps: 'gangguan_ps_bulanan.csv', gangguan_dupont: 'gangguan_dupont.csv', peny_bulanan: 'penyulang_bulanan.csv', peny_profil: 'penyulang_profil.csv' }[id], type: 'text/csv', rows: U.asText(C[id], out[id]),
+      const C = U.COLS; const items = ['gangguan', 'gangguan_up3', 'gangguan_ps', 'gangguan_dupont', 'peny_bulanan', 'peny_profil', 'peny_anomali', 'gangguan_anomali'].filter((id) => id !== 'gangguan_dupont' || gRes.res.hasDupont).map((id) => ({
+        id, text: U.toCSV(C[id], out[id]), name: { gangguan: 'gangguan_unik_bulanan.csv', gangguan_up3: 'gangguan_up3_bulanan.csv', gangguan_ps: 'gangguan_ps_bulanan.csv', gangguan_dupont: 'gangguan_dupont.csv', peny_bulanan: 'penyulang_bulanan.csv', peny_profil: 'penyulang_profil.csv', peny_anomali: 'penyulang_anomali.csv', gangguan_anomali: 'gangguan_anomali.csv' }[id], type: 'text/csv', rows: U.asText(C[id], out[id]),
       }));
       const ms = [...new Set(out.gangguan.map((r) => +r.BULAN_NO))].sort((a, b2) => a - b2);
       const periode = `${BLN[ms[0] - 1]} – ${BLN[ms[ms.length - 1] - 1]} 2026`;
       // tab Database Penyulang ikut berubah dari file yang sama
       const r = await commit([{ tab: 'gangguan', periode, sumber: gRes.file }, { tab: 'penyulang', periode, sumber: 'database penyulang dan ' + gRes.file }, ...(gRes.res.hasDupont ? [{ tab: 'dp', periode, sumber: gRes.file + ', kode J' }] : [])], items, gRes.file, (t) => msg('up-g-msg', t));
       const tot = out.gangguan.filter((x) => gRes.pick.has(+x.BULAN_NO)).reduce((a, x) => a + Number(x.JUMLAH), 0);
-      msg('up-g-msg', doneText(r, `Data gangguan ${[...gRes.pick].sort((a, b2) => a - b2).map((m) => BLN[m - 1]).join(', ')} (${f0.format(tot)} No. Laporan unik)`), r.saved ? 'ok' : 'warn');
+      msg('up-g-msg', doneText(r, `Data gangguan ${[...gRes.pick].sort((a, b2) => a - b2).map((m) => BLN[m - 1]).join(', ')} (${f0.format(tot)} No. Laporan unik)`) + (gRes.res.hasPenyebab ? '' : ' Kolom PENYEBAB PADAM tidak ada di file, jadi Evaluasi Anomali di tab Health Index Penyulang belum punya data untuk bulan ini.'), r.saved ? 'ok' : 'warn');
       gRes = null; gRender();
     } catch (e) { msg('up-g-msg', 'Gagal menghitung ulang: ' + (e.message || e), 'bad'); }
     b.disabled = false;

@@ -166,3 +166,51 @@
 .hi-trn .hi-trn-nil { color: var(--color-fg-muted); font-style: italic; text-align: left !important; list-style: none; margin-left: -1.3em; }
 .hi-trn-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin: 0 3px 0 6px; }
 #hi-trn-note:empty { display: none; }
+/* Evaluasi Anomali: event anomali vs normal per UID */
+#hi .hi-anom td.hi-anom-a { color: #B3261E; font-weight: 600; }
+#hi .hi-anom td.hi-anom-a.gx-zero { color: var(--color-fg-muted); font-weight: 400; }
+#hi .hi-anom th, #hi .hi-anom td { white-space: nowrap; }
+/* tab Evaluasi Anomali Gangguan: pilihan overview, grafik event anomali per UID di ringkasan atas */
+#hi [hidden] { display: none !important; }
+.hi-an-ctl { display: grid; gap: 10px; }
+.hi-subtabs [role=tablist] { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: #fff; border: 1px solid #dde3ea; border-radius: 12px; width: max-content; max-width: 100%; }
+.hi-subtabs button { all: unset; cursor: pointer; padding: 7px 14px; border-radius: 9px; font-size: 13.5px; font-weight: 600; color: #3d4a5a; white-space: nowrap; }
+.hi-subtabs button:hover { background: #f1f5fa; color: #1E3A5F; }
+.hi-subtabs button[aria-selected=true] { background: #1E3A5F; color: #fff; }
+.hi-subtabs button:focus-visible { outline: 2px solid #1d5fa8; outline-offset: 2px; }
+.ss-hero .hi-anchart { position: relative; z-index: 1; align-self: center; display: grid; gap: 10px; padding: 14px 16px 12px; border-radius: 14px; border: 1px solid color-mix(in srgb, #B3261E 24%, var(--color-border-line)); background: linear-gradient(180deg, color-mix(in srgb, #B3261E 5%, #fff), #fff 60%); box-shadow: 0 8px 22px -16px rgba(20, 30, 50, .35); }
+.hi-anchart-h { display: flex; gap: 10px; align-items: flex-start; }
+.hi-anchart-ic { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #B3261E; }
+.hi-anchart-ic svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.hi-anchart-h b { display: block; font-size: 14px; color: var(--color-fg); }
+.hi-anchart-h span { display: block; font-size: 11.5px; line-height: 1.35; color: var(--color-fg-muted); }
+.hi-anchart-c { display: grid; gap: 1px; }
+.hi-anrow { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 84px minmax(0, 1fr) 104px; align-items: center; gap: 10px; padding: 4px 6px; border-radius: 7px; cursor: pointer; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.hi-anrow:hover { background: color-mix(in srgb, #B3261E 6%, transparent); }
+.hi-anrow:focus-visible { outline: 2px solid #1d5fa8; outline-offset: 1px; }
+.hi-anrow.on { background: color-mix(in srgb, #B3261E 10%, transparent); }
+.hi-anrow.dim { opacity: .45; }
+.hi-anhead { cursor: default; padding-top: 0; padding-bottom: 2px; font-size: 10.5px; color: var(--color-fg-muted); }
+.hi-anhead:hover { background: none; }
+.hi-anhead .r { text-align: right; }
+.hi-annm { font-weight: 600; color: var(--color-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hi-anbar { height: 18px; border-radius: 999px; background: color-mix(in srgb, #B3261E 10%, transparent); overflow: hidden; }
+.hi-anbar i { display: block; height: 100%; border-radius: inherit; background: #B3261E; transition: width .4s ease; }
+.hi-anv { display: flex; justify-content: flex-end; gap: 6px; }
+.hi-anv b { color: #B3261E; }
+.hi-anv em { font-style: normal; color: var(--color-fg-muted); min-width: 3.4em; text-align: right; }
+.hi-ancum { text-align: right; color: var(--color-fg-muted); }
+.hi-anchart-n { margin: 0; padding-top: 8px; border-top: 1px dashed var(--color-border-line); font-size: 11.5px; color: var(--color-fg-muted); }
+.hi-anchart-n b { color: var(--color-fg); }
+.hi-report .hi-anrow.dim { opacity: .45; }
+#hi .hi-pscmp { margin-top: 4px; }
+#hi .hi-pscmp tr.hi-ps-n td { font-weight: 600; }
+#hi .hi-pscmp td.hi-cum { font-weight: 700; }
+.hi-anchart-bar { display: grid; gap: 8px; }
+#hi-f-anper .ss-chip { font-size: 11.5px; padding: 3px 10px; }
+.hi-anleg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--color-fg-muted); }
+.hi-anleg span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.hi-anleg i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.hi-anleg em { font-style: normal; font-weight: 600; color: var(--color-fg); font-variant-numeric: tabular-nums; }
+.hi-anstk { display: flex; height: 100%; border-radius: inherit; overflow: hidden; transition: width .4s ease; }
+.hi-anstk i { display: block; border-radius: 0; min-width: 2px; height: 100%; font-style: normal; font-size: 10px; font-weight: 700; line-height: 18px; color: #fff; text-align: center; overflow: hidden; white-space: nowrap; box-shadow: inset -1px 0 0 rgba(255,255,255,.55); }
