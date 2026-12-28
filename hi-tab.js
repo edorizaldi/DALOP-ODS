@@ -49,7 +49,7 @@
     const now = new Date(); const tgl = `${now.getDate()} ${BLN[now.getMonth()]} ${now.getFullYear()} ${String(now.getHours()).padStart(2, '0')}.${String(now.getMinutes()).padStart(2, '0')}`;
     const head = mk('div', null, 'hi-rep-head');
     const logos = mk('div', null, 'hi-rep-logos'); [...document.querySelectorAll('.ss-logo img')].slice(0, 2).forEach((im) => { const c = im.cloneNode(true); c.removeAttribute('id'); logos.append(c); });
-    const tt = mk('div', null, 'hi-rep-tt'); tt.append(mk('b', P.tab === 'anomali' ? 'Laporan Evaluasi Anomali Gangguan' : 'Laporan Health Index Penyulang'), mk('span', `${P.tab !== 'anomali' ? '' : P.an_ov !== 'peny' ? 'Overview event anomali · ' : `Overview penyulang sakit kronis · event anomali ${P.an_masuk === 'ya' ? 'masuk' : 'dikeluarkan'} · `}UID: ${ULABEL[P.hi_uid] || 'Semua UID (Sumkal)'} · Bidang: ${bidT} · Jenis padam: ${P.hi_jenis || 'Semua'} · Bulan: ${blnT}`));
+    const tt = mk('div', null, 'hi-rep-tt'); tt.append(mk('b', P.tab === 'anomali' ? 'Laporan Evaluasi Anomali Gangguan' : 'Laporan Health Index Penyulang'), mk('span', `${P.tab !== 'anomali' ? '' : P.an_ov !== 'peny' ? 'Overview event anomali · ' : `Overview penyulang sakit kronis · event anomali ${P.an_masuk === 'ya' ? 'masuk' : 'dikeluarkan'} · `}UID: ${ULABEL[P.hi_uid] || 'Semua UID (Sumkal)'} · Bidang: ${bidT} · ${P.tab === 'anomali' ? '' : `Jenis padam: ${P.hi_jenis || 'Semua'} · `}Bulan: ${blnT}`));
     head.append(logos, tt, mk('span', `Dibuat ${tgl}`, 'hi-rep-when'));
     const hero = strip($('hi-ringkasan').cloneNode(true)); hero.querySelectorAll('.ss-filters, .hi-rep, .hi-an-ctl').forEach((e) => e.remove());
     const cards = P.tab !== 'anomali' ? ['hi-unit-card', 'hi-top-card'] : P.an_ov === 'peny' ? ['hi-trend-card', 'hi-top-card'] : ['hi-anom-card', 'hi-unit-card'];
@@ -136,7 +136,8 @@
     const mLab = (m) => BLN[m - 1] + ' 2026' + (run && m === run.bulan ? runTxt : '') + (IX.arsip.has(m) ? ' (laporan harian)' : '');
     // filter bidang (bawaan Distribusi) dan jenis padam (bawaan semua): hitung ulang permanen/sesaat per penyulang per bulan
     const bidang = P.hi_bidang === 'SEMUA' ? null : BIDS.includes(P.hi_bidang) ? P.hi_bidang : 'DISTRIBUSI';
-    const jenis = JENIS.includes(P.hi_jenis) ? P.hi_jenis : null;
+    // tab Evaluasi Anomali Gangguan tanpa pilihan jenis padam: semua jenis padam dihitung
+    const jenis = P.tab !== 'anomali' && JENIS.includes(P.hi_jenis) ? P.hi_jenis : null;
     // tab Evaluasi Anomali Gangguan (menu Siaga) memakai halaman yang sama, dengan dua overview:
     // event = event anomali dan normal per UID; peny = health index penyulang dengan event anomali masuk (Ya) atau dikeluarkan (Tidak, bawaan)
     const isA = P.tab === 'anomali';
@@ -145,7 +146,7 @@
     const ev = isA && !masuk;
     $('hi-h').textContent = isA ? 'Evaluasi Anomali Gangguan' : 'Health Index Penyulang';
     $('hi-eyebrow-t').textContent = isA ? 'Siaga · evaluasi event anomali gangguan · kode J' : 'Health index penyulang · kode J';
-    $('hi-kpi').hidden = isA; $('hi-anchart').hidden = !isA; $('hi-an-ctl').hidden = !isA; $('hi-an-masuk').hidden = ov !== 'peny';
+    $('hi-kpi').hidden = isA; $('hi-f-jenis-row').hidden = isA; $('hi-anchart').hidden = !isA; $('hi-an-ctl').hidden = !isA; $('hi-an-masuk').hidden = ov !== 'peny';
     document.querySelector('#hi .hi-def').hidden = ov === 'event';
     document.querySelectorAll('#hi-an-tabs [data-v]').forEach((b) => { const on = b.dataset.v === ov; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
     renderChips('hi-f-masuk', [['ya', 'Ya'], ['', 'Tidak']], masuk ? 'ya' : '', 'an_masuk');
