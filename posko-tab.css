@@ -358,7 +358,7 @@
 #pk-opt-leg .lg-dok,#pk-opt-leg .lg-dno{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;background:#2F9E5B}
 #pk-opt-leg .lg-dno{background:#D0453A}
 #posko .pk-o3 td.pk-warn{color:#C0392B;font-weight:600}
-#posko .pk-ohero #pk-opt-sum{grid-template-columns:repeat(6,minmax(0,1fr))}
+#posko .pk-ohero #pk-opt-sum{grid-template-columns:repeat(7,minmax(0,1fr))}
 @media (max-width:72rem){#posko .pk-ohero #pk-opt-sum{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #posko .pk-mapcard.pk-3col.pk-o3.pk-ly{grid-template-columns:minmax(30rem,32rem) minmax(16.5rem,18rem) minmax(0,1fr)}
 #posko .pk-o3 .pk-optuid td.num{white-space:nowrap;overflow:hidden;text-overflow:clip}
@@ -505,3 +505,4 @@
 #posko .pk-as-note{margin:8px 2px 0}
 #posko .pk-oaset-t tbody tr{cursor:default}
 #posko .pk-oaset-t tr.pk-tot td{background:#f4f7fb;font-weight:600}
+#posko .pk-ohero #pk-opt-sum .pk-k>span{min-height:3.9em;display:block}
