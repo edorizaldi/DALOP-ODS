@@ -358,7 +358,7 @@
 #pk-opt-leg .lg-dok,#pk-opt-leg .lg-dno{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;background:#2F9E5B}
 #pk-opt-leg .lg-dno{background:#D0453A}
 #posko .pk-o3 td.pk-warn{color:#C0392B;font-weight:600}
-#posko .pk-ohero #pk-opt-sum{grid-template-columns:repeat(6,minmax(0,1fr))}
+#posko .pk-ohero #pk-opt-sum{grid-template-columns:repeat(7,minmax(0,1fr))}
 @media (max-width:72rem){#posko .pk-ohero #pk-opt-sum{grid-template-columns:repeat(3,minmax(0,1fr))}}
 #posko .pk-mapcard.pk-3col.pk-o3.pk-ly{grid-template-columns:minmax(30rem,32rem) minmax(16.5rem,18rem) minmax(0,1fr)}
 #posko .pk-o3 .pk-optuid td.num{white-space:nowrap;overflow:hidden;text-overflow:clip}
@@ -493,3 +493,16 @@
 #posko .pk-lisbar button.pk-lnone{margin-right:4px}
 #posko .pk-uidt th.pk-gh4{border-bottom-color:#9fd0b3;color:#1f6b45}
 #posko .pk-uidt .pk-r0,#posko .pk-uidt th.pk-gh4{border-left:2px solid #e3e8ef}
+
+/* GI dan pembangkit: tabel data dan rekap penambahan yantek */
+#posko .pk-as-k{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:600;white-space:nowrap}
+#posko .pk-as-gi{background:#E3ECF8;color:#1D4E89}
+#posko .pk-as-pb{background:#FDEBDD;color:#A33A08}
+#posko .pk-as-lain{background:#EEF0F2;color:#5B6470}
+#posko .pk-as-kosong{background:#FFF1CC;color:#8A5A00}
+#posko tr.pk-as-upd td{background:#FFFBEF}
+#posko .pk-as-warn{color:#B3261E;font-weight:600}
+#posko .pk-as-note{margin:8px 2px 0}
+#posko .pk-oaset-t tbody tr{cursor:default}
+#posko .pk-oaset-t tr.pk-tot td{background:#f4f7fb;font-weight:600}
+#posko .pk-ohero #pk-opt-sum .pk-k>span{min-height:3.9em;display:block}
