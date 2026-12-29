@@ -1080,7 +1080,8 @@
     const add = (id, kind, cx, y, w, h, title, rows = [], cls = '') => { S[id] = { id, kind, cx, y, w, h, title: [].concat(title), rows, cls, l: cx - w / 2, r: cx + w / 2, b: y + h, m: y + h / 2 }; shapes.push(S[id]); };
     const go = (pts, lab, lp, nh) => arrows.push({ pts, lab, lp, nh });
     add('start', 'term', M, 10, 170, 42, 'Mulai');
-    add('in', 'io', M, 80, 600, 66, 'Input data', [`${N(SO.nG)} gardu distribusi · ${N(SO.nP)} posko (${N(SO.Y)} personel yantek)`, 'peta jalan, sungai, dan penyeberangan (OpenStreetMap)']);
+    const BB = window.__D.posko_beban; const nGIin = BB && BB.gi ? BB.gi.filter((x) => !sc || x[3] === sc).length : 0;
+    add('in', 'io', M, 80, 640, 66, 'Input data', [`${N(SO.nG)} gardu distribusi · ${N(SO.nP)} posko (${N(SO.Y)} personel yantek)` + (nGIin ? ` · ${N(nGIin)} GI dan pembangkit` : ''), 'peta jalan, sungai, dan penyeberangan (OpenStreetMap)']);
     // tahap 1-3 digambar sebagai sub-flowchart di dalam kotak grup bernomor (garis putus-putus)
     const NW = new Set(); const nw = (id, ...r) => { add(id, ...r); NW.add(id); };
     const gg = gardu(), Jl = jalan(), fs = new Set(), nk = [0, 0, 0, 0], KPI = { 15: 0, 20: 1, 30: 2, 40: 3 }; let nNo = 0; const RX = rMax();
@@ -1123,7 +1124,18 @@
     add('pb', 'proc', Rc, 1096, 300, 64, 'Penambahan posko baru', ['di lokasi usulan yang tidak terisi relokasi', `${N(SO.baru)} posko · butuh ${N(SO.ytNew)} personel yantek`], 'add');
     add('out', 'io', M, 1220, 760, 132, 'Output: hasil optimasi', [`gardu terjangkau ${N(SO.nJt)} (${P(SO.nJt, SO.nGt)}) · posko ${N(SO.nPt)} · +${N(SO.addYt)} personel yantek${OPT.Y > GP.y0 ? ` · termasuk lisdes s.d. ${OPT.Y}` : ''}`,
       `masih belum terjangkau ± ${N(SO.nGt - SO.nJt)} gardu, karena: jalan memutar / menyeberang sungai sehingga`, `jarak tempuh > ${OPT.S ? 'radius' : OPT.R + ' km'}, tidak ada rute di peta (pulau, pedalaman),`, '> 2 km dari jalan yang tercatat di peta, atau tersebar (< 10 gardu)']);
-    add('end', 'term', M, 1380, 170, 42, 'Selesai');
+    // tahap 4: kebutuhan yantek per kategori (posko-yantek.js); satu posko menampung tiga kategori
+    const YP = window.poskoYantek ? window.poskoYantek.P() : null; const RT = rtDist(D, O);
+    const YS = window.poskoYantek ? window.poskoYantek.ringkas({ UIDS, UNAME, UCOL, uid: sc, D, g: gardu(), t0: RT.t0, np: O.np, gk: gW().gk || null, hv, eta: etaU(D, O) }) : null;
+    add('G4', 'grp', M, 1378, 990, 330, '4 · Kebutuhan yantek per kategori (satu posko, tiga kategori)');
+    add('yz', 'proc', M, 1408, 560, 62, 'Beban kerja per posko', ['gardu → posko terdekat (waktu tempuh t) · kode J per penyulang, kode G per gardu', 'GI dan pembangkit → posko terdekat']);
+    if (YP) {
+      add('yo', 'proc', L, 1500, 300, 110, 'Yantek Operasional (kode J)', [`${N(YP.reguJ)} regu backup per shift per posko`, 'respons = tempuh + tunggu + penanganan', `permanen ${f1.format(YP.permanen)} jam · sesaat ${f1.format(YP.sesaat)} jam`, `cek: selesai ≤ ${f1.format(YP.targetJ)} jam (Erlang C)`]);
+      add('yl', 'proc', M, 1500, 300, 110, 'Yantek Layanan (kode G)', [`SLA tempuh posko → pelanggan ≤ ${N(YP.sla)} menit`, `tugas = 2t + ${f1.format(YP.perbG)} jam perbaikan`, `regu siaga Erlang C, tunggu ≤ ${N(YP.tunggu)}%`, `× ${N(YP.regu)} orang × ${N(YP.shift)} shift`]);
+      add('yg', 'proc', Rc, 1500, 300, 110, 'Yantek GI / pembangkit', [`tempuh posko → GI/pembangkit ≤ ${N(YP.jangkau)} menit`, `jam = gangguan × (2t + ${f1.format(YP.perbGI)} jam)`, '÷ kapasitas jam per personel', 'semua UID; lebih banyak di wilayah beban tinggi']);
+    }
+    add('yout', 'io', M, 1632, 760, 66, 'Output: kebutuhan personel per kategori', YS ? [`Operasional ${N(YS.op)} · Layanan ${N(YS.lay)} · GI/pembangkit ${N(YS.gi)} · total ${N(YS.op + YS.lay + YS.gi)} (sekarang ${N(YS.yt)})`, `${N(YS.giOut)} dari ${N(YS.nGI)} GI/pembangkit > ${N(YP.jangkau)} menit · rincian di sub tab Kebutuhan Yantek`] : ['lihat sub tab Kebutuhan Yantek']);
+    add('end', 'term', M, 1730, 170, 42, 'Selesai');
     const CH = 722; shapes.forEach((o) => { if (!NW.has(o.id) && o.y >= 258) { o.y += CH; o.b += CH; o.m += CH; } });
     const s0 = S; const X = (id, side) => { const o = s0[id]; return side === 'b' ? [o.cx, o.b] : side === 't' ? [o.cx, o.y] : side === 'l' ? [o.l, o.m] : [o.r, o.m]; };
     go([X('start', 'b'), X('in', 't')]); go([X('in', 'b'), [M, 190], [260, 190], [260, s0.ga.y]]);
@@ -1150,8 +1162,12 @@
     go([X('q7', 'r'), [W - 8, s0.q7.m], [W - 8, s0.out.y + 40], [s0.out.r - 14, s0.out.y + 40]], 'Tidak', [s0.q7.r + 6, s0.q7.m - 6]);
     go([X('q8', 'r'), X('pb', 'l')], 'Ya', [s0.q8.r + 6, s0.q8.m - 6]); go([X('pb', 'b'), [Rc, s0.out.y]]);
     go([X('q8', 'b'), X('out', 't')], 'Tidak (tersebar)', [M + 6, s0.q8.b + 16]);
-    go([X('out', 'b'), X('end', 't')]);
-    const H = 1436 + CH;
+    go([X('out', 'b'), X('yz', 't')]);
+    if (YP) { go([X('yz', 'b'), [M, 1484 + CH], [L, 1484 + CH], X('yo', 't')]); go([[M, 1484 + CH], X('yl', 't')]); go([[M, 1484 + CH], [Rc, 1484 + CH], X('yg', 't')]);
+      ['yo', 'yg'].forEach((id) => go([X(id, 'b'), [s0[id].cx, 1622 + CH], [M, 1622 + CH]], '', null, 1)); go([X('yl', 'b'), X('yout', 't')]); }
+    else go([X('yz', 'b'), X('yout', 't')]);
+    go([X('yout', 'b'), X('end', 't')]);
+    const H = 1786 + CH;
     let svg = `<svg viewBox="-24 0 ${W + 32} ${H}" width="100%" role="img" aria-label="Flowchart skema optimasi posko"><defs><marker id="pkar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4b5b6e"/></marker></defs>`;
     arrows.forEach((a2) => { svg += `<polyline class="fl-ln" points="${a2.pts.map((p2) => p2.join(',')).join(' ')}"${a2.nh ? '' : ' marker-end="url(#pkar)"'}/>`; if (a2.lab) svg += `<text class="fl-lab" x="${a2.lp[0]}" y="${a2.lp[1]}">${esc(a2.lab)}</text>`; });
     shapes.forEach((o) => {
