@@ -25,8 +25,8 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 <link rel="stylesheet" href="bencana-tab.css?v=20261131">
 <link rel="stylesheet" href="acct.css?v=20261229b">
 <link rel="stylesheet" href="filter-bar.css?v=20261229c">
-<link rel="stylesheet" href="insight.css?v=20261229g">
-<script src="insight.js?v=20261229f"></script>
+<link rel="stylesheet" href="insight.css?v=20261229h">
+<script src="insight.js?v=20261229h"></script>
 <link rel="stylesheet" href="lgp-tab.css?v=20261115d">
 <script src="d3.min.js"></script>
 <script src="config.js?v=20261129r"></script>
@@ -824,7 +824,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
   <section class="ss-sec" id="tren" data-tab="saidi">
     <div class="ss-card" id="tren-card"><h3 id="tren-h3">Kumulatif</h3>
       <div class="ss-insrow"><div class="ss-insmain"><div class="ss-legend" id="tren-legend"></div>
-      <div class="ss-chart" id="tren-chart" data-source="capaian target kumulatif"></div></div><div class="ss-ins" id="tren-ins" hidden></div></div></div>
+      <div class="ss-chart" id="tren-chart" data-h="330" data-source="capaian target kumulatif"></div></div><div class="ss-ins" id="tren-ins" hidden></div></div></div>
   </section>
 
   <section class="ss-sec" id="up3" data-tab="saidi">
@@ -2466,7 +2466,7 @@ SSD.calc('up3_yoy', {
 
   function lineChart(box, series, fmtY, unitTxt, at) {
     box.querySelectorAll('svg').forEach((s) => s.remove());
-    const W = Math.max(280, box.clientWidth), H = 260;
+    const W = Math.max(280, box.clientWidth), H = Number(box.dataset.h) || 260;
     const svg = d3.select(box).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img');
     const all = series.flatMap((s) => s.pts.map((p) => p[1])).filter((v) => v != null && isFinite(v));
     const y = d3.scaleLinear([0, (d3.max(all) || 1) * 1.08], [H - 26, 12]).nice();
@@ -2572,7 +2572,7 @@ SSD.calc('up3_yoy', {
     const avail = box.clientWidth || 600;
     const tmp = d3.select(box).append('svg');
     const lw = measure(tmp, units.map((u) => SHORT(u))) + 16; tmp.remove();
-    const cw = Math.max(36, Math.min(84, (avail - lw) / months.length)), rh = 32, top = 22;
+    const cw = Math.max(36, Math.min(120, (avail - lw) / months.length)), rh = 32, top = 22;
     const W = lw + cw * months.length, H = top + rh * units.length + 4;
     const svg = d3.select(box).append('svg').attr('width', W).attr('height', H).attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img');
     svg.append('g').selectAll('text').data(months).join('text').attr('x', (m, i) => lw + i * cw + cw / 2).attr('y', 14).attr('text-anchor', 'middle').attr('fill', 'var(--color-fg-muted)').style('font-size', 'var(--cds-font-size-caption)').text((m) => BLN[m - 1]);

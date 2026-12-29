@@ -17,12 +17,8 @@
     if (!el) return;
     if (!o || !o.lead) { el.hidden = true; el.replaceChildren(); return; }
     el.hidden = false; el.classList.add('ss-ins'); el.setAttribute('role', 'note'); el.setAttribute('aria-label', 'Sorotan');
-    const hd = document.createElement('div'); hd.className = 'ss-ins-hd';
-    const ic = document.createElement('span'); ic.className = 'ss-ins-ic'; ic.innerHTML = IC.head;
-    const k = document.createElement('span'); k.className = 'ss-ins-k'; k.textContent = 'Sorotan';
-    hd.append(ic, k);
     const lead = document.createElement('p'); lead.className = 'ss-ins-lead'; fill(lead, o.lead);
-    const out = [hd, lead];
+    const out = [lead];
     const facts = (o.facts || []).filter((f) => f && f.parts && f.parts.length);
     if (facts.length) { const p = document.createElement('p'); p.className = 'ss-ins-p'; facts.forEach((f, i) => { if (i) p.append(' '); fill(p, f.parts); }); out.push(p); }
     el.replaceChildren(...out);
