@@ -1,4 +1,4 @@
-// Kotak "Sorotan": paragraf penjelasan singkat di atas tabel (kalimat utama + 2-3 poin fakta bertanda warna).
+// Panel "Sorotan": paragraf penjelasan singkat di samping tabel/grafik (kalimat utama tebal + paragraf fakta; angka bertanda warna).
 // SSInsight.render(el, { lead: parts, facts: [{ tone: 'bad'|'ok'|'info', parts }] })
 // parts = daftar teks; ['b', teks] untuk tebal, ['bad', teks] / ['ok', teks] untuk angka berwarna.
 (() => {
@@ -16,19 +16,16 @@
   function render(el, o) {
     if (!el) return;
     if (!o || !o.lead) { el.hidden = true; el.replaceChildren(); return; }
-    el.hidden = false; el.className = 'ss-ins'; el.setAttribute('role', 'note'); el.setAttribute('aria-label', 'Sorotan');
+    el.hidden = false; el.classList.add('ss-ins'); el.setAttribute('role', 'note'); el.setAttribute('aria-label', 'Sorotan');
+    const hd = document.createElement('div'); hd.className = 'ss-ins-hd';
     const ic = document.createElement('span'); ic.className = 'ss-ins-ic'; ic.innerHTML = IC.head;
-    const body = document.createElement('div'); body.className = 'ss-ins-b';
     const k = document.createElement('span'); k.className = 'ss-ins-k'; k.textContent = 'Sorotan';
+    hd.append(ic, k);
     const lead = document.createElement('p'); lead.className = 'ss-ins-lead'; fill(lead, o.lead);
-    body.append(k, lead);
+    const out = [hd, lead];
     const facts = (o.facts || []).filter((f) => f && f.parts && f.parts.length);
-    if (facts.length) {
-      const ul = document.createElement('ul'); ul.className = 'ss-ins-f';
-      facts.forEach((f) => { const li = document.createElement('li'); li.className = 'ss-ins-' + (f.tone || 'info'); const i = document.createElement('i'); i.innerHTML = IC[f.tone] || IC.info; const s = document.createElement('span'); fill(s, f.parts); li.append(i, s); ul.append(li); });
-      body.append(ul);
-    }
-    el.replaceChildren(ic, body);
+    if (facts.length) { const p = document.createElement('p'); p.className = 'ss-ins-p'; facts.forEach((f, i) => { if (i) p.append(' '); fill(p, f.parts); }); out.push(p); }
+    el.replaceChildren(...out);
     el.classList.remove('ss-ins-in'); void el.offsetWidth; el.classList.add('ss-ins-in');
   }
   window.SSInsight = { render };

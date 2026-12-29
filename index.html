@@ -25,8 +25,8 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 <link rel="stylesheet" href="bencana-tab.css?v=20261131">
 <link rel="stylesheet" href="acct.css?v=20261229b">
 <link rel="stylesheet" href="filter-bar.css?v=20261229c">
-<link rel="stylesheet" href="insight.css?v=20261229a">
-<script src="insight.js?v=20261229a"></script>
+<link rel="stylesheet" href="insight.css?v=20261229b">
+<script src="insight.js?v=20261229b"></script>
 <link rel="stylesheet" href="lgp-tab.css?v=20261115d">
 <script src="d3.min.js"></script>
 <script src="config.js?v=20261129r"></script>
@@ -803,27 +803,31 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
         <p class="ss-note" id="komposisi-note"></p>
         <div class="ss-legend" id="komposisi-legend"></div>
         <div class="ss-chart ss-tall" id="komposisi" data-source="bulanan_nilai"></div>
+        <div class="ss-ins ss-ins-below" id="komposisi-ins" hidden></div>
       </div>
       <div class="ss-card" id="komposisi-kum-card">
         <h3 id="komposisi-kum-h">Kumulatif per bulan menurut penyebab</h3>
         <p class="ss-note" id="komposisi-kum-note"></p>
         <div class="ss-legend" id="komposisi-kum-legend"></div>
         <div class="ss-chart ss-tall" id="komposisi-kum" data-source="kumulatif"></div>
+        <div class="ss-ins ss-ins-below" id="komposisi-kum-ins" hidden></div>
       </div>
     </div>
     <div class="ss-card" id="heat-card">
       <h3 id="heat-h">Peta panas bulanan 2026</h3>
       <p class="ss-note" id="heat-note"></p>
-      <div class="ss-ins" id="heat-ins" hidden></div>
-      <div class="ss-heat" id="heat" data-source="bulanan_nilai"></div>
-      <div class="ss-heat-scale" id="heat-scale"></div>
+      <div class="ss-insrow"><div class="ss-insmain">
+        <div class="ss-heat" id="heat" data-source="bulanan_nilai"></div>
+        <div class="ss-heat-scale" id="heat-scale"></div>
+      </div><div class="ss-ins" id="heat-ins" hidden></div></div>
     </div>
     <p class="ss-note">SAIDI bulanan = jam × pelanggan padam ÷ jumlah pelanggan bulan itu × 60. SAIFI bulanan = pelanggan padam ÷ jumlah pelanggan. ENS dalam kWh tidak tersalurkan.</p>
   </section>
 
   <section class="ss-sec" id="tren" data-tab="saidi">
-    <div class="ss-card" id="tren-card"><h3 id="tren-h3">Kumulatif</h3><div class="ss-legend" id="tren-legend"></div>
-      <div class="ss-chart" id="tren-chart" data-source="capaian target kumulatif"></div></div>
+    <div class="ss-card" id="tren-card"><h3 id="tren-h3">Kumulatif</h3>
+      <div class="ss-insrow"><div class="ss-insmain"><div class="ss-legend" id="tren-legend"></div>
+      <div class="ss-chart" id="tren-chart" data-source="capaian target kumulatif"></div></div><div class="ss-ins" id="tren-ins" hidden></div></div></div>
   </section>
 
   <section class="ss-sec" id="up3" data-tab="saidi">
@@ -833,8 +837,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
           <p class="ss-note" id="up3-note"></p></div>
         <input class="ss-search" id="ss-search" type="search" placeholder="Cari UP3 atau UID" aria-label="Cari UP3">
       </div>
-      <div class="ss-ins" id="up3-ins" hidden></div>
-      <div class="ss-tablewrap">
+      <div class="ss-insrow"><div class="ss-insmain"><div class="ss-tablewrap">
         <table class="ss-table" id="up3-table" data-source="kumulatif" data-row-key="unit,tahun,bulan">
           <thead><tr>
             <th data-field="unit" aria-sort="none"><button type="button" data-k="unit">UP3</button></th>
@@ -847,7 +850,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
           </tr></thead>
           <tbody></tbody>
         </table>
-      </div>
+      </div></div><div class="ss-ins" id="up3-ins" hidden></div></div>
     </div>
   </section>
 
@@ -855,17 +858,18 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
     <div class="ss-card" id="rk-card">
       <div class="dp-head"><h3 id="rk-h">Rekap capaian SAIDI SAIFI Distribusi Sumkal</h3>
         <div class="dp-dl"><span class="ss-note" id="rk-dl-msg" role="status"></span><button type="button" class="h-act h-act-primary" id="rk-dl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>Download PNG</button></div></div>
-      <p class="ss-note" id="rk-note"></p>
-      <div class="ss-ins" id="rk-ins" hidden></div>
+      <div class="ss-insrow"><p class="ss-note" id="rk-note"></p><div class="ss-ins" id="rk-ins" hidden></div></div>
       <div class="ss-g-wrap" data-source="kumulatif target"><table class="ss-table rk-table" id="rk-table"></table></div>
       <div class="h-preview" id="rk-preview" hidden><span class="ss-note" id="rk-preview-note"></span><img id="rk-preview-img" alt="Rekap capaian SAIDI SAIFI"></div>
     </div>
     <div class="ss-card" id="tb-card">
       <div class="dp-head"><h3 id="tb-h">SAIDI dan SAIFI bulanan Sumkal per kelompok</h3>
         <div class="dp-dl"><span class="ss-note" id="tb-dl-msg" role="status"></span><button type="button" class="h-act h-act-primary" id="tb-dl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>Download PNG</button></div></div>
+      <div class="ss-insrow"><div class="ss-insmain">
       <div class="ss-legend" id="tb-legend"></div>
       <div class="tb-panel"><h4 class="tb-ph">SAIDI <span>menit/plg</span></h4><div class="ss-chart dash-skeleton" id="tb-chart-saidi" data-source="bulanan" style="min-height:300px"></div></div>
       <div class="tb-panel"><h4 class="tb-ph">SAIFI <span>kali/plg</span></h4><div class="ss-chart dash-skeleton" id="tb-chart-saifi" data-source="bulanan" style="min-height:300px"></div></div>
+      </div><div class="ss-ins" id="tb-ins" hidden></div></div>
       <div class="h-preview" id="tb-preview" hidden><span class="ss-note" id="tb-preview-note"></span><img id="tb-preview-img" alt="SAIDI dan SAIFI bulanan Sumkal per kelompok"></div>
     </div>
   </section>
@@ -2949,6 +2953,44 @@ SSD.calc('up3_yoy', {
       const kr = K.data.filter((r) => Number(r.tahun) === 2026 && r.unit === unit).sort((a, c) => a.bulan - c.bulan).map((r) => { const o = { bulan: Number(r.bulan) }; causes.forEach(([k]) => { o[k] = Number(r[metric + '_' + k]) || 0; }); return o; });
       stacked($('komposisi-kum'), kr, causes, metric);
     }
+    // sorotan grafik tren kumulatif dan komposisi penyebab
+    if (window.SSInsight) {
+      const fx = (v) => M.fmt(v) + ' ' + M.unit, sumC = (r) => causes.reduce((a, [k]) => a + (Number(r[metric + '_' + k]) || 0), 0);
+      // komposisi per bulan
+      const rws = BN.status === 'ok' ? BN.data.filter((r) => r.tahun === 2026 && r.unit === unit).sort((a, c) => a.bulan - c.bulan) : [];
+      if (rws.length) {
+        const mx = rws.reduce((a, r) => (sumC(r) > sumC(a) ? r : a), rws[0]); const mt = sumC(mx);
+        const dm = causes.map(([k, n]) => [n, Number(mx[metric + '_' + k]) || 0]).sort((a, c) => c[1] - a[1])[0];
+        const yc = causes.map(([k, n]) => [n, rws.reduce((a, r) => a + (Number(r[metric + '_' + k]) || 0), 0)]).sort((a, c) => c[1] - a[1]); const ya = yc.reduce((a, x) => a + x[1], 0);
+        const L = rws[rws.length - 1], P = rws[rws.length - 2], facts = [];
+        if (ya) facts.push({ parts: ['Sepanjang Jan–' + BLN[L.bulan - 1] + ', ', ['b', yc[0][0]], ` menjadi penyebab terbesar dengan ${pct(yc[0][1] / ya)} dari jumlah bulanan.`] });
+        if (P && sumC(P)) { const ch = (sumC(L) - sumC(P)) / sumC(P); facts.push({ parts: [`${BLNF[L.bulan - 1]} ${fx(sumC(L))}, `, [ch > 0 ? 'bad' : 'ok', spct(ch)], ` dibanding ${BLNF[P.bulan - 1]}.`] }); }
+        SSInsight.render($('komposisi-ins'), { lead: [['b', BLNF[mx.bulan - 1]], ' paling tinggi dengan ', ['b', fx(mt)], mt ? `, terutama dari ${dm[0]} (${pct(dm[1] / mt)}).` : '.'], facts });
+      } else SSInsight.render($('komposisi-ins'), null);
+      // komposisi kumulatif
+      const krs = K.data.filter((r) => Number(r.tahun) === 2026 && r.unit === unit).sort((a, c) => a.bulan - c.bulan);
+      if (krs.length) {
+        const L = krs[krs.length - 1], lt = sumC(L);
+        const sh = causes.map(([k, n]) => [n, Number(L[metric + '_' + k]) || 0]).sort((a, c) => c[1] - a[1]);
+        const inc = krs.map((r, i) => [r, i ? sumC(r) - sumC(krs[i - 1]) : sumC(r), i ? causes.map(([k, n]) => [n, (Number(r[metric + '_' + k]) || 0) - (Number(krs[i - 1][metric + '_' + k]) || 0)]) : causes.map(([k, n]) => [n, Number(r[metric + '_' + k]) || 0])]);
+        const mi = inc.reduce((a, x) => (x[1] > a[1] ? x : a), inc[0]); const mc = mi[2].sort((a, c) => c[1] - a[1])[0];
+        const facts = [];
+        if (lt) facts.push({ parts: ['Komposisinya ', ...sh.flatMap(([n, v], i) => [i ? (i === sh.length - 1 ? ' dan ' : ', ') : '', `${n} `, ['b', pct(v / lt)]]), '.'] });
+        facts.push({ parts: ['Lonjakan terbesar terjadi di ', ['b', BLNF[Number(mi[0].bulan) - 1]], ` (+${M.fmt(mi[1])}), terutama dari ${mc[0]}.`] });
+        SSInsight.render($('komposisi-kum-ins'), { lead: [`S.d. ${BLNF[Number(L.bulan) - 1]}, ${what} kumulatif ${LABEL[unit]} mencapai `, ['b', fx(lt)], '.'], facts });
+      } else SSInsight.render($('komposisi-kum-ins'), null);
+      // tren kumulatif terhadap target dan 2025
+      const v = cur ? Number(cur[f]) : null;
+      if (v != null && !isNaN(v)) {
+        const facts = [];
+        const tg = tA ? (tgt(unit, 'target_' + metric).find((x) => x[0] === b) || [])[1] : null;
+        if (tg) { const okT = v <= tg; facts.push({ tone: okT ? 'ok' : 'bad', parts: [`Target s.d. ${BLN[b - 1]} ${M.fmt(tg)}: realisasi `, [okT ? 'ok' : 'bad', `${okT ? 'lebih rendah' : 'lebih tinggi'} ${pct(Math.abs(v - tg) / tg)}`], okT ? ', masih dalam target.' : ', melewati target.'] }); }
+        const v25 = (full25(unit, f).find((x) => x[0] === b) || [])[1];
+        if (v25) { const ch = (v - v25) / v25; facts.push({ parts: [`Dibanding periode yang sama 2025 (${M.fmt(v25)}), `, [ch > 0 ? 'bad' : 'ok', spct(ch)], '.'] }); }
+        facts.push({ parts: ['Rata-rata tambahan ', ['b', fx(v / b)], ' per bulan.'] });
+        SSInsight.render($('tren-ins'), { lead: [`S.d. ${BLNF[b - 1]} 2026, ${what} kumulatif ${LABEL[unit]} `, ['b', fx(v)], '.'], facts });
+      } else SSInsight.render($('tren-ins'), null);
+    }
 
     // UP3 table
     $('up3-h').textContent = `UP3 menurut ${M.name} kumulatif · ${LABEL[unit]} · ${per}`;
@@ -3714,7 +3756,7 @@ window.SSHarian={ rows:()=>lastRows, apply:(rows)=>{ override=rows; ready=false;
 })();
 </script>
 <script src="rekap-tab.js?v=20261229a"></script>
-<script src="tren-bulanan.js"></script>
+<script src="tren-bulanan.js?v=20261229a"></script>
 <script src="png-export.js"></script>
 <script src="gj-tab.js"></script>
 <script>document.getElementById('g-mx-dl').addEventListener('click', () => { const c = window.SSGRc || { per: '' }; window.SSExport({ card: 'g-matriks-card', btn: 'g-mx-dl', msg: 'g-mx-msg', preview: 'g-mx-pv', filename: `Matriks_Unit_x_Bulan_Gangguan_${c.per.replace(/[^A-Za-z0-9]+/g, '_')}.png` }); });</script>
