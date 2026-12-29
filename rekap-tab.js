@@ -59,7 +59,7 @@
     rkCtx = { year, last: BS[last - 1], name: `${kName.replace(/ /g, '_')}_${uName.replace(/ /g, '_')}` };
     $('rk-h').textContent = `Rekap capaian SAIDI SAIFI ${comp === 'total' ? 'semua kelompok' : kName} ${uName}`;
     const hasT = Object.keys(tgt).length > 0;
-    $('rk-note').textContent = `${uName}, komponen ${kName}, nilai kumulatif dari Januari ${year}. ` +
+    ($('rk-note') || {}).textContent = `${uName}, komponen ${kName}, nilai kumulatif dari Januari ${year}. ` +
       (comp === 'dist' ? (hasT ? 'Pencapaian = 2 − (realisasi kumulatif ÷ target kumulatif); di atas 100% berarti lebih baik dari target. ' : 'Target belum tersedia untuk unit ini. ') : `Realisasi ${kName} ditampilkan bersama realisasi Distribusi sebagai pembanding; target dan pencapaian hanya ditampilkan bila komponen Distribusi dipilih. `) +
       `Data realisasi s.d. ${BS[last - 1]} ${year}${running <= 12 ? ` (bulan berjalan ${BS[running - 1]} belum ditampilkan)` : ''}. Kolom ${BS[selB - 1]} disorot sesuai pilihan s.d. bulan.`;
     const th = mk('thead'), hr = mk('tr');
@@ -94,6 +94,37 @@
       });
     });
     tb.replaceChildren(th, body);
+    // sorotan rekap: pencapaian terhadap target (Distribusi) atau realisasi dan porsi Distribusi (komponen lain)
+    if (window.SSInsight) {
+      const ins = $('rk-ins'), nm = BS[selB - 1] + ' ' + year, U = { saidi: 'menit/plg', saifi: 'kali/plg' };
+      const val = (m, fld) => (real[m] && real[m][fld] != null && real[m][fld] !== '' ? Number(real[m][fld]) : null);
+      const pctx = (x) => f2.format(x * 100) + '%';
+      if (comp === 'dist' && hasT) {
+        const st = ['saidi', 'saifi'].map((met) => { const c = cap(selB, met + '_dist', 'target_' + met); const okM = have.filter((m) => m <= selB && cap(m, met + '_dist', 'target_' + met) != null); return { met, c, n: okM.filter((m) => cap(m, met + '_dist', 'target_' + met) >= 1).length, of: okM.length, prev: cap(selB - 1, met + '_dist', 'target_' + met), r: val(selB, met + '_dist'), t: tgt[selB] ? Number(tgt[selB]['target_' + met]) : null }; }).filter((x) => x.c != null);
+        if (st.length) {
+          const ok = st.filter((x) => x.c >= 1).map((x) => x.met.toUpperCase()), no = st.filter((x) => x.c < 1).map((x) => x.met.toUpperCase());
+          const verdict = !no.length ? (st.length > 1 ? 'keduanya mencapai target' : 'mencapai target') : !ok.length ? (st.length > 1 ? 'keduanya belum mencapai target' : 'belum mencapai target') : `${ok.join(', ')} mencapai target, ${no.join(', ')} belum`;
+          const lead = [`S.d. ${nm}, pencapaian `, ...st.flatMap((x, i) => [i ? ' dan ' : '', x.met.toUpperCase() + ' Distribusi ', [x.c >= 1 ? 'ok' : 'bad', pctx(x.c)]]), ` ${uName}: `, ['b', verdict], '.'];
+          const facts = st.map((x) => ({ tone: x.c >= 1 ? 'ok' : 'bad', parts: [['b', x.met.toUpperCase()], ` ${f2.format(x.r)} vs target ${f2.format(x.t)} ${U[x.met]}; tercapai `, ['b', `${x.n} dari ${x.of} bulan`], x.prev != null ? `, ${x.c >= x.prev ? 'naik' : 'turun'} ${f2.format(Math.abs(x.c - x.prev) * 100)} poin dari ${BS[selB - 2]}.` : '.'] }));
+          SSInsight.render(ins, { lead, facts });
+        } else SSInsight.render(ins, null);
+      } else {
+        const rf = 'saidi_' + comp, ff = 'saifi_' + comp, rs = val(selB, rf), rq = val(selB, ff);
+        if (rs != null) {
+          const facts = [];
+          if (comp !== 'dist') { const d = val(selB, 'saidi_dist'); if (d != null && rs) facts.push({ tone: 'info', parts: ['Distribusi menyumbang ', ['b', pctx(d / rs)], ` SAIDI ${comp === 'total' ? 'semua kelompok' : kName}.`] }); }
+          const inc = have.filter((m) => m <= selB).map((m) => [m, val(m, rf) - (m > 1 ? (val(m - 1, rf) || 0) : 0)]);
+          if (inc.length) { const mx = inc.reduce((a, x) => (x[1] > a[1] ? x : a), inc[0]); const li = inc[inc.length - 1]; facts.push({ tone: 'info', parts: [`Tambahan SAIDI terbesar di `, ['b', BS[mx[0] - 1]], ` (${f2.format(mx[1])} menit/plg); ${BS[li[0] - 1]} menambah ${f2.format(li[1])}.`] }); }
+          if (comp === 'dist' && !hasT) facts.push({ tone: 'info', parts: ['Target belum tersedia untuk unit ini.'] });
+          else if (comp !== 'dist') facts.push({ tone: 'info', parts: ['Target dan pencapaian hanya dihitung untuk komponen ', ['b', 'Distribusi'], '.'] });
+          const kLow = comp === 'total' ? 'semua kelompok' : kName;
+          const lead = [`S.d. ${nm}, SAIDI ${kLow} ${uName} `, ['b', f2.format(rs) + ' menit/plg']];
+          if (rq != null) lead.push(' dan SAIFI ', ['b', f2.format(rq) + ' kali/plg']);
+          lead.push('.');
+          SSInsight.render(ins, { lead, facts });
+        } else SSInsight.render(ins, null);
+      }
+    }
 
   });
 })();

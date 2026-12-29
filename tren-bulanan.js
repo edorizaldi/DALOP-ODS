@@ -14,7 +14,7 @@
   ];
   function plot(chart, ser, months, year, M) {
     chart.classList.remove('dash-skeleton'); chart.replaceChildren();
-    const W = Math.max(320, chart.clientWidth), H = 300, mg = { t: 22, r: 18, b: 28, l: 44 };
+    const W = Math.max(320, chart.clientWidth), H = SSInsight.chartH(chart, 300), mg = { t: 22, r: 18, b: 28, l: 44 };
     const svg = d3.select(chart).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', `${M.name} bulanan Sumkal per kelompok ${year}`);
     const y = d3.scaleLinear([0, (d3.max(ser, (d) => d.total) || 1) * 1.12], [H - mg.b, mg.t]).nice();
     const yt = y.ticks(5);
@@ -55,7 +55,20 @@
     ctx = { year, last: BS[last - 1] };
     $('tb-legend').replaceChildren(...G.map(([, n, c, w]) => { const s = mk('span'); const i = mk('i', null, 'ss-sw'); i.style.cssText = w > 3 ? `height:0;width:20px;border-radius:0;background:none;border-top:3px dashed ${c}` : `height:3px;width:18px;border-radius:2px;background:${c}`; s.append(i, n); return s; }));
     const sers = {};
-    MET.forEach((M) => { sers[M.id] = rows.map((r) => { const o = { m: Number(r.bulan) }; G.forEach(([k]) => { o[k] = M.val(r, k); }); return o; }); plot($('tb-chart-' + M.id), sers[M.id], months, year, M); });
+    MET.forEach((M) => { sers[M.id] = rows.map((r) => { const o = { m: Number(r.bulan) }; G.forEach(([k]) => { o[k] = M.val(r, k); }); return o; }); });
+    // sorotan: bulan tertinggi dan kelompok dominan, perubahan bulan terakhir, untuk SAIDI dan SAIFI
+    if (window.SSInsight) {
+      const pc = (x) => Math.round(x * 100) + '%', sp = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }).format(Math.abs(x * 100)) + '%';
+      const info = (M) => { const S = sers[M.id]; const mx = S.reduce((a, d) => (d.total > a.total ? d : a), S[0]); const dom = G.slice(0, 3).map(([k, n]) => [n, mx[k]]).sort((a, c) => c[1] - a[1])[0]; const L = S[S.length - 1], P = S[S.length - 2]; return { mx, dom, L, P, ch: P && P.total ? (L.total - P.total) / P.total : null }; };
+      const A = info(MET[0]), B2 = info(MET[1]);
+      const facts = [];
+      if (A.ch != null) facts.push({ parts: [`${BLN[A.L.m - 1]} SAIDI ${f2.format(A.L.total)} menit/plg, `, [A.ch > 0 ? 'bad' : 'ok', sp(A.ch)], ` dibanding ${BLN[A.P.m - 1]}.`] });
+      const fq = ['SAIFI tertinggi di ', ['b', BLN[B2.mx.m - 1]], ` (${f2.format(B2.mx.total)} kali/plg, ${B2.dom[0]} ${pc(B2.dom[1] / B2.mx.total)})`];
+      if (B2.ch != null) fq.push(`; ${BLN[B2.L.m - 1]} `, [B2.ch > 0 ? 'bad' : 'ok', sp(B2.ch)], ` dibanding ${BLN[B2.P.m - 1]}.`); else fq.push('.');
+      facts.push({ parts: fq });
+      SSInsight.render($('tb-ins'), { lead: ['SAIDI bulanan Sumkal tertinggi di ', ['b', BLN[A.mx.m - 1]], ' (', ['b', f2.format(A.mx.total) + ' menit/plg'], `), didominasi ${A.dom[0]} (${pc(A.dom[1] / A.mx.total)}).`], facts });
+    }
+    MET.forEach((M) => { plot($('tb-chart-' + M.id), sers[M.id], months, year, M); });
   };
   SSD.onData(draw);
   $('tb-dl').addEventListener('click', async () => {
