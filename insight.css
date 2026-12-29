@@ -6,6 +6,7 @@
 .ss-ins { --ins-fs: 14.5px; display: grid; gap: .55em; align-content: center; font-size: var(--ins-fs); }
 .ss-ins-below { align-content: start; }
 .ss-ins-below { margin-top: 14px; }
+.ss-ins-top { --ins-fs: 15.5px; align-content: start; max-width: 64rem; margin: 6px 0 18px; }
 .ss-ins-hd { opacity: 0; transform: translateY(8px); transition: opacity .5s ease, transform .6s cubic-bezier(.2, .9, .3, 1); }
 .ss-ins.is-on .ss-ins-hd { opacity: 1; transform: none; }
 /* mesin ketik; kata kunci diberi latar warna makna setelah selesai terketik (merah memburuk, hijau membaik) */

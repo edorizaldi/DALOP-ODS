@@ -59,7 +59,7 @@
     rkCtx = { year, last: BS[last - 1], name: `${kName.replace(/ /g, '_')}_${uName.replace(/ /g, '_')}` };
     $('rk-h').textContent = `Rekap capaian SAIDI SAIFI ${comp === 'total' ? 'semua kelompok' : kName} ${uName}`;
     const hasT = Object.keys(tgt).length > 0;
-    $('rk-note').textContent = `${uName}, komponen ${kName}, nilai kumulatif dari Januari ${year}. ` +
+    ($('rk-note') || {}).textContent = `${uName}, komponen ${kName}, nilai kumulatif dari Januari ${year}. ` +
       (comp === 'dist' ? (hasT ? 'Pencapaian = 2 − (realisasi kumulatif ÷ target kumulatif); di atas 100% berarti lebih baik dari target. ' : 'Target belum tersedia untuk unit ini. ') : `Realisasi ${kName} ditampilkan bersama realisasi Distribusi sebagai pembanding; target dan pencapaian hanya ditampilkan bila komponen Distribusi dipilih. `) +
       `Data realisasi s.d. ${BS[last - 1]} ${year}${running <= 12 ? ` (bulan berjalan ${BS[running - 1]} belum ditampilkan)` : ''}. Kolom ${BS[selB - 1]} disorot sesuai pilihan s.d. bulan.`;
     const th = mk('thead'), hr = mk('tr');
