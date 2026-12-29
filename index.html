@@ -299,7 +299,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 /* header, bilah menu, dan latar halaman satu warna; bayangan tipis hanya muncul saat halaman digulir */
 .ss-head { position: sticky; top: 0; z-index: 20; background: var(--x-bg); transition: box-shadow .25s; }
 .ss-head.is-scrolled { box-shadow: 0 8px 18px -14px rgba(15, 42, 74, .45); }
-.ss-topbar { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; grid-template-areas: 'brand nav right'; align-items: center; column-gap: 16px; row-gap: 0; padding: 10px 24px; min-height: 64px; box-sizing: border-box; background: transparent; }
+.ss-topbar { position: relative; display: grid; grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: 'brand nav right'; align-items: center; column-gap: 16px; row-gap: 0; padding: 10px 24px; min-height: 64px; box-sizing: border-box; background: transparent; }
 .ss-brand { grid-area: brand; justify-self: start; display: flex; align-items: center; gap: 12px; }
 .ss-brand .ss-logo-l { height: 1.9rem; } .ss-brand .ss-logo-r { height: 2.75rem; }
 .ss-brand .ss-logos-sep { height: 28px; }
@@ -308,7 +308,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 .ss-clock-t { font-size: 24px; font-weight: 700; letter-spacing: .01em; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .ss-clock-z { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--x-olive); }
 .ss-clock-d { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); white-space: nowrap; }
-.ss-menu { grid-area: nav; justify-self: center; display: flex; align-items: center; padding: 0; background: transparent; color: var(--color-fg); }
+.ss-menu { grid-area: nav; justify-self: start; margin-left: 20px; display: flex; align-items: center; padding: 0; background: transparent; color: var(--color-fg); }
 /* sisi kanan header: breadcrumb di kiri jam, tombol akun (ikon orang) di kanan jam */
 .ss-right { grid-area: right; justify-self: end; display: flex; align-items: center; gap: 14px; }
 .ss-right .ss-crumb { flex: none; }
@@ -356,7 +356,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
   .ss-right { gap: 10px; }
   .ss-brand { gap: 10px; } .ss-brand .ss-logo-l { height: 1.55rem; } .ss-brand .ss-logo-r { height: 2.25rem; } .ss-brand .ss-logos-sep { height: 22px; }
   .ss-clock-t { font-size: 18px; } .ss-clock-d { font-size: 11px; }
-  .ss-menu { padding: 0; justify-self: start; position: static; }
+  .ss-menu { padding: 0; margin-left: 0; justify-self: start; position: static; }
   .ss-mg { position: static; }
   .ss-mg-btn { padding: 0 10px; }
   .ss-mg-pop { left: 8px; right: 8px; min-width: 0; }
