@@ -12,5 +12,6 @@
 .ss-fbar-c[aria-pressed="true"] { background: var(--x-lime); color: var(--x-on-lime); }
 .ss-fbar-c:disabled { opacity: .45; cursor: default; }
 .ss-fbar-c:focus-visible, .ss-fbar-s:focus-visible { outline: 2px solid var(--x-olive); outline-offset: 1px; }
-.ss-fbar-s { height: 32px; padding: 0 28px 0 12px; border-radius: 10px; border: 1px solid var(--x-line); background-color: var(--x-card); font: inherit; font-size: 13px; font-weight: 600; color: var(--color-fg); max-width: 15rem; }
+.ss-fbar-s { height: 32px; padding: 0 28px 0 12px; border-radius: 10px; border: 1px solid var(--x-line); background-color: var(--x-card); font: inherit; font-size: 13px; font-weight: 600; color: var(--color-fg); max-width: 18rem; }
 @media (prefers-reduced-motion: reduce) { .ss-fbar { animation: none; } .ss-fbar-c { transition: none; } }
+.ss-fbar-q { width: 14rem; font-weight: 500; padding: 0 12px; }
