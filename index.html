@@ -367,6 +367,39 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
   .ss-main > .ss { padding: 16px; }
 }
 @media (max-width: 30rem) { .ss-mg-btn > svg:first-child { display: none; } .ss-mg-btn { padding: 0 9px; gap: 5px; } .ss-mg-list { gap: 0; } }
+/* menu Under Construction (khusus admin): tema area konstruksi, garis kuning-hitam dan latar cetak biru */
+.ss-mg-btn.ss-mg-btn-uc { color: #6B4A00; border: 1.5px dashed #E0A526; background: repeating-linear-gradient(135deg, rgba(255, 200, 61, .16) 0 8px, transparent 8px 16px); background-size: 200% 100%; transition: background-position .6s ease, background-color .3s; }
+.ss-mg-btn.ss-mg-btn-uc:hover, .ss-mg-btn.ss-mg-btn-uc[aria-expanded="true"] { color: #4A3300; background-color: rgba(255, 200, 61, .18); background-position: 100% 0; }
+.ss-mg-btn-uc > svg:first-child { stroke: #C77C00; }
+.ss-mg-btn-uc .ss-mg-arc rect { stroke: #E0A526; rx: 18px; }
+.ss-mg-btn.ss-mg-btn-uc.on::after { background: #E0A526; }
+.ss-uc-badge { font-style: normal; font-size: 10.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: #1B2116; color: #FFD54A; }
+.ss-mg-pop.ss-mg-pop-uc { padding-top: 18px; overflow: hidden; background-color: #FFFDF6; background-image: linear-gradient(rgba(224, 165, 38, .09) 1px, transparent 1px), linear-gradient(90deg, rgba(224, 165, 38, .09) 1px, transparent 1px); background-size: 18px 18px; border-color: #F0D08A; }
+.ss-mg-pop-uc::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 8px; background: repeating-linear-gradient(135deg, #FFC83D 0 12px, #1B2116 12px 24px); background-size: 34px 100%; animation: ss-uc-belt 1.6s linear infinite; }
+@keyframes ss-uc-belt { to { background-position: 34px 0; } }
+.ss-uc-head { display: flex; align-items: center; gap: 10px; padding: 2px 4px 2px; }
+.ss-uc-head svg { width: 30px; height: 30px; flex: none; padding: 6px; box-sizing: border-box; border-radius: 9px; background: #FFC83D; fill: none; stroke: #1B2116; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.ss-uc-head span { display: grid; gap: 1px; }
+.ss-uc-head b { font-size: 13.5px; color: #4A3300; }
+.ss-uc-head small { font-size: var(--cds-font-size-caption); color: #8A6A2A; }
+.ss-mg-pop-uc .ss-tab { width: 210px; }
+.ss-mg-pop-uc .ss-mg-desc b { white-space: normal; }
+.ss-mg-pop-uc .ss-tab svg { background: #FFF0C2; stroke: #8A5A00; }
+.ss-mg-pop-uc .ss-tab:hover, .ss-mg-pop-uc .ss-tab:focus-visible { background: #FFF8E1; border-color: #E0A526; }
+.ss-mg-pop-uc .ss-tab:hover svg, .ss-mg-pop-uc .ss-tab:focus-visible svg { background: #1B2116; stroke: #FFC83D; }
+.ss-mg-pop-uc .ss-tab::after { content: 'Beta'; position: absolute; top: 9px; left: 9px; padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; background: #FFC83D; color: #1B2116; }
+.ss-mg-pop-uc .ss-tab[aria-current="page"]::before { background: #E0A526; }
+.ss-mg-pop-uc .ss-mg-desc { background: #FFF3CF; }
+.ss-mg-pop-uc .ss-mg-desc b { color: #6B4A00; }
+@media (prefers-reduced-motion: reduce) { .ss-mg-pop-uc::after { animation: none; } .ss-mg-btn.ss-mg-btn-uc { transition: none; } }
+/* ruang header saat menu admin tampil */
+@media (max-width: 96rem) { .ss-topbar:has(.ss-mg-uc:not([hidden])) .ss-right .ss-crumb { display: none; } }
+@media (max-width: 80rem) { .ss-mg-btn-uc > span { display: none; } }
+@media (max-width: 76rem) { .ss-topbar:has(.ss-mg-uc:not([hidden])) .ss-mg-btn:not(.ss-mg-btn-uc) > svg:first-child { display: none; } }
+@media (max-width: 66rem) { .ss-topbar:has(.ss-mg-uc:not([hidden])) .ss-uc-badge { display: none; } }
+@media (min-width: 52.01rem) and (max-width: 60rem) { .ss-topbar:has(.ss-mg-uc:not([hidden])) .ss-clock-d { display: none; } .ss-topbar:has(.ss-mg-uc:not([hidden])) .ss-menu .ss-mg-btn { padding: 0 8px; gap: 4px; } }
+@media (max-width: 30rem) { .ss-mg-btn-uc .ss-uc-badge { display: none; } }
+.ss-menu .ss-mg-btn.ss-mg-btn-uc > svg:first-child { display: block; }
 /* empat menu (Harian, Bulanan, Siaga, Database) tetap muat di ponsel */
 @media (max-width: 26rem) { .ss-mg-btn { padding: 0 6px; gap: 3px; font-size: 13.5px; } .ss-mg-btn .ss-mg-chev { width: 12px; height: 12px; } .ss-menu { gap: 6px; padding: 0 4px; } }
 /* Kartu, chip, tabel bergaya aplikasi */
@@ -668,7 +701,6 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
           <div class="ss-mg-pop" id="mg-harian" role="menu" aria-labelledby="mg-harian-b" hidden>
             <button type="button" class="ss-tab" id="tab-harian" data-tab-to="harian" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3M8 17h6"/></svg><span class="ss-tab-t"><b>Infografis Laporan Harian</b><small>Infografis laporan harian H-1</small></span></button>
             <button type="button" class="ss-tab" id="tab-kondisi" data-tab-to="kondisi" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><path d="M12.8 6.5 10 10.8h2.4l-.9 3.7 2.9-4.4H12z"/></svg><span class="ss-tab-t"><b>Kondisi Sistem</b><small>Status sistem grid dan isolated, monitoring defisit</small></span></button>
-            <button type="button" class="ss-tab" id="tab-lgp" data-tab-to="lgp" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20z"/><path d="M14 3.5V8h4"/><path d="m12.6 10-2.4 3.6h2.2l-.8 3.4 2.6-4h-2.1z"/></svg><span class="ss-tab-t"><b>Laporan Gangguan Penyulang</b><small>Rekap kumulatif laporan harian per UID</small></span></button>
           </div></li>
         <li class="ss-mg" data-group="bulanan"><button type="button" class="ss-mg-btn" id="mg-bulanan-b" aria-haspopup="true" aria-expanded="false" aria-controls="mg-bulanan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Bulanan</span><svg class="ss-mg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
           <div class="ss-mg-pop" id="mg-bulanan" role="menu" aria-labelledby="mg-bulanan-b" hidden>
@@ -686,11 +718,16 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
           </div></li>
         <li class="ss-mg" data-group="database"><button type="button" class="ss-mg-btn" id="mg-database-b" aria-haspopup="true" aria-expanded="false" aria-controls="mg-database"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/></svg><span>Database</span><svg class="ss-mg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
           <div class="ss-mg-pop" id="mg-database" role="menu" aria-labelledby="mg-database-b" hidden>
-            <button type="button" class="ss-tab" id="tab-penyulang" data-tab-to="penyulang" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 12h10M7 12l10-7M7 12l10 7"/></svg><span class="ss-tab-t"><b>Database Penyulang &amp; Gardu Induk</b><small>Profil, peta, gangguan penyulang dan tegangan GI</small></span></button>
             <button type="button" class="ss-tab" id="tab-hi" data-tab-to="hi" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M3 12h4l2-3 3 6 2-3h7"/></svg><span class="ss-tab-t"><b>Health Index Penyulang</b><small>Penyulang kronis, sakit, sehat</small></span></button>
             <button type="button" class="ss-tab" id="tab-hirarki" data-tab-to="hirarki" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v5M12 8l-6 5M12 8l6 5M6 13v4M18 13v4M4 17h4v4H4zM16 17h4v4h-4z"/></svg><span class="ss-tab-t"><b>Hirarki Aset</b><small>GI, feeder, zona sampai gardu dan trafo</small></span></button>
             <button type="button" class="ss-tab" id="tab-update" data-tab-to="update" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg><span class="ss-tab-t"><b>Update Data Bulanan</b><small>Unggah file data bulanan ke database</small></span></button>
             <button type="button" class="ss-tab" id="tab-slides" data-tab-to="slides" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20h8M7 12l3-3 2 2 4-4"/></svg><span class="ss-tab-t"><b>Desain Paparan</b><small>Susun dan unduh slide PowerPoint</small></span></button>
+          </div></li>
+        <li class="ss-mg ss-mg-uc" data-group="uc" hidden><button type="button" class="ss-mg-btn ss-mg-btn-uc" id="mg-uc-b" aria-haspopup="true" aria-expanded="false" aria-controls="mg-uc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.2 4.2h3.6l5 15.3H5.2z"/><path d="M8.3 10h7.4M6.9 14.5h10.2M3.5 19.5h17"/></svg><span>Under Construction</span><em class="ss-uc-badge">Admin</em><svg class="ss-mg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="ss-mg-pop ss-mg-pop-uc" id="mg-uc" role="menu" aria-labelledby="mg-uc-b" hidden>
+            <div class="ss-uc-head" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5a8 8 0 0 1 16 0"/><path d="M10 9V6.5a2 2 0 0 1 4 0V9"/><path d="M2.5 16.5h19v2.5h-19z"/></svg><span><b>Ruang konstruksi</b><small>Halaman yang sedang dibangun · hanya terlihat oleh admin</small></span></div>
+            <button type="button" class="ss-tab" id="tab-lgp" data-tab-to="lgp" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20z"/><path d="M14 3.5V8h4"/><path d="m12.6 10-2.4 3.6h2.2l-.8 3.4 2.6-4h-2.1z"/></svg><span class="ss-tab-t"><b>Laporan Gangguan Penyulang</b><small>Rekap kumulatif laporan harian per UID</small></span></button>
+            <button type="button" class="ss-tab" id="tab-penyulang" data-tab-to="penyulang" role="menuitem"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="19" cy="19" r="2"/><path d="M7 12h10M7 12l10-7M7 12l10 7"/></svg><span class="ss-tab-t"><b>Database Penyulang &amp; Gardu Induk</b><small>Profil, peta, gangguan penyulang dan tegangan GI</small></span></button>
           </div></li>
       </ul>
     </nav>
@@ -2122,9 +2159,13 @@ window.SSD = (() => {
   const TABS = ['saidi', 'gangguan', 'kc', 'dp', 'workplan', 'penyulang', 'hi', 'hirarki', 'update', 'harian', 'kondisi', 'bencana', 'posko', 'anomali', 'lgp', 'slides'];
   window.SSC = ['var(--x-c0)', 'var(--x-c1)', 'var(--x-c2)', 'var(--x-c3)', 'var(--x-c4)', 'var(--x-c5)', 'var(--x-c6)', 'var(--x-c7)'];
   const ALIAS = { gi: 'penyulang' }; // #gi membuka Database Penyulang & Gardu Induk
+  // menu Under Construction (Laporan Gangguan Penyulang, Database Penyulang & Gardu Induk) hanya untuk mode admin
+  const UC_TABS = ['lgp', 'penyulang'];
+  const isAdm = () => !!(window.SSAdmin && window.SSAdmin.isAdmin());
   const show = (tab) => {
     if (ALIAS[tab]) tab = ALIAS[tab];
     if (!TABS.includes(tab)) tab = 'saidi';
+    if (UC_TABS.includes(tab) && !isAdm()) tab = 'saidi';
     document.querySelectorAll('#ss-shell [data-tab]').forEach((el) => { el.hidden = !el.dataset.tab.split(' ').includes(tab); }); // satu bagian bisa dipakai beberapa tab (mis. hi dan anomali)
     document.querySelectorAll('#ss-shell .ss-tab').forEach((b) => { if (b.dataset.tabTo === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (window.SSDbInfo && window.SSDbInfo.chip) window.SSDbInfo.chip(tab);
@@ -2150,6 +2191,9 @@ window.SSD = (() => {
   });
   { const hd = document.getElementById('ss-head'); const onSc = () => hd.classList.toggle('is-scrolled', window.scrollY > 4); window.addEventListener('scroll', onSc, { passive: true }); onSc(); }
   const groups = [...menu.querySelectorAll('.ss-mg')];
+  { const uc = menu.querySelector('[data-group="uc"]'); let last = null;
+    const syncUC = () => { const on = isAdm(); if (on === last) return; last = on; uc.hidden = !on; const t = window.dash && dash.params().tab; if (!on && UC_TABS.includes(ALIAS[t] || t)) go('saidi'); };
+    syncUC(); new MutationObserver(syncUC).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['data-on'] }); window.addEventListener('focus', syncUC); }
   const canHover = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : { matches: false };
   const parts = (g) => ({ b: g.querySelector('.ss-mg-btn'), p: g.querySelector('.ss-mg-pop'), items: [...g.querySelectorAll('.ss-tab')] });
   const close = (g) => { const { b, p } = parts(g); p.hidden = true; b.setAttribute('aria-expanded', 'false'); };
@@ -2170,7 +2214,7 @@ window.SSD = (() => {
       const i = groups.indexOf(g);
       if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(g, true); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); open(g, 'last'); }
-      else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const n = groups[(i + (e.key === 'ArrowRight' ? 1 : groups.length - 1)) % groups.length]; const wasOpen = !p.hidden; closeAll(); parts(n).b.focus(); if (wasOpen) open(n); }
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const vg = groups.filter((x) => !x.hidden); const n = vg[(vg.indexOf(g) + (e.key === 'ArrowRight' ? 1 : vg.length - 1)) % vg.length]; const wasOpen = !p.hidden; closeAll(); parts(n).b.focus(); if (wasOpen) open(n); }
       else if (e.key === 'Escape') close(g);
     });
     p.addEventListener('keydown', (e) => {
@@ -2178,7 +2222,7 @@ window.SSD = (() => {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
       else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); items[e.key === 'Home' ? 0 : items.length - 1].focus(); }
       else if (e.key === 'Escape') { e.preventDefault(); close(g); b.focus(); }
-      else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const k = groups.indexOf(g); const n = groups[(k + (e.key === 'ArrowRight' ? 1 : groups.length - 1)) % groups.length]; open(n, true); }
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const vg = groups.filter((x) => !x.hidden); const n = vg[(vg.indexOf(g) + (e.key === 'ArrowRight' ? 1 : vg.length - 1)) % vg.length]; open(n, true); }
     });
     // klik item tidak boleh memindahkan fokus dulu (di Safari fokus lepas saat tombol ditekan dan menutup daftar sebelum klik terjadi)
     p.addEventListener('mousedown', (e) => { if (e.target.closest('.ss-tab')) e.preventDefault(); });
