@@ -26,7 +26,32 @@
     const facts = (o.facts || []).filter((f) => f && f.parts && f.parts.length);
     if (facts.length) { const p = document.createElement('p'); p.className = 'ss-ins-p'; facts.forEach((f, i) => { if (i) p.append(' '); fill(p, f.parts); }); out.push(p); }
     el.replaceChildren(...out);
-    el.classList.remove('ss-ins-in'); void el.offsetWidth; el.classList.add('ss-ins-in');
+    watch(el); fit(el);
   }
-  window.SSInsight = { render };
+  // muncul saat bagian tabel/grafik terlihat di layar
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const canIO = 'IntersectionObserver' in window && !reduce;
+  const seen = new WeakSet();
+  function watch(el) {
+    if (seen.has(el)) return; seen.add(el);
+    const row = el.closest('.ss-insrow') || el.parentElement || el;
+    if (!canIO) el.classList.add('is-on');
+    else { const o = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { el.classList.add('is-on'); o.disconnect(); } }), { threshold: 0.2, rootMargin: '0px 0px -10% 0px' }); o.observe(row); }
+    const main = row && row.querySelector(':scope > .ss-insmain, :scope > .ss-note');
+    if (main && 'ResizeObserver' in window) new ResizeObserver(() => fit(el)).observe(main);
+  }
+  // ukuran teks menyesuaikan tinggi tabel/grafik di sampingnya (13-25 px), agar tidak ada ruang kosong
+  function fit(el) {
+    const row = el.parentElement;
+    el.style.removeProperty('--ins-fs');
+    if (!row || !row.classList.contains('ss-insrow') || el.hidden) return;
+    const main = row.querySelector(':scope > .ss-insmain, :scope > .ss-note');
+    if (!main || getComputedStyle(row).gridTemplateColumns.split(' ').length < 2) return;
+    const target = main.getBoundingClientRect().height; if (!target) return;
+    let lo = 13, hi = 25, best = 13;
+    for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; el.style.setProperty('--ins-fs', mid + 'px'); if (el.scrollHeight <= target) { best = mid; lo = mid; } else hi = mid; }
+    el.style.setProperty('--ins-fs', best.toFixed(1) + 'px');
+  }
+  window.addEventListener('resize', () => document.querySelectorAll('.ss-ins:not([hidden])').forEach(fit));
+  window.SSInsight = { render, fit };
 })();
