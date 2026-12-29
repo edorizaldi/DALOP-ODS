@@ -674,35 +674,65 @@
   }
   // grafik di ringkasan atas: jenis event anomali per UID (dikelompokkan dari isi kolom Penyebab Padam), bulan terpilih atau kumulatif
   const JCOL = { tiket: '#7B4FB8', scada: '#1F6FB2', manuver: '#E08A1E', input: '#2E8B57', invalid: '#8A6A43', investigasi: '#C2477E', nihil: '#B3261E', lain: '#A2AAB4' };
+  const JSHORT = { tiket: 'Tiket / kode P ganda', scada: 'SCADA / notif palsu', manuver: 'Manuver jaringan', input: 'Input ULP', invalid: 'Data invalid', investigasi: 'Investigasi', nihil: 'Tidak ada padam', lain: 'Lainnya' };
   function renderAnChart(A, uid, kum) {
     const K = window.SSAnomali; const JL = K && K.JENIS ? K.JENIS : [{ id: 'lain', nm: 'Anomali' }];
     const per = kum ? A.cumLab + ' 2026' : A.selYr; const J = kum ? A.JC : A.JB;
     renderChips('hi-f-anper', [['', A.selLab], ['kum', 'Kumulatif ' + A.cumLab]], kum ? 'kum' : '', 'an_per');
     $('hi-anchart-t').textContent = `Jenis event anomali per UID · ${per}`;
-    $('hi-anchart-s').textContent = 'Event anomali dikelompokkan menurut isi kolom Penyebab Padam. Arahkan kursor ke batang untuk rinciannya; klik UID untuk memfilter.';
-    const tot = (u) => JL.reduce((a, x) => a + ((J[u] || {})[x.id] || 0), 0);
-    const used = JL.filter((x) => UORD.some((u) => (J[u] || {})[x.id]));
+    $('hi-anchart-s').textContent = 'Jumlah event anomali per kategori (dari isi kolom Penyebab Padam). Arahkan kursor ke nama UID untuk melihat tipe gangguan yang dikategorikan anomali; klik baris untuk memfilter.';
+    $('hi-anleg').replaceChildren();
+    const v = (u, id) => (J[u] || {})[id] || 0;
+    const tot = (u) => JL.reduce((a, x) => a + v(u, x.id), 0);
+    const used = JL.filter((x) => UORD.some((u) => v(u, x.id)));
     const all = UORD.reduce((a, u) => a + tot(u), 0);
-    $('hi-anleg').replaceChildren(...used.map((x) => { const sp = mk('span'); const i = mk('i'); i.style.background = JCOL[x.id] || '#999'; const n = UORD.reduce((a, u) => a + ((J[u] || {})[x.id] || 0), 0); sp.append(i, x.nm, mk('em', fmt(n))); sp.title = `${x.nm}: ${fmt(n)} event (${pc(all ? n / all : 0)})`; return sp; }));
-    const mxv = Math.max(1, ...UORD.map(tot));
-    const rows = UORD.map((u) => {
+    const cmax = {}; used.forEach((x) => { cmax[x.id] = Math.max(1, ...UORD.map((u) => v(u, x.id))); });
+    const tbl = mk('table', null, 'hi-antbl');
+    const th = mk('thead'); const hr = mk('tr'); hr.append(mk('th', 'UID'));
+    used.forEach((x) => { const c = mk('th', null, 'n'); const d = mk('i'); d.style.background = JCOL[x.id] || '#999'; c.append(d, JSHORT[x.id] || x.nm); c.title = x.nm; hr.append(c); });
+    hr.append(mk('th', 'Jumlah', 'n'), mk('th', '% event', 'n')); th.append(hr);
+    const pop = $('hi-anpop');
+    const hide = () => { pop.hidden = true; };
+    const show = (u, cell) => {
+      const t = tot(u), ev = kum ? A.rows[u][2] : A.rows[u][0];
+      const parts = used.map((x) => [x, v(u, x.id)]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
+      const hd = mk('div', null, 'hi-anpop-h'); hd.append(mk('b', ULABEL[u]), mk('span', `${per} · ${fmt(t)} event anomali dari ${fmt(ev)} event (${pc(ev ? t / ev : 0)})`));
+      const ls = mk('ul', null, 'hi-anpop-l');
+      if (!parts.length) ls.append(mk('li', 'Tidak ada event anomali.', 'none'));
+      parts.forEach(([x, n]) => { const li = mk('li'); const d = mk('i'); d.style.background = JCOL[x.id] || '#999'; const bar = mk('span', null, 'bar'); const f = mk('em'); f.style.width = (n / parts[0][1]) * 100 + '%'; f.style.background = JCOL[x.id] || '#999'; bar.append(f); li.append(d, mk('span', x.nm, 'nm'), mk('b', fmt(n)), mk('span', pc(n / t), 'pc'), bar); ls.append(li); });
+      const rule = K && K.kata ? mk('p', `Dianggap anomali bila Penyebab Padam memuat: ${K.kata(u).map((k) => '"' + k + '"').join(', ')}.`, 'hi-anpop-r') : '';
+      pop.replaceChildren(hd, ls, rule || '');
+      pop.hidden = false;
+      const box = $('hi-anchart').getBoundingClientRect(), r = cell.getBoundingClientRect();
+      let top = r.bottom - box.top + 4; const ph = pop.offsetHeight;
+      if (top + ph > box.height && r.top - box.top - ph - 4 > 0) top = r.top - box.top - ph - 4;
+      pop.style.top = top + 'px'; pop.style.left = (r.left - box.left) + 'px';
+    };
+    const tb = mk('tbody');
+    UORD.forEach((u) => {
       const t = tot(u); const ev = kum ? A.rows[u][2] : A.rows[u][0];
-      const r = mk('button', null, 'hi-anrow' + (uid ? (u === uid ? ' on' : ' dim') : '')); r.type = 'button';
-      r.addEventListener('click', () => dash.setParams({ hi_uid: u === uid ? null : u }));
-      const bar = mk('span', null, 'hi-anbar'); const inner = mk('span', null, 'hi-anstk'); inner.style.width = (t / mxv) * 100 + '%';
-      const parts = used.map((x) => [x, (J[u] || {})[x.id] || 0]).filter(([, n]) => n);
-      parts.forEach(([x, n]) => { const sg = mk('i'); sg.style.background = JCOL[x.id] || '#999'; sg.style.flexGrow = n; sg.title = `${ULABEL[u]} · ${x.nm}: ${fmt(n)} event (${pc(n / t)} dari event anomali UID ini)`; if ((n / mxv) >= 0.09) sg.textContent = fmt(n); inner.append(sg); });
-      bar.append(inner);
-      r.title = `${ULABEL[u]} · ${per}: ${fmt(t)} event anomali dari ${fmt(ev)} event (${pc(ev ? t / ev : 0)})\n` + parts.sort((a, b) => b[1] - a[1]).map(([x, n]) => `• ${x.nm}: ${fmt(n)}`).join('\n');
-      const v = mk('span', null, 'hi-anv'); v.append(mk('b', fmt(t)), mk('em', ev ? pc(t / ev) : '–'));
-      r.append(mk('span', ULABEL[u].replace('UID ', ''), 'hi-annm'), bar, v);
-      return r;
+      const tr = mk('tr', null, uid ? (u === uid ? 'on' : 'dim') : '');
+      tr.addEventListener('click', () => dash.setParams({ hi_uid: u === uid ? null : u }));
+      const nm = mk('th', null, 'nm'); nm.scope = 'row';
+      const btn = mk('button', ULABEL[u].replace('UID ', ''), 'hi-annm'); btn.type = 'button';
+      btn.setAttribute('aria-label', `${ULABEL[u]}: ${fmt(t)} event anomali. Klik untuk memfilter.`);
+      ['mouseenter', 'focus'].forEach((e) => btn.addEventListener(e, () => show(u, btn)));
+      ['mouseleave', 'blur'].forEach((e) => btn.addEventListener(e, hide));
+      nm.append(btn); tr.append(nm);
+      used.forEach((x) => { const n = v(u, x.id); const td = mk('td', n ? fmt(n) : '–', 'n' + (n ? '' : ' z')); if (n) td.style.background = `color-mix(in srgb, ${JCOL[x.id] || '#999'} ${Math.round(8 + 30 * (n / cmax[x.id]))}%, transparent)`; td.title = `${ULABEL[u]} · ${x.nm}: ${fmt(n)} event`; tr.append(td); });
+      tr.append(mk('td', fmt(t), 'n t'), mk('td', ev ? pc(t / ev) : '–', 'n p'));
+      tb.append(tr);
     });
-    const hd = mk('div', null, 'hi-anrow hi-anhead'); hd.setAttribute('aria-hidden', 'true'); hd.append(mk('span', 'UID'), mk('span', 'Jenis event anomali'), mk('span', 'Jumlah · % event', 'r'));
-    $('hi-anchart-c').replaceChildren(hd, ...rows);
-    const dom = used.map((x) => [x, UORD.reduce((a, u) => a + ((J[u] || {})[x.id] || 0), 0)]).sort((a, b) => b[1] - a[1])[0];
-    const ev = UORD.reduce((a, u) => a + (kum ? A.rows[u][2] : A.rows[u][0]), 0);
-    const nt = $('hi-anchart-n'); nt.replaceChildren('Total Sumkal ', mk('b', `${fmt(all)} event anomali`), ` dari ${fmt(ev)} event (${pc(ev ? all / ev : 0)})`);
+    const tf = mk('tfoot'); const fr = mk('tr'); fr.append(mk('th', 'Sumkal'));
+    used.forEach((x) => fr.append(mk('td', fmt(UORD.reduce((a, u) => a + v(u, x.id), 0)), 'n')));
+    const evAll = UORD.reduce((a, u) => a + (kum ? A.rows[u][2] : A.rows[u][0]), 0);
+    fr.append(mk('td', fmt(all), 'n t'), mk('td', evAll ? pc(all / evAll) : '–', 'n p')); tf.append(fr);
+    tbl.append(th, tb, tf);
+    const wrap = mk('div', null, 'hi-antbl-w'); wrap.append(tbl);
+    pop.hidden = true;
+    $('hi-anchart-c').replaceChildren(wrap);
+    const dom = used.map((x) => [x, UORD.reduce((a, u) => a + v(u, x.id), 0)]).sort((a, b) => b[1] - a[1])[0];
+    const nt = $('hi-anchart-n'); nt.replaceChildren('Total Sumkal ', mk('b', `${fmt(all)} event anomali`), ` dari ${fmt(evAll)} event (${pc(evAll ? all / evAll : 0)})`);
     if (dom && all) nt.append(' · jenis terbanyak ', mk('b', dom[0].nm), ` (${fmt(dom[1])}, ${pc(dom[1] / all)})`);
     if (!kum && A.HP && !A.HP.anomJenis) nt.append(`. ${A.selLab}: laporan harian tersimpan belum memuat rincian Penyebab Padam.`);
   }
