@@ -14,7 +14,7 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const f0 = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
   const f1 = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  const DEF = { sla: 30, perbG: 1, tunggu: 10, jangkau: 45, permanen: 2, sesaat: 0.5, targetJ: 3, reguJ: 1, perbGI: 2, regu: 2, shift: 3, cap: 0 };
+  const DEF = { opMode: 'posko', sla: 30, perbG: 1, tunggu: 10, jangkau: 45, permanen: 2, sesaat: 0.5, targetJ: 3, reguJ: 1, perbGI: 2, regu: 2, shift: 3, cap: 0 };
   const FIELDS = [
     ['Yantek Layanan (kode G)', [['sla', 'SLA waktu tempuh posko → pelanggan', 'menit', 5], ['perbG', 'Lama perbaikan di lokasi', 'jam', 0.25], ['tunggu', 'Batas peluang laporan menunggu regu melewati SLA', '%', 1], ['regu', 'Orang per regu', 'orang', 1], ['shift', 'Shift per hari', 'shift', 1]]],
     ['Yantek Operasional (kode J)', [['reguJ', 'Regu backup per shift per posko', 'regu', 1], ['permanen', 'Lama penanganan gangguan permanen', 'jam', 0.25], ['sesaat', 'Lama penanganan gangguan sesaat', 'jam', 0.25], ['targetJ', 'Target waktu respons (sampai gangguan selesai)', 'jam', 0.5]]],
@@ -68,20 +68,41 @@
       const lam = o.g / 8760, S = 2 * tbar / 60 + P.perbG, w = Math.max(0, P.sla - tbar) / 60;
       const c = reguSiaga(lam, S, w);
       const jamGI = o.pbn * P.perbGI + 2 * o.pbt / 60;
-      return { p, i, jamJ, jamG, jamGI, c, tbar, nJ, okJ: nJ * (1 - pJ), pJ, cJ, gin: o.gin, g: o.g, giN: o.gi.length, giOut: o.gi.filter((x) => x.t > P.jangkau).length };
+      return { p, i, jamJ, jamG, jamGI, c, tbar, nJ, hJ, tJ, okJ0: nJ * (1 - pJ), pJ0: pJ, cJ, gin: o.gin, g: o.g, giN: o.gi.length, giOut: o.gi.filter((x) => x.t > P.jangkau).length };
     });
     // kapasitas = median ULP (jam total ÷ personel sekarang)
     let cap = P.cap;
     if (!(cap > 0)) { const U = new Map(); R.forEach((r) => { const k = r.p.uid + '|' + r.p.ulp; const x = U.get(k) || [0, 0]; x[0] += r.jamJ + r.jamG + r.jamGI; x[1] += r.p.yt; U.set(k, x); });
       const v = [...U.values()].filter((x) => x[1] > 0 && x[0] > 0).map((x) => x[0] / x[1]).sort((a, b) => a - b); cap = v.length ? v[v.length >> 1] : 600; }
-    R.forEach((r) => { r.op = r.cJ * P.regu * P.shift; r.gi = r.jamGI / cap; r.layS = r.c * P.regu * P.shift; r.lay = r.layS; });
-    return { R, cap };
+    R.forEach((r) => { r.op0 = r.cJ * P.regu * P.shift; r.gi = r.jamGI / cap; r.layS = r.c * P.regu * P.shift; r.lay = r.layS; });
+    // regu Operasional dipakai bersama per ULP: regu ditempatkan di posko pusat ULP (jumlah gangguan × jarak terkecil);
+    // waktu tempuh ke gangguan di wilayah posko lain = t posko itu + jarak pusat → posko × faktor jalan UID ÷ 40 km/jam.
+    // Regu per shift = regu terkecil (≥ 1) sehingga peluang menunggu melewati target ≤ batas (Erlang C, beban ULP digabung).
+    const UL = new Map(); R.forEach((r) => { const k = r.p.uid + '|' + (r.p.ulp || r.p.nama); (UL.get(k) || UL.set(k, []).get(k)).push(r); });
+    const opU = new Map(); let regU = 0;
+    UL.forEach((a, k) => {
+      const J = a.filter((r) => r.nJ > 0); if (!J.length) { opU.set(k, 0); a.forEach((r) => { r.okJ1 = 0; r.pJ1 = 0; r.dHub = 0; }); return; }
+      const e = (ctx.eta && ctx.eta[a[0].p.uid]) || 1.3, dm = (x, y) => ctx.hv(x.p.lat, x.p.lon, y.p.lat, y.p.lon) * e / 40 * 60;
+      let hub = J[0], hb = Infinity; J.forEach((h) => { const v = J.reduce((s2, r) => s2 + r.nJ * dm(h, r), 0); if (v < hb) { hb = v; hub = h; } });
+      const nJ = J.reduce((s2, r) => s2 + r.nJ, 0); J.forEach((r) => { r.dHub = dm(hub, r); });
+      const tb = J.reduce((s2, r) => s2 + r.nJ * (r.tJ + r.dHub), 0) / nJ, hb2 = J.reduce((s2, r) => s2 + r.nJ * r.hJ, 0) / nJ;
+      const S = 2 * tb / 60 + hb2, a0 = (nJ / 8760) * S; let c = Math.max(1, Math.ceil(a0));
+      const pw = (c2, r) => { const w = P.targetJ - (r.tJ + r.dHub) / 60 - r.hJ; return w < 0 || c2 <= a0 ? 1 : erlangC(c2, a0) * Math.exp(-(c2 - a0) * w / S); };
+      const wAvg = P.targetJ - tb / 60 - hb2;
+      for (; c < 50; c++) { if (wAvg < 0) break; if (erlangC(c, a0) * Math.exp(-(c - a0) * wAvg / S) <= P.tunggu / 100) break; }
+      a.forEach((r) => { r.pJ1 = r.nJ ? pw(c, r) : 0; r.okJ1 = r.nJ * (1 - r.pJ1); });
+      opU.set(k, c * P.regu * P.shift); regU += c;
+    });
+    const pool = P.opMode === 'ulp';
+    R.forEach((r) => { r.ulpK = r.p.uid + '|' + (r.p.ulp || r.p.nama); r.op = pool ? 0 : r.op0; r.okJ = pool ? r.okJ1 : r.okJ0; r.pJ = pool ? r.pJ1 : r.pJ0; });
+    return { R, cap, opU, pool, regU };
   }
 
   function shell() {
     const el = $('pk-ytk-b'); if (!el || el.dataset.ok) return; el.dataset.ok = '1';
     el.innerHTML = `<div class="pk-kgrid"><form class="pk-kin" id="pk-yin" autocomplete="off">` +
       FIELDS.map(([h, fs]) => `<fieldset><legend>${h}</legend>` + fs.map(([k, l, s, st]) => `<label><span>${l}</span><input type="number" min="0" step="${st}" data-k="${k}" inputmode="decimal"><small>${s}</small></label>`).join('') + '</fieldset>').join('') +
+      `<fieldset><legend>Skenario regu Operasional</legend><label><span>Penempatan regu backup</span><select data-k="opMode"><option value="posko">Di setiap posko</option><option value="ulp">Dipakai bersama per ULP</option></select></label></fieldset>` +
       `<fieldset><button type="button" class="pk-kreset" id="pk-yreset">Kembalikan nilai awal</button></fieldset></form>` +
       `<div class="pk-kout"><div class="pk-ykpi" id="pk-ykpi"></div>` +
       `<div class="pk-pdscroll"><table class="pk-pdt pk-ytab"><thead id="pk-yth"></thead><tbody id="pk-ytb"></tbody></table></div><p class="pk-ufoot" id="pk-yfoot"></p>` +
@@ -89,7 +110,8 @@
       `<h4 class="pk-yh">GI dan pembangkit di luar jangkauan <span class="ss-note" id="pk-ygi-s"></span></h4><div class="pk-pdscroll pk-yscroll"><table class="pk-pdt pk-ytab"><thead><tr><th>Nama</th><th>Tipe</th><th>UID</th><th>Posko terdekat</th><th class="num">Waktu tempuh (menit)</th><th class="num">Gangguan per tahun</th></tr></thead><tbody id="pk-ygb"></tbody></table></div>` +
       `<details class="pk-kapd"><summary>Cara hitung</summary><div class="pk-ymeth" id="pk-ymeth"></div></details></div></div>`;
     const f = $('pk-yin');
-    f.addEventListener('input', (e) => { const k = e.target.dataset.k; if (!k) return; const v = parseFloat(e.target.value); if (!Number.isFinite(v) || v < 0) return; const reb = k === 'sla' || k === 'jangkau'; P[k] = v; if (reb && k === 'sla') base = null; draw(ctx); });
+    f.addEventListener('change', (e) => { if (e.target.dataset.k === 'opMode') { P.opMode = e.target.value; draw(ctx); } });
+    f.addEventListener('input', (e) => { const k = e.target.dataset.k; if (!k || k === 'opMode') return; const v = parseFloat(e.target.value); if (!Number.isFinite(v) || v < 0) return; const reb = k === 'sla' || k === 'jangkau'; P[k] = v; if (reb && k === 'sla') base = null; draw(ctx); });
     $('pk-yreset').addEventListener('click', () => { P = Object.assign({}, DEF); base = null; fill(); draw(ctx); });
     el.addEventListener('click', (e) => { const b = e.target.closest('[data-ys]'); if (b) { sortK = b.dataset.ys; draw(ctx); } });
     fill();
@@ -100,10 +122,12 @@
     ctx = c; const el = $('pk-ytk-b'); if (!el || $('pk-ytk').hidden) return;
     if (!window.__D.posko_beban || !ctx.g || !ctx.t0) { el.textContent = 'Memuat data beban yantek…'; delete el.dataset.ok; return; }
     shell(); if (!base || base.src !== ctx.t0) { base = hitungBase(); base.src = ctx.t0; }
-    const { R, cap } = hitung(); const { UIDS, UNAME, UCOL, uid } = ctx; const B = window.__D.posko_beban;
+    const { R, cap, opU, pool } = hitung(); const { UIDS, UNAME, UCOL, uid } = ctx; const B = window.__D.posko_beban;
+    const opOf = (a) => (pool ? [...new Set(a.map((r) => r.ulpK))].reduce((x, k) => x + (opU.get(k) || 0), 0) : a.reduce((x, r) => x + r.op0, 0));
+    const op0Of = (a) => a.reduce((x, r) => x + r.op0, 0), op1Of = (a) => [...new Set(a.map((r) => r.ulpK))].reduce((x, k) => x + (opU.get(k) || 0), 0);
     const inU = (u) => !uid || u === uid; const sel = R.filter((r) => inU(r.p.uid));
     const sum = (a, f) => a.reduce((s, r) => s + f(r), 0);
-    const agg = (a) => ({ nJ: sum(a, (r) => r.nJ), okJ: sum(a, (r) => r.okJ), kurJ: a.filter((r) => r.nJ && r.pJ > P.tunggu / 100).length, yt: sum(a, (r) => r.p.yt), op: sum(a, (r) => r.op), lay: sum(a, (r) => r.lay), gi: Math.ceil(sum(a, (r) => r.gi)), c: sum(a, (r) => r.c), n: a.length });
+    const agg = (a) => ({ nJ: sum(a, (r) => r.nJ), okJ: sum(a, (r) => r.okJ), kurJ: a.filter((r) => r.nJ && r.pJ > P.tunggu / 100).length, yt: sum(a, (r) => r.p.yt), op: opOf(a), lay: sum(a, (r) => r.lay), gi: Math.ceil(sum(a, (r) => r.gi)), c: sum(a, (r) => r.c), n: a.length });
     const T = agg(sel); T.tot = T.op + T.lay + T.gi;
     const gU = base.gU, gSel = uid ? gU[uid] : [base.gAll, base.gIn];
     const giSel = base.GI.filter((x) => inU(x.uid)), giOut = giSel.filter((x) => x.t > P.jangkau);
@@ -112,9 +136,9 @@
     const d = T.tot - T.yt;
     $('pk-ykpi').innerHTML = tile('Personel sekarang', f0.format(T.yt), `${f0.format(T.n)} posko`) +
       tile('Kebutuhan total', f0.format(T.tot), `${d >= 0 ? '+' : ''}${f0.format(d)} dari sekarang`, d > 0 ? 'bad' : 'ok') +
-      tile('Operasional', f0.format(T.op), `${f0.format(P.reguJ)} regu backup per shift`, 'op') + tile('Layanan', f0.format(T.lay), `${f0.format(T.c)} regu siaga per shift`, 'lay') + tile('GI / pembangkit', f0.format(T.gi), `${f0.format(giSel.length)} titik`, 'gi') +
+      tile('Operasional', f0.format(T.op), pool ? `dipakai bersama per ULP · ${f0.format(op0Of(sel) - op1Of(sel))} lebih sedikit dari per posko` : `${f0.format(P.reguJ)} regu backup per shift per posko`, 'op') + tile('Layanan', f0.format(T.lay), `${f0.format(T.c)} regu siaga per shift`, 'lay') + tile('GI / pembangkit', f0.format(T.gi), `${f0.format(giSel.length)} titik`, 'gi') +
       tile(`Kode G dalam SLA ${f0.format(P.sla)} menit`, f1.format(gSel[0] ? (100 * gSel[1]) / gSel[0] : 0) + '%', 'dari laporan kode G', gSel[0] && gSel[1] / gSel[0] < 0.95 ? 'bad' : 'ok') +
-      tile(`Kode J selesai ≤ ${f1.format(P.targetJ)} jam`, f1.format(T.nJ ? (100 * T.okJ) / T.nJ : 0) + '%', `${f0.format(T.kurJ)} posko butuh regu tambahan`, T.nJ && T.okJ / T.nJ < 0.9 ? 'bad' : 'ok') + tile(`GI/pembangkit > ${f0.format(P.jangkau)} menit`, f0.format(giOut.length), `dari ${f0.format(giSel.length)} titik`, giOut.length ? 'bad' : 'ok');
+      tile(`Kode J selesai ≤ ${f1.format(P.targetJ)} jam`, f1.format(T.nJ ? (100 * T.okJ) / T.nJ : 0) + '%', pool ? 'regu bersama per ULP' : `${f0.format(T.kurJ)} posko butuh regu tambahan`, T.nJ && T.okJ / T.nJ < 0.9 ? 'bad' : 'ok') + tile(`GI/pembangkit > ${f0.format(P.jangkau)} menit`, f0.format(giOut.length), `dari ${f0.format(giSel.length)} titik`, giOut.length ? 'bad' : 'ok');
     // tabel per UID
     const cols = [['nm', 'UID'], ['yt', 'Personel sekarang'], ['op', 'Operasional'], ['lay', 'Layanan'], ['gi', 'GI / pembangkit'], ['tot', 'Total kebutuhan'], ['gap', 'Selisih'], ['sla', `Kode G ≤ ${f0.format(P.sla)} mnt`], ['rj', `Kode J ≤ ${f1.format(P.targetJ)} jam`], ['giout', `GI > ${f0.format(P.jangkau)} mnt`]];
     $('pk-yth').innerHTML = '<tr>' + cols.map(([k, h], i) => `<th class="${i ? 'num' : ''}">${h}</th>`).join('') + '</tr>';
@@ -123,7 +147,7 @@
     const uRows = UIDS.filter(inU).map((u) => { const a = agg(R.filter((r) => r.p.uid === u)); const gi = base.GI.filter((x) => x.uid === u); return row(`<span class="pk-ydot"></span>${esc(UNAME[u])}`, a, gU[u], gi.filter((x) => x.t > P.jangkau).length, gi.length, '', UCOL[u]); });
     if (!uid) uRows.push(row('<b>Sumkal</b>', T, [base.gAll, base.gIn], giOut.length, giSel.length, 'pk-utot'));
     $('pk-ytb').innerHTML = uRows.join('');
-    $('pk-yfoot').textContent = 'Operasional = regu backup × orang per regu × shift di setiap posko yang punya gangguan kode J; GI/pembangkit dibulatkan ke atas per UID; Layanan = regu siaga × orang per regu × shift, dihitung per posko. Selisih positif = kebutuhan melebihi personel sekarang.';
+    $('pk-yfoot').textContent = (pool ? 'Operasional = regu bersama per ULP (Erlang C, minimal 1 regu per shift) × orang per regu × shift;' : 'Operasional = regu backup × orang per regu × shift di setiap posko yang punya gangguan kode J;') + ' GI/pembangkit dibulatkan ke atas per UID; Layanan = regu siaga × orang per regu × shift, dihitung per posko. Selisih positif = kebutuhan melebihi personel sekarang.';
     // per ULP
     const U = new Map(); sel.forEach((r) => { const k = r.p.uid + '|' + (r.p.ulp || '-'); const x = U.get(k) || { uid: r.p.uid, ulp: r.p.ulp || '–', a: [] }; x.a.push(r); U.set(k, x); });
     const ul = [...U.values()].map((x) => { const a = agg(x.a); a.tot = a.op + a.lay + a.gi; a.gap = a.tot - a.yt; const g = sum(x.a, (r) => r.g), gi = sum(x.a, (r) => r.gin); a.sla = g ? gi / g : 1; return { ...x, s: a }; });
@@ -137,7 +161,8 @@
     $('pk-ygb').innerHTML = go.length ? go.map((x) => `<tr><td>${esc(x.nama)}</td><td>${esc(x.tipe)}</td><td>${esc(UNAME[x.uid] || x.uid)}</td><td>${x.p >= 0 ? esc(ctx.D.posko[x.p].nama) : '–'}</td><td class="num">${Number.isFinite(x.t) ? f0.format(x.t) : '–'}</td><td class="num">${f1.format(x.n)}</td></tr>`).join('') : '<tr><td colspan="6">Semua GI dan pembangkit terjangkau.</td></tr>';
     $('pk-ygi-s').textContent = `${f0.format(giOut.length)} dari ${f0.format(giSel.length)} titik berkoordinat${B.gi_tanpa_koordinat ? ` · ${f0.format(B.gi_tanpa_koordinat)} titik tanpa koordinat tidak dihitung` : ''}`;
     $('pk-ymeth').innerHTML = `<p><b>Waktu tempuh t</b> = posko terdekat → gardu, sekali jalan, dari model jalan halaman ini (menit). GI/pembangkit memakai gardu terdekatnya ditambah sisa jarak × faktor jalan UID ÷ 30 km/jam.</p>` +
-      `<p><b>Operasional</b>: ${f0.format(P.reguJ)} regu backup per shift di setiap posko yang punya gangguan kode J; personel = ${f0.format(P.reguJ)} × ${f0.format(P.regu)} orang × ${f0.format(P.shift)} shift. Waktu respons kode J = perjalanan t + menunggu regu + penanganan (permanen ${f1.format(P.permanen)} jam, sesaat ${f1.format(P.sesaat)} jam), dihitung sampai gangguan selesai. Peluang melewati target ${f1.format(P.targetJ)} jam dihitung dengan Erlang C (waktu tugas = 2t + penanganan); posko dengan peluang > ${f0.format(P.tunggu)}% ditandai butuh regu tambahan.</p>` +
+      (pool ? `<p><b>Operasional dipakai bersama per ULP</b>: regu ditempatkan di posko pusat ULP (jumlah gangguan × jarak ke posko lain terkecil). Waktu tempuh ke gangguan di wilayah posko lain = t posko itu + jarak pusat → posko × faktor jalan UID ÷ 40 km/jam. Regu per shift = regu terkecil (minimal 1) sehingga peluang menunggu melewati target ${f1.format(P.targetJ)} jam ≤ ${f0.format(P.tunggu)}% untuk beban gabungan ULP.</p>` : '') +
+      `<p><b>Operasional per posko</b>: ${f0.format(P.reguJ)} regu backup per shift di setiap posko yang punya gangguan kode J; personel = ${f0.format(P.reguJ)} × ${f0.format(P.regu)} orang × ${f0.format(P.shift)} shift. Waktu respons kode J = perjalanan t + menunggu regu + penanganan (permanen ${f1.format(P.permanen)} jam, sesaat ${f1.format(P.sesaat)} jam), dihitung sampai gangguan selesai. Peluang melewati target ${f1.format(P.targetJ)} jam dihitung dengan Erlang C (waktu tugas = 2t + penanganan); posko dengan peluang > ${f0.format(P.tunggu)}% ditandai butuh regu tambahan.</p>` +
       `<p><b>Layanan</b>: laporan kode G per jam λ = laporan per tahun ÷ 8.760; waktu satu tugas S = 2t̄ + ${f1.format(P.perbG)} jam. Regu siaga c = regu terkecil (Erlang C) sehingga peluang laporan menunggu lebih dari (SLA ${f0.format(P.sla)} menit − t̄) ≤ ${f0.format(P.tunggu)}%. Personel = c × ${f0.format(P.regu)} orang × ${f0.format(P.shift)} shift (beban kerja sudah masuk lewat λ × S).</p>` +
       `<p><b>GI / pembangkit</b>: jam = gangguan kode J bidang pembangkit dan transmisi per tahun × (2t + ${f1.format(P.perbGI)} jam), dibebankan ke posko terdekat; personel = jam ÷ kapasitas. Titik dengan t > ${f0.format(P.jangkau)} menit ditandai di luar jangkauan.</p>` +
       `<p><b>Kapasitas</b> = ${P.cap > 0 ? 'diisi sendiri' : 'median ULP dari (jam Operasional + Layanan + GI) ÷ personel yantek sekarang'} = ${f0.format(cap)} jam per personel per tahun. Data gangguan ${esc(B.periode)} disetahunkan (× 12 ÷ ${B.bulan}); kode G dari ${esc((window.__D.posko_kodeg || {}).periode || 'laporan ULP')}.</p>`;
@@ -147,7 +172,8 @@
     if (!window.__D.posko_beban || !c.g || !c.t0) return null; ctx = c; if (!base || base.src !== c.t0) { base = hitungBase(); base.src = c.t0; }
     const { R } = hitung(); const a = R.filter((r) => !c.uid || r.p.uid === c.uid); const sum = (f) => a.reduce((x, r) => x + f(r), 0);
     const gi = base.GI.filter((x) => !c.uid || x.uid === c.uid);
-    return { P, yt: sum((r) => r.p.yt), op: sum((r) => r.op), lay: sum((r) => r.lay), gi: Math.ceil(sum((r) => r.gi)), nGI: gi.length, giOut: gi.filter((x) => x.t > P.jangkau).length };
+    const H = hitung(); const ks = [...new Set(a.map((r) => r.ulpK))];
+    return { P, yt: sum((r) => r.p.yt), op: H.pool ? ks.reduce((x, k) => x + (H.opU.get(k) || 0), 0) : sum((r) => r.op0), lay: sum((r) => r.lay), gi: Math.ceil(sum((r) => r.gi)), nGI: gi.length, giOut: gi.filter((x) => x.t > P.jangkau).length };
   }
   window.poskoYantek = { draw, ringkas, P: () => P };
 })();
