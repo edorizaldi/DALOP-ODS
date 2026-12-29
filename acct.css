@@ -1,12 +1,12 @@
 /* Menu akun (Keluar) di ujung kanan bilah menu */
 html.ss-has-acct #ss-admin { display: none !important; }
 .ss-acct { position: relative; flex: none; }
-.ss-acct-btn { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px 0 12px; border-radius: 999px; cursor: pointer; font-size: var(--cds-font-size-caption); font-weight: 600; color: #E6EEF8; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .16); white-space: nowrap; }
-.ss-acct-btn:hover, .ss-acct-btn[aria-expanded="true"] { background: rgba(255, 255, 255, .16); color: #fff; }
-.ss-acct-btn:focus-visible { outline: 2px solid var(--x-lime); outline-offset: 2px; }
-.ss-acct-btn.adm { border-color: var(--x-lime); }
+.ss-acct-btn { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px 0 12px; border-radius: 999px; cursor: pointer; font-size: var(--cds-font-size-caption); font-weight: 600; color: var(--color-fg); background: var(--x-card); border: 1px solid var(--x-line); white-space: nowrap; }
+.ss-acct-btn:hover, .ss-acct-btn[aria-expanded="true"] { background: var(--x-soft); color: var(--color-fg); }
+.ss-acct-btn:focus-visible { outline: 2px solid var(--x-olive); outline-offset: 2px; }
+.ss-acct-btn.adm { border-color: #7DBE2E; }
 .ss-acct-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-.ss-acct-btn.adm > svg:first-child { stroke: var(--x-lime); }
+.ss-acct-btn.adm > svg:first-child { stroke: var(--x-olive); }
 .ss-acct-btn .ss-mg-chev { width: 13px; height: 13px; opacity: .8; }
 .ss-acct-pop { position: absolute; right: 0; top: calc(100% + 8px); min-width: 16rem; padding: 6px; display: grid; gap: 2px; background: var(--x-card); color: var(--color-fg); border: 1px solid var(--x-line); border-radius: 12px; box-shadow: 0 12px 32px rgba(15, 42, 74, .18); z-index: 30; }
 .ss-acct-pop[hidden] { display: none; }
@@ -23,3 +23,9 @@ html.ss-has-acct #ss-admin { display: none !important; }
   .ss-acct-n { display: none; }
   .ss-acct-btn { padding: 0 8px; }
 }
+/* tombol akun di kanan jam: hanya ikon orang; mode admin ditandai titik hijau */
+.ss-acct-btn { position: relative; width: 40px; height: 40px; padding: 0; justify-content: center; border-radius: 50%; }
+.ss-acct-btn > svg:first-child { width: 19px; height: 19px; }
+.ss-acct-btn .ss-acct-n, .ss-acct-btn .ss-mg-chev { display: none; }
+.ss-acct-btn.adm::after { content: ''; position: absolute; right: 1px; bottom: 1px; width: 10px; height: 10px; border-radius: 50%; background: #7DBE2E; box-shadow: 0 0 0 2px var(--x-card, #fff); }
+.ss-acct-btn.adm > svg:first-child { stroke: var(--color-fg); }
