@@ -309,11 +309,10 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 .ss-clock-z { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--x-olive); }
 .ss-clock-d { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); white-space: nowrap; }
 .ss-menu { grid-area: nav; justify-self: center; display: flex; align-items: center; padding: 0; background: transparent; color: var(--color-fg); }
-/* sisi kanan header: breadcrumb dan rentang data di kiri jam, tombol akun (ikon orang) di kanan jam */
+/* sisi kanan header: breadcrumb di kiri jam, tombol akun (ikon orang) di kanan jam */
 .ss-right { grid-area: right; justify-self: end; display: flex; align-items: center; gap: 14px; }
 .ss-right .ss-crumb { flex: none; }
-@media (max-width: 89rem) { .ss-right .ss-crumb { display: none; } }
-@media (max-width: 79rem) { .ss-right .ss-datechip { display: none; } }
+@media (max-width: 77rem) { .ss-right .ss-crumb { display: none; } }
 @media (min-width: 52.01rem) and (max-width: 68rem) { .ss-menu .ss-mg-list { gap: 2px; } .ss-menu .ss-mg-btn { padding: 0 11px; gap: 6px; } }
 @media (min-width: 52.01rem) and (max-width: 62rem) { .ss-menu .ss-mg-btn > svg:first-child { display: none; } .ss-right .ss-clock-t { font-size: 20px; } .ss-topbar.ss-topbar { column-gap: 12px; } }
 .ss-mg-list { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; }
@@ -697,7 +696,6 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
     </nav>
     <div class="ss-right">
       <span class="ss-crumb" id="ss-crumb" aria-live="polite"></span>
-      <span class="ss-datechip" id="ss-datechip"><i></i><span id="ss-datechip-t"></span></span>
       <div class="ss-clock" id="ss-clock"><span class="ss-clock-row"><time class="ss-clock-t" id="ss-clock-t">--.--.--</time><span class="ss-clock-z">WIB</span></span><span class="ss-clock-d" id="ss-clock-d"></span></div>
       <div class="ss-acct" id="ss-acct"></div>
     </div>
