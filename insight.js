@@ -11,7 +11,7 @@
   const fill = (el, parts) => (parts || []).forEach((p) => {
     if (p == null || p === '') return;
     if (typeof p === 'string') { el.append(p); return; }
-    const b = document.createElement('b'); b.textContent = p[1]; if (p[0] !== 'b') b.className = 'ss-ins-' + p[0]; el.append(b);
+    const b = document.createElement('b'); b.textContent = (p[0] === 'bad' ? '▲\u00a0' : p[0] === 'ok' ? '▼\u00a0' : '') + p[1]; if (p[0] !== 'b') b.className = 'ss-ins-' + p[0]; el.append(b);
   });
   function render(el, o) {
     if (!el) return;

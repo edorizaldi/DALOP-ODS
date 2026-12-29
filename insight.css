@@ -8,10 +8,9 @@
 .ss-ins-below { margin-top: 14px; }
 .ss-ins-hd { opacity: 0; transform: translateY(8px); transition: opacity .5s ease, transform .6s cubic-bezier(.2, .9, .3, 1); }
 .ss-ins.is-on .ss-ins-hd { opacity: 1; transform: none; }
-/* mesin ketik + sorotan gelap tipis di belakang teks yang sudah terketik */
+/* mesin ketik; kata kunci diberi latar warna makna setelah selesai terketik (merah memburuk, hijau membaik) */
 .ss-ch { opacity: 0; }
-.ss-ch.on { opacity: 1; background: linear-gradient(transparent 14%, rgba(15, 42, 74, .075) 14%, rgba(15, 42, 74, .075) 90%, transparent 90%); }
-.ss-ins-lead .ss-ch.on { background: linear-gradient(transparent 12%, rgba(15, 42, 74, .1) 12%, rgba(15, 42, 74, .1) 92%, transparent 92%); }
+.ss-ch.on { opacity: 1; }
 .ss-ch.cur { position: relative; }
 .ss-ch.cur::after { content: ''; position: absolute; right: -2px; top: .12em; bottom: .08em; width: 2px; border-radius: 1px; background: #4E8A12; animation: ss-caret .9s steps(1) infinite; }
 .ss-ch.end::after { animation: ss-caret-end .9s steps(1) 4 forwards; }
@@ -23,9 +22,13 @@
 .ss-ins-k { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #4E8A12; }
 .ss-ins-lead { margin: 0; font-size: 1.22em; font-weight: 600; line-height: 1.38; letter-spacing: -.005em; color: var(--color-fg); }
 .ss-ins-p { margin: 0; font-size: 1em; line-height: 1.65; color: color-mix(in srgb, var(--color-fg) 78%, transparent); }
-.ss-ins b { font-weight: 700; color: var(--color-fg); }
+.ss-ins b { font-weight: 700; color: var(--color-fg); padding: .02em .24em; margin: 0 -.04em; border-radius: 6px; -webkit-box-decoration-break: clone; box-decoration-break: clone; background-color: transparent; transition: background-color .45s ease; }
+.ss-ins b:not(:has(.ss-ch:not(.on))) { background-color: #EAF0F7; }
 .ss-ins-lead b { color: #2F5E0A; }
+.ss-ins-lead b:not(:has(.ss-ch:not(.on))) { background-color: #EAF6D6; }
 .ss-ins b.ss-ins-bad { color: var(--color-bad, #B3261E); }
+.ss-ins b.ss-ins-bad:not(:has(.ss-ch:not(.on))) { background-color: #FDE3DE; }
 .ss-ins b.ss-ins-ok { color: var(--color-ok, #2F7A3A); }
+.ss-ins b.ss-ins-ok:not(:has(.ss-ch:not(.on))) { background-color: #DFF3C8; }
 @media (max-width: 64rem) { .ss-insrow { grid-template-columns: minmax(0, 1fr); } }
-@media (prefers-reduced-motion: reduce) { .ss-ins-hd { opacity: 1; transform: none; transition: none; } .ss-ch { opacity: 1; } .ss-ch.cur::after { display: none; } }
+@media (prefers-reduced-motion: reduce) { .ss-ins-hd { opacity: 1; transform: none; transition: none; } .ss-ch { opacity: 1; } .ss-ch.cur::after { display: none; } .ss-ins b { transition: none; } }
