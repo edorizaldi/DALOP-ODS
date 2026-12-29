@@ -23,7 +23,7 @@
     if (facts.length) { const p = document.createElement('p'); p.className = 'ss-ins-p'; facts.forEach((f, i) => { if (i) p.append(' '); fill(p, f.parts); }); out.push(p); }
     el.replaceChildren(...out);
     el.querySelectorAll('.ss-ins-lead, .ss-ins-p').forEach(split);
-    watch(el); fit(el);
+    watch(el);
     if (el.classList.contains('is-on')) type(el, 900);
   }
   // efek mesin ketik: setiap huruf dibungkus span (tata letak tetap), lalu dimunculkan satu per satu dengan kursor berkedip
@@ -57,22 +57,18 @@
     const row = el.closest('.ss-insrow') || el.parentElement || el;
     if (!canIO) { el.classList.add('is-on'); el.querySelectorAll('.ss-ch').forEach((c) => c.classList.add('on')); }
     else { const o = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { el.classList.add('is-on'); type(el); o.disconnect(); } }), { threshold: 0.2, rootMargin: '0px 0px -10% 0px' }); o.observe(row); }
-    const main = row && row.querySelector(':scope > .ss-insmain, :scope > .ss-note');
-    if (main && 'ResizeObserver' in window) new ResizeObserver(() => fit(el)).observe(main);
   }
-  // ukuran teks menyesuaikan tinggi tabel/grafik di sampingnya (13-25 px), agar tidak ada ruang kosong
-  function fit(el) {
-    const row = el.parentElement;
-    el.style.removeProperty('--ins-fs');
-    if (!row || !row.classList.contains('ss-insrow') || el.hidden) return;
-    const main = row.querySelector(':scope > .ss-insmain, :scope > .ss-note');
-    if (!main || getComputedStyle(row).gridTemplateColumns.split(' ').length < 2) return;
-    const target = main.getBoundingClientRect().height; if (!target) return;
-    let lo = 13, hi = 25, best = 13;
-    const ch = () => el.lastElementChild.getBoundingClientRect().bottom - el.firstElementChild.getBoundingClientRect().top;
-    for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; el.style.setProperty('--ins-fs', mid + 'px'); if (ch() <= target) { best = mid; lo = mid; } else hi = mid; }
-    el.style.setProperty('--ins-fs', (Math.floor(best * 10) / 10) + 'px');
+  // tinggi grafik di samping paragraf mengikuti tinggi paragraf (ukuran huruf tetap); n = jumlah grafik dalam satu kolom
+  function chartH(box, def, n) {
+    const row = box && box.closest('.ss-insrow'); if (!row) return def;
+    const ins = row.querySelector(':scope > .ss-ins'), main = row.querySelector(':scope > .ss-insmain');
+    if (!ins || ins.hidden || !main || !main.offsetWidth || !ins.firstElementChild || getComputedStyle(row).gridTemplateColumns.split(' ').length < 2) return def;
+    const t = ins.lastElementChild.getBoundingClientRect().bottom - ins.firstElementChild.getBoundingClientRect().top;
+    const charts = [...main.querySelectorAll('.ss-chart')];
+    const other = main.getBoundingClientRect().height - charts.reduce((a, c) => a + c.getBoundingClientRect().height, 0);
+    const k = n || charts.length || 1;
+    return Math.max(k > 1 ? 150 : 190, Math.round((t - other) / k));
   }
-  window.addEventListener('resize', () => document.querySelectorAll('.ss-ins:not([hidden])').forEach(fit));
-  window.SSInsight = { render, fit };
+  const fit = () => {};
+  window.SSInsight = { render, fit, chartH };
 })();

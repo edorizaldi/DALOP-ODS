@@ -246,7 +246,7 @@
       }
       if (!base.length) { ch.append(mk('p', 'Tidak ada data untuk pilihan ini.', 'ss-note')); }
       else {
-        const W = Math.max(300, ch.clientWidth), H = 380, mg = { t: 50, r: 8, b: 28, l: 44 };
+        const W = Math.max(300, ch.clientWidth), H = SSInsight.chartH(ch, 380), mg = { t: 50, r: 8, b: 28, l: 44 };
         const svg = d3.select(ch).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Penyebab gangguan kode J per bulan');
         const y = d3.scaleLinear([0, (d3.max(ser, (d) => d.t) || 1) * 1.05], [H - mg.b, mg.t]).nice();
         const yt = y.ticks(5);

@@ -152,9 +152,39 @@
     $('kc-legend').replaceChildren(...BARS.map(([, n, ci]) => { const s = mk('span'); const i = mk('i', null, 'ss-sw'); i.style.background = SSC[ci]; s.append(i, n); return s; }),
       (() => { const s = mk('span'); const i = mk('i', null, 'ss-sw'); i.style.cssText = `height:3px;width:16px;border-radius:2px;background:${LINE}`; s.append(i, 'Koreksi (garis)'); return s; })());
 
+    // paragraf penjelasan di samping grafik dan tabel rincian
+    if (window.SSInsight) {
+      const chg = (a, b) => { if (!b) return null; const d = (a - b) / b; return [d > 0 ? 'bad' : 'ok', sgn(d)]; };
+      const peak = (f) => ser.reduce((a, d) => (d[f] > a[f] ? d : a), ser[0]);
+      const nm = (d) => BLN[d.m - 1];
+      const pK = peak('Koreksi'), pC = peak('Cleansing');
+      const f1 = [`${nm(last)}: koreksi ${fmt(last.Koreksi)}`];
+      if (prev) { const c = chg(last.Koreksi, prev.Koreksi); if (c) f1.push(' (', c, ` dibanding ${nm(prev)})`); f1.push(`, cleansing ${fmt(last.Cleansing)}`); const c2 = chg(last.Cleansing, prev.Cleansing); if (c2) f1.push(' (', c2, ')'); f1.push('.'); }
+      const f2 = [];
+      if (okPS && prev) {
+        f2.push(`Event gangguan distribusi ${nm(last)}: permanen ${fmt(last.Permanen)}`); const a = chg(last.Permanen, prev.Permanen); if (a) f2.push(' (', a, ')');
+        f2.push(` dan sesaat ${fmt(last.Sesaat)}`); const b = chg(last.Sesaat, prev.Sesaat); if (b) f2.push(' (', b, ')'); f2.push('.');
+      }
+      SSInsight.render($('kc-chart-ins'), T ? {
+        lead: [`Koreksi ${where} ${per} `, ['b', fmt(TK) + ' event'], ', puncaknya di ', ['b', nm(pK)], ` (${fmt(pK.Koreksi)}). Cleansing terbanyak di `, ['b', nm(pC)], ` (${fmt(pC.Cleansing)}).`],
+        facts: [{ parts: f1 }, { parts: f2 }],
+      } : null);
+      const first = ser[0], pr = (d) => (d.t ? d.Cleansing / d.t : 0);
+      const tot3 = (d) => d.Permanen + d.Sesaat + d.Cleansing;
+      const hi = ser.reduce((a, d) => (tot3(d) > tot3(a) ? d : a), ser[0]), lo = ser.reduce((a, d) => (tot3(d) < tot3(a) ? d : a), ser[0]);
+      const down = pr(last) < pr(first);
+      SSInsight.render($('kc-rincian-ins'), T ? {
+        lead: ['Porsi cleansing ', down ? 'turun' : 'naik', ` dari ${pc(pr(first))} di ${nm(first)} menjadi `, [down ? 'ok' : 'bad', pc(pr(last))], ` di ${nm(last)}.`],
+        facts: [
+          { parts: [`Total ${per}: koreksi `, ['b', fmt(TK)], ', cleansing ', ['b', fmt(TC)], ` (${pc(T ? TC / T : 0)} dari koreksi + cleansing).`] },
+          okPS ? { parts: ['Jumlah permanen + sesaat + cleansing tertinggi di ', ['b', `${nm(hi)} ${fmt(tot3(hi))}`], ', terendah di ', ['b', `${nm(lo)} ${fmt(tot3(lo))}`], '.'] } : null,
+        ],
+      } : null);
+    }
+
     // grafik: batang berdampingan (permanen, sesaat, cleansing) + garis koreksi, per bulan
     chart.classList.remove('dash-skeleton'); chart.replaceChildren();
-    const W = Math.max(300, chart.clientWidth), H = 360, m = { t: 26, r: 8, b: 28, l: 40 };
+    const W = Math.max(300, chart.clientWidth), H = SSInsight.chartH(chart, 360), m = { t: 26, r: 8, b: 28, l: 40 };
     const svg = d3.select(chart).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'Event permanen, sesaat dan cleansing (batang) serta koreksi (garis) per bulan, ' + scope);
     const ymax = d3.max(ser, (d) => Math.max(d.Permanen, d.Sesaat, d.Cleansing, d.Koreksi)) || 1;
     const y = d3.scaleLinear([0, ymax * 1.12], [H - m.b, m.t]).nice();
@@ -218,36 +248,6 @@
       const tf = mk('tfoot'), fr = mk('tr');
       fr.append(mk('td', 'Total'), mk('td', fmt(TK)), mk('td', fmt(TC)), mk('td', T ? pc(TC / T) : '–'), mk('td', tot('Permanen'), 'ss-kc-sep'), mk('td', tot('Sesaat')), mk('td', okPS ? fmt(totN('Permanen') + totN('Sesaat') + TC) : '—', 'ss-kc-sep ss-kc-sum')); tf.append(fr);
       $('kc-rincian').replaceChildren(th, tb, tf);
-    }
-
-    // paragraf penjelasan di samping grafik dan tabel rincian
-    if (window.SSInsight) {
-      const chg = (a, b) => { if (!b) return null; const d = (a - b) / b; return [d > 0 ? 'bad' : 'ok', sgn(d)]; };
-      const peak = (f) => ser.reduce((a, d) => (d[f] > a[f] ? d : a), ser[0]);
-      const nm = (d) => BLN[d.m - 1];
-      const pK = peak('Koreksi'), pC = peak('Cleansing');
-      const f1 = [`${nm(last)}: koreksi ${fmt(last.Koreksi)}`];
-      if (prev) { const c = chg(last.Koreksi, prev.Koreksi); if (c) f1.push(' (', c, ` dibanding ${nm(prev)})`); f1.push(`, cleansing ${fmt(last.Cleansing)}`); const c2 = chg(last.Cleansing, prev.Cleansing); if (c2) f1.push(' (', c2, ')'); f1.push('.'); }
-      const f2 = [];
-      if (okPS && prev) {
-        f2.push(`Event gangguan distribusi ${nm(last)}: permanen ${fmt(last.Permanen)}`); const a = chg(last.Permanen, prev.Permanen); if (a) f2.push(' (', a, ')');
-        f2.push(` dan sesaat ${fmt(last.Sesaat)}`); const b = chg(last.Sesaat, prev.Sesaat); if (b) f2.push(' (', b, ')'); f2.push('.');
-      }
-      SSInsight.render($('kc-chart-ins'), T ? {
-        lead: [`Koreksi ${where} ${per} `, ['b', fmt(TK) + ' event'], ', puncaknya di ', ['b', nm(pK)], ` (${fmt(pK.Koreksi)}). Cleansing terbanyak di `, ['b', nm(pC)], ` (${fmt(pC.Cleansing)}).`],
-        facts: [{ parts: f1 }, { parts: f2 }],
-      } : null);
-      const first = ser[0], pr = (d) => (d.t ? d.Cleansing / d.t : 0);
-      const tot3 = (d) => d.Permanen + d.Sesaat + d.Cleansing;
-      const hi = ser.reduce((a, d) => (tot3(d) > tot3(a) ? d : a), ser[0]), lo = ser.reduce((a, d) => (tot3(d) < tot3(a) ? d : a), ser[0]);
-      const down = pr(last) < pr(first);
-      SSInsight.render($('kc-rincian-ins'), T ? {
-        lead: ['Porsi cleansing ', down ? 'turun' : 'naik', ` dari ${pc(pr(first))} di ${nm(first)} menjadi `, [down ? 'ok' : 'bad', pc(pr(last))], ` di ${nm(last)}.`],
-        facts: [
-          { parts: [`Total ${per}: koreksi `, ['b', fmt(TK)], ', cleansing ', ['b', fmt(TC)], ` (${pc(T ? TC / T : 0)} dari koreksi + cleansing).`] },
-          okPS ? { parts: ['Jumlah permanen + sesaat + cleansing tertinggi di ', ['b', `${nm(hi)} ${fmt(tot3(hi))}`], ', terendah di ', ['b', `${nm(lo)} ${fmt(tot3(lo))}`], '.'] } : null,
-        ],
-      } : null);
     }
 
     // per unit: semua unit -> per UID; UID dipilih -> per UP3
