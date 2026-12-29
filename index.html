@@ -25,6 +25,8 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 <link rel="stylesheet" href="bencana-tab.css?v=20261131">
 <link rel="stylesheet" href="acct.css?v=20261229b">
 <link rel="stylesheet" href="filter-bar.css?v=20261229c">
+<link rel="stylesheet" href="insight.css?v=20261229a">
+<script src="insight.js?v=20261229a"></script>
 <link rel="stylesheet" href="lgp-tab.css?v=20261115d">
 <script src="d3.min.js"></script>
 <script src="config.js?v=20261129r"></script>
@@ -812,6 +814,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
     <div class="ss-card" id="heat-card">
       <h3 id="heat-h">Peta panas bulanan 2026</h3>
       <p class="ss-note" id="heat-note"></p>
+      <div class="ss-ins" id="heat-ins" hidden></div>
       <div class="ss-heat" id="heat" data-source="bulanan_nilai"></div>
       <div class="ss-heat-scale" id="heat-scale"></div>
     </div>
@@ -830,6 +833,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
           <p class="ss-note" id="up3-note"></p></div>
         <input class="ss-search" id="ss-search" type="search" placeholder="Cari UP3 atau UID" aria-label="Cari UP3">
       </div>
+      <div class="ss-ins" id="up3-ins" hidden></div>
       <div class="ss-tablewrap">
         <table class="ss-table" id="up3-table" data-source="kumulatif" data-row-key="unit,tahun,bulan">
           <thead><tr>
@@ -852,6 +856,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
       <div class="dp-head"><h3 id="rk-h">Rekap capaian SAIDI SAIFI Distribusi Sumkal</h3>
         <div class="dp-dl"><span class="ss-note" id="rk-dl-msg" role="status"></span><button type="button" class="h-act h-act-primary" id="rk-dl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>Download PNG</button></div></div>
       <p class="ss-note" id="rk-note"></p>
+      <div class="ss-ins" id="rk-ins" hidden></div>
       <div class="ss-g-wrap" data-source="kumulatif target"><table class="ss-table rk-table" id="rk-table"></table></div>
       <div class="h-preview" id="rk-preview" hidden><span class="ss-note" id="rk-preview-note"></span><img id="rk-preview-img" alt="Rekap capaian SAIDI SAIFI"></div>
     </div>
@@ -2900,6 +2905,26 @@ SSD.calc('up3_yoy', {
     const hClick = (u) => (unit === 'SUMKAL' ? (u === 'SUMKAL' ? null : u) : (u === unit ? 'SUMKAL' : null));
     if (BN.status === 'ok') heat($('heat'), BN.data.filter((r) => r.tahun === 2026 && hUnits.includes(r.unit)), months, unit, metric, comp, hUnits, hClick);
     else if (BN.status === 'error') fail($('heat'));
+    // sorotan peta panas: unit paling pekat, sel tertinggi, bulan terberat, perubahan bulan terakhir
+    if (BN.status === 'ok' && window.SSInsight) {
+      const hv = {}; BN.data.forEach((r) => { if (r.tahun === 2026 && hUnits.includes(r.unit)) hv[r.unit + '|' + r.bulan] = Number(r[f]) || 0; });
+      const hm = months.filter((m) => hUnits.some((u) => hv[u + '|' + m] != null));
+      const agg = hUnits[0], subs = hUnits.slice(1).filter((u) => hm.some((m) => hv[u + '|' + m] != null));
+      const nm = (u) => LABEL[u] || u, sumU = (u) => hm.reduce((a, m) => a + (hv[u + '|' + m] || 0), 0);
+      const fx = (v) => M.fmt(v) + ' ' + M.unit;
+      if (hm.length && subs.length) {
+        const rk = subs.map((u) => [u, sumU(u)]).sort((a, c) => c[1] - a[1]); const [tu, tv] = rk[0];
+        const oth = rk.slice(1).map((x) => x[1]); const avg = oth.length ? oth.reduce((a, x) => a + x, 0) / oth.length : 0;
+        let pk = null; subs.forEach((u) => hm.forEach((m) => { const v = hv[u + '|' + m] || 0; if (!pk || v > pk[2]) pk = [u, m, v]; }));
+        const av = hm.map((m) => [m, hv[agg + '|' + m] || 0]); const mx = av.reduce((a, x) => (x[1] > a[1] ? x : a), av[0]); const aSum = av.reduce((a, x) => a + x[1], 0);
+        const lm = av[av.length - 1], pm = av[av.length - 2];
+        const per2 = `Jan–${BLN[hm[hm.length - 1] - 1]}`, grp = unit === 'SUMKAL' ? 'UID' : 'UP3';
+        const facts = [{ tone: 'info', parts: ['Sel tertinggi: ', ['b', nm(pk[0])], ` pada ${BLNF[pk[1] - 1]}, `, ['bad', fx(pk[2])], '.'] },
+          { tone: 'info', parts: [`Bulan terberat ${SHORT(agg)}: `, ['b', BLNF[mx[0] - 1]], ` (${fx(mx[1])}, ${pct(aSum ? mx[1] / aSum : 0)} dari jumlah ${per2}).`] }];
+        if (pm && pm[1]) { const ch = (lm[1] - pm[1]) / pm[1]; facts.push({ tone: ch > 0 ? 'bad' : 'ok', parts: [`${BLNF[lm[0] - 1]} ${SHORT(agg)} `, [ch > 0 ? 'bad' : 'ok', spct(ch)], ` dibanding ${BLNF[pm[0] - 1]} (${M.fmt(pm[1])} → ${M.fmt(lm[1])}).`] }); }
+        SSInsight.render($('heat-ins'), { lead: [['b', nm(tu)], ` paling pekat: jumlah ${what} bulanan ${per2} `, ['b', fx(tv)], avg ? `, ${f1.format(tv / avg)}× rata-rata ${grp} lain.` : '.'], facts });
+      } else SSInsight.render($('heat-ins'), null);
+    }
 
     // trend
     $('bulanan-h').textContent = `${what} bulanan 2026 · ${LABEL[unit]}`;
@@ -2935,6 +2960,24 @@ SSD.calc('up3_yoy', {
       if (k0 === 'yoy') { th.setAttribute('data-field', f + '_yoy'); btn.textContent = `vs 2025 (${comp === 'total' ? 'total' : COMP[comp]})`; }
     });
     const yIdx = {}; if (UY.status === 'ok') UY.data.forEach((r) => { yIdx[r.unit + '|' + r.bulan] = r; });
+    // sorotan tabel UP3: tertinggi dibanding median, komponen dominan, perbandingan dengan 2025
+    if (window.SSInsight) {
+      const U = upAll.map((r) => ({ n: r.unit, uid: r.uid, v: Number(r[f]) || 0, r, yoy: (yIdx[r.unit + '|' + b] || {})[f + '_yoy'] })).sort((a, c) => c.v - a.v);
+      if (U.length > 1) {
+        const srt = U.map((x) => x.v).sort((a, c) => a - c); const med = srt.length % 2 ? srt[(srt.length - 1) / 2] : (srt[srt.length / 2 - 1] + srt[srt.length / 2]) / 2;
+        const t = U[0], facts = [];
+        if (comp === 'total') {
+          const parts = CAUSES.total.map(([k, n]) => [n, Number(t.r[metric + '_' + k]) || 0]).sort((a, c) => c[1] - a[1]);
+          if (t.v) facts.push({ tone: 'info', parts: [['b', parts[0][0]], ` menyumbang ${pct(parts[0][1] / t.v)} ${M.name} ${t.n}.`] });
+        } else facts.push({ tone: 'info', parts: ['Tiga teratas: ', ...U.slice(0, 3).flatMap((x, i) => [i ? (i === 2 ? ' dan ' : ', ') : '', ['b', x.n], ` (${M.fmt(x.v)})`]), '.'] });
+        const Y = U.filter((x) => x.yoy != null), worse = Y.filter((x) => x.yoy > 0).sort((a, c) => c.yoy - a.yoy), better = Y.filter((x) => x.yoy < 0).sort((a, c) => a.yoy - c.yoy);
+        if (Y.length) {
+          if (worse.length) facts.push({ tone: 'bad', parts: [['b', `${worse.length} dari ${Y.length} UP3`], ' lebih buruk dari 2025; kenaikan terbesar ', ['b', worse[0].n], ' ', ['bad', spct(worse[0].yoy)], '.'] });
+          if (better.length) facts.push({ tone: 'ok', parts: [['b', `${better.length} UP3`], ' membaik dari 2025; terbaik ', ['b', better[0].n], ' ', ['ok', spct(better[0].yoy)], '.'] });
+        }
+        SSInsight.render($('up3-ins'), { lead: [['b', t.n], ` (${SHORT(t.uid)}) tertinggi dengan `, ['b', M.fmt(t.v) + ' ' + M.unit], med ? `, ${f1.format(t.v / med)}× median ${U.length} UP3 (${M.fmt(med)}).` : '.'], facts });
+      } else SSInsight.render($('up3-ins'), null);
+    }
     let up = upAll.map((r) => ({ ...r, yoy: (yIdx[r.unit + '|' + b] || {})[f + '_yoy'] }));
     if (query) up = up.filter((r) => (r.unit + ' ' + (LABEL[r.uid] || r.uid)).toLowerCase().includes(query));
     const sk = sortKey && (sortKey === 'unit' || sortKey === 'uid' || sortKey === 'yoy' || sortKey.startsWith(metric)) ? sortKey : f;
@@ -3670,7 +3713,7 @@ window.SSHarian={ rows:()=>lastRows, apply:(rows)=>{ override=rows; ready=false;
     set: (tab, iso, periode, sumber) => { INFO[tab] = { tab, diperbarui: iso, periode, sumber, live: true }; paint(); } };
 })();
 </script>
-<script src="rekap-tab.js"></script>
+<script src="rekap-tab.js?v=20261229a"></script>
 <script src="tren-bulanan.js"></script>
 <script src="png-export.js"></script>
 <script src="gj-tab.js"></script>
