@@ -69,8 +69,9 @@
     if (!main || getComputedStyle(row).gridTemplateColumns.split(' ').length < 2) return;
     const target = main.getBoundingClientRect().height; if (!target) return;
     let lo = 13, hi = 25, best = 13;
-    for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; el.style.setProperty('--ins-fs', mid + 'px'); if (el.scrollHeight <= target) { best = mid; lo = mid; } else hi = mid; }
-    el.style.setProperty('--ins-fs', best.toFixed(1) + 'px');
+    const ch = () => el.lastElementChild.getBoundingClientRect().bottom - el.firstElementChild.getBoundingClientRect().top;
+    for (let i = 0; i < 9; i++) { const mid = (lo + hi) / 2; el.style.setProperty('--ins-fs', mid + 'px'); if (ch() <= target) { best = mid; lo = mid; } else hi = mid; }
+    el.style.setProperty('--ins-fs', (Math.floor(best * 10) / 10) + 'px');
   }
   window.addEventListener('resize', () => document.querySelectorAll('.ss-ins:not([hidden])').forEach(fit));
   window.SSInsight = { render, fit };

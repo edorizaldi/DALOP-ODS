@@ -233,6 +233,17 @@
         const d = [...byC].sort((a, b) => b[1] - a[1])[0]; o.dom = d ? d[0] : null; o.domN = d ? d[1] : 0; return o; });
       $('dp-cause-sel').replaceChildren('Unit dipilih: ', mk('b', sel.p ? 'UP3 ' + sel.p : sel.u ? uname(sel.u) : 'Sumkal'), ' · bidang ', mk('b', bid === 'ALL' ? 'semua' : bName), ` · ${BS[months[0] - 1]}–${BS[months[months.length - 1] - 1]} 2026 · lima cause terbanyak ditumpuk per bulan, gambar di atas batang = cause paling dominan bulan itu${hideInv ? ' (tanpa Dalam Investigasi)' : ''}`);
       $('dp-cause-legend').replaceChildren(...keys.map((kk, i) => { const s = mk('span'); const sw = mk('i', null, 'ss-sw'); sw.style.background = i < topC.length ? COL[i] : OTH; s.append(sw, kk === '__lain' ? 'Lainnya' : nice(kk, 5)); return s; }));
+      if (window.SSInsight) {
+        const nm = (c) => nice(c, 5), dc = new Map(); ser.forEach((o) => { if (o.dom) dc.set(o.dom, (dc.get(o.dom) || 0) + 1); });
+        const d0 = [...dc].sort((a, b) => b[1] - a[1])[0];
+        const tl = [...tot].sort((a, b) => b[1] - a[1]), ni = tl.filter(([c]) => !/investigasi/i.test(c));
+        const pk = ser.reduce((a, o) => (o.t > a.t ? o : a), ser[0]), la = ser[ser.length - 1], pv = ser[ser.length - 2];
+        const facts = [];
+        if (ni.length) facts.push({ parts: [d0 && /investigasi/i.test(d0[0]) ? 'Di luar Dalam Investigasi, penyebab terbesar ' : 'Penyebab terbesar sepanjang tahun ', ['b', `${nm(ni[0][0])} ${fmt(ni[0][1])}`], ni[1] ? ', disusul ' : '', ni[1] ? ['b', `${nm(ni[1][0])} ${fmt(ni[1][1])}`] : '', '.'] });
+        if (pk) facts.push({ parts: ['Bulan tertinggi ', ['b', `${BLN[pk.m - 1]} ${fmt(pk.t)}`], '.'] });
+        if (pv && pv.t) { const d = (la.t - pv.t) / pv.t; facts.push({ parts: [`${BLN[la.m - 1]} ${fmt(la.t)}, `, [d > 0 ? 'bad' : 'ok', (d > 0 ? '+' : '') + pc(d)], ` dibanding ${BLN[pv.m - 1]}.`] }); }
+        SSInsight.render($('dp-cause-ins'), base.length && d0 ? { lead: [['b', nm(d0[0])], ' paling dominan di ', ['b', `${d0[1]} dari ${ser.length} bulan`], '.'], facts } : null);
+      }
       if (!base.length) { ch.append(mk('p', 'Tidak ada data untuk pilihan ini.', 'ss-note')); }
       else {
         const W = Math.max(300, ch.clientWidth), H = 380, mg = { t: 50, r: 8, b: 28, l: 44 };
@@ -316,6 +327,26 @@
     $('dp-path').textContent = (levels.length ? 'Jalur terpilih: ' + ['Gangguan kode J', ...levels.map((l) => nice(l.pick, levels.indexOf(l)))].join(' → ') + '. Klik kotak lain untuk membuka cabangnya.' : '')
       + (hasJam ? ` Tiap kotak: jumlah gangguan · porsi dari total, lalu lama padam (jam) dari kolom LAMA PADAM (JAM) file APKT.${missJ.length ? ` Lama padam ${span(missJ)} 2026 belum tersedia, jadi jam hanya dari ${span(jMon)}; unggah ulang file APKT bulan itu di Update Data Bulanan untuk melengkapinya.` : ''}` : rows.length ? ' Lama padam (jam) belum tersedia untuk pilihan ini; unggah ulang file APKT di Update Data Bulanan untuk mengisinya.' : '');
     requestAnimationFrame(drawLinks);
+    if (window.SSInsight) {
+      const L = (i) => levels[i], lp = (i) => (L(i) ? L(i).items.find(([k]) => k === L(i).pick)[1] : 0);
+      const i0 = bid === 'ALL' ? 0 : 2, iE = Math.min(4, levels.length - 1);
+      const lead = [`${where} · ${per}: `];
+      if (L(i0)) lead.push(['b', nice(L(i0).pick, i0)], ` menyumbang ${pc(lp(i0) / Math.max(1, T))} gangguan kode J${bid === 'ALL' ? '' : ' ' + bName.toLowerCase()}`);
+      if (iE > i0 && L(iE)) lead.push(', terutama equipment ', ['b', nice(L(iE).pick, iE)], ' (', ['b', pc(lp(iE) / Math.max(1, T))], ' dari total)');
+      lead.push('.');
+      const facts = [];
+      const lc = L(5);
+      if (lc) {
+        const cs = lc.items, n0 = cs.reduce((a, [, n]) => a + n, 0), c0 = cs[0];
+        const f = ['Pada jalur ini, cause terbanyak ', ['b', `${nice(c0[0], 5)} ${fmt(c0[1])}`], ` (${pc(c0[1] / Math.max(1, n0))})`];
+        if (/investigasi/i.test(c0[0]) && cs[1]) f.push('; di luar itu ', ['b', `${nice(cs[1][0], 5)} ${fmt(cs[1][1])}`], cs[2] ? ' dan ' : '', cs[2] ? ['b', `${nice(cs[2][0], 5)} ${fmt(cs[2][1])}`] : '');
+        f.push('.'); facts.push({ parts: f });
+        const inv = cs.find(([k]) => /investigasi/i.test(k));
+        if (inv && inv[1] / Math.max(1, n0) >= 0.1) facts.push({ parts: ['Masih ', ['b', pc(inv[1] / n0)], ' berstatus Dalam Investigasi.'] });
+      }
+      if (hasPS && L(iE)) { const nP = L(iE).aP.get(L(iE).pick) || 0, nS = L(iE).aS.get(L(iE).pick) || 0; if (nP + nS) facts.push({ parts: [`Gangguan ${nice(L(iE).pick, iE)}: permanen `, ['b', pc(nP / (nP + nS))], ', sesaat ', ['b', pc(nS / (nP + nS))], hasJam ? `, ${fmtJ(L(iE).aJ.get(L(iE).pick) || 0)} jam padam.` : '.'] }); }
+      SSInsight.render($('dp-tree-ins'), T && levels.length ? { lead, facts } : null);
+    }
     psTable(rows, levels, where, per, hasPS);
   };
   // Tabel event permanen dan sesaat per penyebab (cause), mengikuti filter dan Bidang + Jenis padam terpilih di pohon

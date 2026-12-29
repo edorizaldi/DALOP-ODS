@@ -25,8 +25,8 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 <link rel="stylesheet" href="bencana-tab.css?v=20261131">
 <link rel="stylesheet" href="acct.css?v=20261229b">
 <link rel="stylesheet" href="filter-bar.css?v=20261229c">
-<link rel="stylesheet" href="insight.css?v=20261229h">
-<script src="insight.js?v=20261229h"></script>
+<link rel="stylesheet" href="insight.css?v=20261229i">
+<script src="insight.js?v=20261229j"></script>
 <link rel="stylesheet" href="lgp-tab.css?v=20261115d">
 <script src="d3.min.js"></script>
 <script src="config.js?v=20261129r"></script>
@@ -973,17 +973,17 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
     <div class="ss-card" id="kc-chart-card">
       <h3 id="kc-chart-h">Event permanen, sesaat, cleansing dan koreksi per bulan</h3>
       <p class="ss-g-sel" id="kc-sel"></p>
-      <div class="ss-legend" id="kc-legend"></div>
-      <div class="ss-chart ss-tall dash-skeleton" id="kc-chart" data-source="kc_bulanan gangguan_ps"></div>
+      <div class="ss-insrow"><div class="ss-insmain"><div class="ss-legend" id="kc-legend"></div>
+      <div class="ss-chart ss-tall dash-skeleton" id="kc-chart" data-source="kc_bulanan gangguan_ps"></div></div><div class="ss-ins" id="kc-chart-ins" hidden></div></div>
     </div>
       <div class="ss-card" id="kc-rincian-card">
         <h3 id="kc-rincian-h">Rincian bulanan</h3>
-        <div class="ss-g-wrap" data-source="kc_bulanan gangguan_ps"><table class="ss-table" id="kc-rincian"></table></div>
+        <div class="ss-insrow"><div class="ss-insmain"><div class="ss-g-wrap" data-source="kc_bulanan gangguan_ps"><table class="ss-table" id="kc-rincian"></table></div></div><div class="ss-ins" id="kc-rincian-ins" hidden></div></div>
       </div>
       <div class="ss-card" id="kc-unit-card">
         <h3 id="kc-unit-h">Per unit</h3>
         <p class="ss-note" id="kc-unit-note"></p>
-        <div class="ss-g-wrap" data-source="kc_bulanan gangguan_ps"><table class="ss-table" id="kc-unit"></table></div>
+        <div class="ss-insrow"><div class="ss-insmain"><div class="ss-g-wrap" data-source="kc_bulanan gangguan_ps"><table class="ss-table" id="kc-unit"></table></div></div><div class="ss-ins" id="kc-unit-ins" hidden></div></div>
       </div>
   </section>
 
@@ -1059,6 +1059,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
       <div class="dp-head"><h3 id="dp-tree-h">Dupont chart gangguan kode J</h3>
         <div class="dp-dl"><span class="ss-note" id="dp-dl-msg" role="status"></span><button type="button" class="h-act h-act-primary" id="dp-dl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>Download PNG</button></div></div>
       <p class="ss-note" id="dp-path"></p>
+      <div class="ss-ins ss-ins-top" id="dp-tree-ins" hidden></div>
       <div class="dp-tree dash-skeleton" id="dp-tree" data-source="gangguan_dupont"></div>
       <div class="h-preview" id="dp-preview" hidden><span class="ss-note" id="dp-preview-note"></span><img id="dp-preview-img" alt="Dupont chart gangguan kode J"></div>
     </div>
@@ -1066,8 +1067,8 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
       <div class="dp-head"><h3 id="dp-cause-h">Penyebab gangguan paling dominan per bulan</h3>
         <label class="dp-tog"><input type="checkbox" id="dp-hide-inv"> Sembunyikan Dalam Investigasi</label></div>
       <p class="ss-g-sel" id="dp-cause-sel"></p>
-      <div class="ss-legend" id="dp-cause-legend"></div>
-      <div class="ss-chart ss-tall dash-skeleton" id="dp-cause-chart" data-source="gangguan_dupont"></div>
+      <div class="ss-insrow"><div class="ss-insmain"><div class="ss-legend" id="dp-cause-legend"></div>
+      <div class="ss-chart ss-tall dash-skeleton" id="dp-cause-chart" data-source="gangguan_dupont"></div></div><div class="ss-ins" id="dp-cause-ins" hidden></div></div>
     </div>
     <div class="ss-card" id="dp-ps-card" style="display:none">
       <div class="dp-head"><h3>Event permanen dan sesaat per penyebab</h3>
@@ -3759,8 +3760,8 @@ window.SSHarian={ rows:()=>lastRows, apply:(rows)=>{ override=rows; ready=false;
 <script>document.getElementById('g-rc-dl').addEventListener('click', () => { const c = window.SSGRc || { scope: '', per: '' }; window.SSExport({ hideCols: ['Perubahan', 'Porsi'], card: 'g-rincian-card', btn: 'g-rc-dl', msg: 'g-rc-msg', preview: 'g-rc-pv', caption: `Jumlah No. Laporan unik per bulan · ${c.scope} · ${c.per}. % Distribusi = laporan bidang Distribusi ÷ total laporan.`, filename: `Rincian_Bulanan_Gangguan_${c.per.replace(/[^A-Za-z0-9]+/g, '_')}.png` }); });</script>
 <script src="gangguan-ps-tab.js?v=20261116ih"></script>
 <script src="lgp-tab.js?v=20261116"></script>
-<script src="kc-tab.js"></script>
-<script src="dp-tab.js?v=20261112"></script>
+<script src="kc-tab.js?v=20261229a"></script>
+<script src="dp-tab.js?v=20261229a"></script>
 <script src="upd-core.js?v=20261228d"></script>
 <script src="upd-bulanan.js?v=20261223a"></script>
 <script src="upd-aset.js?v=20261118"></script>

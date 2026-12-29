@@ -28,3 +28,5 @@
 .ss-ins b.ss-ins-ok:not(:has(.ss-ch:not(.on))) { background-color: #DFF3C8; }
 @media (max-width: 64rem) { .ss-insrow { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .ss-ch { opacity: 1; } .ss-ch.cur::after { display: none; } .ss-ins b { transition: none; } }
+/* keterangan kecil di bawah judul diganti paragraf penjelasan */
+#kc-sel, #kc-unit-note, #dp-path, #dp-cause-sel, #dp-ps-sel { display: none !important; }
