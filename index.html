@@ -23,7 +23,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 <link rel="stylesheet" href="db-tab.css?v=20261117">
 <link rel="stylesheet" href="hx-map.css?v=20261216b">
 <link rel="stylesheet" href="bencana-tab.css?v=20261131">
-<link rel="stylesheet" href="acct.css">
+<link rel="stylesheet" href="acct.css?v=20261229a">
 <link rel="stylesheet" href="lgp-tab.css?v=20261115d">
 <script src="d3.min.js"></script>
 <script src="config.js?v=20261129r"></script>
@@ -299,8 +299,10 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
   .ss-main > .ss { padding: 16px; }
 }
 /* Navigasi atas: logo kiri, jam kanan, menu Harian/Bulanan/Siaga/Database dengan daftar turun */
-.ss-head { position: sticky; top: 0; z-index: 20; }
-.ss-topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; padding: 8px 24px; min-height: 64px; box-sizing: border-box; background: var(--x-card); border-bottom: 1px solid var(--x-line); }
+/* header, bilah menu, dan latar halaman satu warna; bayangan tipis hanya muncul saat halaman digulir */
+.ss-head { position: sticky; top: 0; z-index: 20; background: var(--x-bg); transition: box-shadow .25s; }
+.ss-head.is-scrolled { box-shadow: 0 8px 18px -14px rgba(15, 42, 74, .45); }
+.ss-topbar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; padding: 8px 24px; min-height: 64px; box-sizing: border-box; background: transparent; }
 .ss-brand { justify-self: start; display: flex; align-items: center; gap: 12px; }
 .ss-brand .ss-logo-l { height: 1.9rem; } .ss-brand .ss-logo-r { height: 2.75rem; }
 .ss-brand .ss-logos-sep { height: 28px; }
@@ -309,18 +311,23 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 .ss-clock-t { font-size: 24px; font-weight: 700; letter-spacing: .01em; font-variant-numeric: tabular-nums; line-height: 1.1; }
 .ss-clock-z { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--x-olive); }
 .ss-clock-d { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); white-space: nowrap; }
-.ss-menu { display: flex; align-items: center; gap: 12px; padding: 0 24px; min-height: 48px; background: #0F2A4A; color: #E6EEF8; }
-.ss-mg-list { list-style: none; margin: 0; padding: 0; display: flex; gap: 2px; }
+.ss-menu { display: flex; align-items: center; gap: 12px; padding: 4px 24px 6px; min-height: 48px; background: transparent; color: var(--color-fg); }
+.ss-mg-list { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; }
 .ss-mg { position: relative; }
-.ss-mg-btn { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 14px; cursor: pointer; font-size: var(--cds-font-size-body); font-weight: 600; color: #C9D7E8; position: relative; }
+.ss-mg-btn { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 999px; cursor: pointer; font-size: var(--cds-font-size-body); font-weight: 600; color: #0F2A4A; position: relative; transition: background .3s; }
 .ss-mg-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .ss-mg-btn .ss-mg-chev { width: 14px; height: 14px; transition: transform .15s; opacity: .8; }
 .ss-mg-btn[aria-expanded="true"] .ss-mg-chev { transform: rotate(180deg); }
-.ss-mg-btn:hover, .ss-mg-btn[aria-expanded="true"] { color: #FFFFFF; background: rgba(255, 255, 255, .08); }
-.ss-mg-btn.on { color: #FFFFFF; }
-.ss-mg-btn.on::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--x-lime); }
-.ss-mg-btn:focus-visible { outline: 2px solid var(--x-lime); outline-offset: -2px; }
-.ss-mg-pop { position: absolute; top: 100%; left: 0; min-width: 20rem; margin-top: 0; padding: 6px; display: grid; gap: 2px; background: var(--x-card); color: var(--color-fg); border: 1px solid var(--x-line); border-radius: 0 0 12px 12px; box-shadow: 0 12px 28px rgba(15, 42, 74, .18); z-index: 30; }
+/* garis arus: saat disorot, garis hijau menjalar mengelilingi menu dan latarnya berubah tipis */
+.ss-mg-btn:hover, .ss-mg-btn[aria-expanded="true"] { color: #0F2A4A; background: rgba(125, 190, 46, .14); }
+.ss-mg-btn.on::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 22px; height: 3px; border-radius: 3px; transform: translateX(-50%); background: #7DBE2E; transition: width .3s; }
+.ss-mg-btn.on:hover::after, .ss-mg-btn.on[aria-expanded="true"]::after { width: 0; }
+.ss-mg-btn:focus-visible { outline: 2px solid var(--x-olive); outline-offset: 2px; }
+.ss-mg-btn svg.ss-mg-arc { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.ss-mg-arc rect { x: 1px; y: 1px; width: calc(100% - 2px); height: calc(100% - 2px); rx: 19px; fill: none; stroke: #7DBE2E; stroke-width: 2; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .6s ease-out; }
+.ss-mg-btn:hover .ss-mg-arc rect, .ss-mg-btn[aria-expanded="true"] .ss-mg-arc rect, .ss-mg-btn:focus-visible .ss-mg-arc rect { stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: reduce) { .ss-mg-arc rect, .ss-mg-btn, .ss-mg-btn.on::after { transition: none; } }
+.ss-mg-pop { position: absolute; top: 100%; left: 0; min-width: 20rem; margin-top: 0; padding: 6px; display: grid; gap: 2px; background: var(--x-card); color: var(--color-fg); border: 1px solid var(--x-line); border-radius: 12px; box-shadow: 0 12px 28px rgba(15, 42, 74, .18); z-index: 30; }
 .ss-tab { all: unset; box-sizing: border-box; display: flex; align-items: flex-start; gap: 12px; padding: 9px 12px; border-radius: 9px; cursor: pointer; color: var(--color-fg); position: relative; }
 .ss-tab svg { width: 18px; height: 18px; flex: none; margin-top: 1px; fill: none; stroke: var(--x-olive); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ss-tab-t { display: grid; gap: 1px; min-width: 0; }
@@ -330,10 +337,10 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 .ss-tab:focus-visible { box-shadow: inset 0 0 0 2px var(--x-olive); }
 .ss-tab[aria-current="page"] { background: var(--x-soft); }
 .ss-tab[aria-current="page"]::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--x-olive); }
-.ss-crumb { flex: 1; min-width: 0; font-size: var(--cds-font-size-caption); color: #8FA8C6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
-.ss-crumb b { color: #FFFFFF; font-weight: 600; }
-.ss-datechip { display: inline-flex; align-items: center; gap: 8px; font-size: var(--cds-font-size-caption); border-radius: 10px; padding: 6px 12px; white-space: nowrap; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .18); color: #C9D7E8; }
-.ss-datechip i { width: 7px; height: 7px; border-radius: 50%; background: var(--x-lime); }
+.ss-crumb { flex: 1; min-width: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+.ss-crumb b { color: var(--color-fg); font-weight: 600; }
+.ss-datechip { display: inline-flex; align-items: center; gap: 8px; font-size: var(--cds-font-size-caption); border-radius: 10px; padding: 6px 12px; white-space: nowrap; background: var(--x-card); border: 1px solid var(--x-line); color: var(--color-fg); }
+.ss-datechip i { width: 7px; height: 7px; border-radius: 50%; background: #7DBE2E; }
 @media (max-width: 52rem) {
   .ss-head { position: static; }
   .ss-topbar { grid-template-columns: minmax(0, 1fr) auto; padding: 10px 16px; min-height: 0; }
@@ -2117,6 +2124,8 @@ window.SSD = (() => {
   const go = (tab) => { show(tab); dash.setLink(tab); dash.setParams({ tab }); };
   // menu atas: arahkan kursor ke Harian/Bulanan/Siaga/Database untuk membuka daftar halaman; klik/sentuh dan keyboard juga bisa
   const menu = document.getElementById('ss-menu');
+  menu.querySelectorAll('.ss-mg-btn').forEach((b) => b.insertAdjacentHTML('beforeend', '<svg class="ss-mg-arc" aria-hidden="true"><rect pathLength="1"></rect></svg>'));
+  { const hd = document.getElementById('ss-head'); const onSc = () => hd.classList.toggle('is-scrolled', window.scrollY > 4); window.addEventListener('scroll', onSc, { passive: true }); onSc(); }
   const groups = [...menu.querySelectorAll('.ss-mg')];
   const canHover = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : { matches: false };
   const parts = (g) => ({ b: g.querySelector('.ss-mg-btn'), p: g.querySelector('.ss-mg-pop'), items: [...g.querySelectorAll('.ss-tab')] });
