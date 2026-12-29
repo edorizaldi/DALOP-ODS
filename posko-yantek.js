@@ -14,10 +14,10 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const f0 = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
   const f1 = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  const DEF = { opMode: 'posko', sla: 30, perbG: 1, tunggu: 10, jangkau: 45, permanen: 2, sesaat: 0.5, targetJ: 3, reguJ: 1, perbGI: 2, regu: 2, shift: 3, cap: 0 };
+  const DEF = { opMode: 'posko', sla: 30, perbG: 1, tunggu: 10, jangkau: 45, permanen: 2, sesaat: 0.5, targetJ: 3, reguJ: 1, orangJ: 2, perbGI: 2, regu: 2, shift: 3, cap: 0 };
   const FIELDS = [
-    ['Yantek Layanan (kode G)', [['sla', 'SLA waktu tempuh posko → pelanggan', 'menit', 5], ['perbG', 'Lama perbaikan di lokasi', 'jam', 0.25], ['tunggu', 'Batas peluang laporan menunggu regu melewati SLA', '%', 1], ['regu', 'Orang per regu', 'orang', 1], ['shift', 'Shift per hari', 'shift', 1]]],
-    ['Yantek Operasional (kode J)', [['reguJ', 'Regu backup per shift per posko', 'regu', 1], ['permanen', 'Lama penanganan gangguan permanen', 'jam', 0.25], ['sesaat', 'Lama penanganan gangguan sesaat', 'jam', 0.25], ['targetJ', 'Target waktu respons (sampai gangguan selesai)', 'jam', 0.5]]],
+    ['Yantek Layanan (kode G)', [['sla', 'SLA waktu tempuh posko → pelanggan', 'menit', 5], ['perbG', 'Lama perbaikan di lokasi', 'jam', 0.25], ['tunggu', 'Batas peluang laporan menunggu regu melewati SLA', '%', 1], ['regu', 'Orang per regu Layanan', 'orang', 1], ['shift', 'Shift per hari (Layanan dan Operasional)', 'shift', 1]]],
+    ['Yantek Operasional (kode J)', [['reguJ', 'Regu backup per shift per posko', 'regu', 1], ['orangJ', 'Orang per regu Operasional', 'orang', 1], ['permanen', 'Lama penanganan gangguan permanen', 'jam', 0.25], ['sesaat', 'Lama penanganan gangguan sesaat', 'jam', 0.25], ['targetJ', 'Target waktu respons (sampai gangguan selesai)', 'jam', 0.5]]],
     ['Yantek GI / pembangkit', [['jangkau', 'Batas waktu tempuh posko → GI/pembangkit', 'menit', 5], ['perbGI', 'Lama penanganan gangguan', 'jam', 0.5]]],
     ['Kapasitas (GI / pembangkit)', [['cap', 'Jam kerja per personel per tahun (0 = median ULP)', 'jam', 50]]],
   ];
@@ -74,7 +74,7 @@
     let cap = P.cap;
     if (!(cap > 0)) { const U = new Map(); R.forEach((r) => { const k = r.p.uid + '|' + r.p.ulp; const x = U.get(k) || [0, 0]; x[0] += r.jamJ + r.jamG + r.jamGI; x[1] += r.p.yt; U.set(k, x); });
       const v = [...U.values()].filter((x) => x[1] > 0 && x[0] > 0).map((x) => x[0] / x[1]).sort((a, b) => a - b); cap = v.length ? v[v.length >> 1] : 600; }
-    R.forEach((r) => { r.op0 = r.cJ * P.regu * P.shift; r.gi = r.jamGI / cap; r.layS = r.c * P.regu * P.shift; r.lay = r.layS; });
+    R.forEach((r) => { r.op0 = r.cJ * P.orangJ * P.shift; r.gi = r.jamGI / cap; r.layS = r.c * P.regu * P.shift; r.lay = r.layS; });
     // regu Operasional dipakai bersama per ULP: regu ditempatkan di posko pusat ULP (jumlah gangguan × jarak terkecil);
     // waktu tempuh ke gangguan di wilayah posko lain = t posko itu + jarak pusat → posko × faktor jalan UID ÷ 40 km/jam.
     // Regu per shift = regu terkecil (≥ 1) sehingga peluang menunggu melewati target ≤ batas (Erlang C, beban ULP digabung).
@@ -91,7 +91,7 @@
       const wAvg = P.targetJ - tb / 60 - hb2;
       for (; c < 50; c++) { if (wAvg < 0) break; if (erlangC(c, a0) * Math.exp(-(c - a0) * wAvg / S) <= P.tunggu / 100) break; }
       a.forEach((r) => { r.pJ1 = r.nJ ? pw(c, r) : 0; r.okJ1 = r.nJ * (1 - r.pJ1); });
-      opU.set(k, c * P.regu * P.shift); regU += c;
+      opU.set(k, c * P.orangJ * P.shift); regU += c;
     });
     const pool = P.opMode === 'ulp';
     R.forEach((r) => { r.ulpK = r.p.uid + '|' + (r.p.ulp || r.p.nama); r.op = pool ? 0 : r.op0; r.okJ = pool ? r.okJ1 : r.okJ0; r.pJ = pool ? r.pJ1 : r.pJ0; });
@@ -147,7 +147,7 @@
     const uRows = UIDS.filter(inU).map((u) => { const a = agg(R.filter((r) => r.p.uid === u)); const gi = base.GI.filter((x) => x.uid === u); return row(`<span class="pk-ydot"></span>${esc(UNAME[u])}`, a, gU[u], gi.filter((x) => x.t > P.jangkau).length, gi.length, '', UCOL[u]); });
     if (!uid) uRows.push(row('<b>Sumkal</b>', T, [base.gAll, base.gIn], giOut.length, giSel.length, 'pk-utot'));
     $('pk-ytb').innerHTML = uRows.join('');
-    $('pk-yfoot').textContent = (pool ? 'Operasional = regu bersama per ULP (Erlang C, minimal 1 regu per shift) × orang per regu × shift;' : 'Operasional = regu backup × orang per regu × shift di setiap posko yang punya gangguan kode J;') + ' GI/pembangkit dibulatkan ke atas per UID; Layanan = regu siaga × orang per regu × shift, dihitung per posko. Selisih positif = kebutuhan melebihi personel sekarang.';
+    $('pk-yfoot').textContent = (pool ? 'Operasional = regu bersama per ULP (Erlang C, minimal 1 regu per shift) × orang per regu Operasional × shift;' : 'Operasional = regu backup × orang per regu Operasional × shift di setiap posko yang punya gangguan kode J;') + ' GI/pembangkit dibulatkan ke atas per UID; Layanan = regu siaga × orang per regu Layanan × shift, dihitung per posko. Selisih positif = kebutuhan melebihi personel sekarang.';
     // per ULP
     const U = new Map(); sel.forEach((r) => { const k = r.p.uid + '|' + (r.p.ulp || '-'); const x = U.get(k) || { uid: r.p.uid, ulp: r.p.ulp || '–', a: [] }; x.a.push(r); U.set(k, x); });
     const ul = [...U.values()].map((x) => { const a = agg(x.a); a.tot = a.op + a.lay + a.gi; a.gap = a.tot - a.yt; const g = sum(x.a, (r) => r.g), gi = sum(x.a, (r) => r.gin); a.sla = g ? gi / g : 1; return { ...x, s: a }; });
@@ -162,7 +162,7 @@
     $('pk-ygi-s').textContent = `${f0.format(giOut.length)} dari ${f0.format(giSel.length)} titik berkoordinat${B.gi_tanpa_koordinat ? ` · ${f0.format(B.gi_tanpa_koordinat)} titik tanpa koordinat tidak dihitung` : ''}`;
     $('pk-ymeth').innerHTML = `<p><b>Waktu tempuh t</b> = posko terdekat → gardu, sekali jalan, dari model jalan halaman ini (menit). GI/pembangkit memakai gardu terdekatnya ditambah sisa jarak × faktor jalan UID ÷ 30 km/jam.</p>` +
       (pool ? `<p><b>Operasional dipakai bersama per ULP</b>: regu ditempatkan di posko pusat ULP (jumlah gangguan × jarak ke posko lain terkecil). Waktu tempuh ke gangguan di wilayah posko lain = t posko itu + jarak pusat → posko × faktor jalan UID ÷ 40 km/jam. Regu per shift = regu terkecil (minimal 1) sehingga peluang menunggu melewati target ${f1.format(P.targetJ)} jam ≤ ${f0.format(P.tunggu)}% untuk beban gabungan ULP.</p>` : '') +
-      `<p><b>Operasional per posko</b>: ${f0.format(P.reguJ)} regu backup per shift di setiap posko yang punya gangguan kode J; personel = ${f0.format(P.reguJ)} × ${f0.format(P.regu)} orang × ${f0.format(P.shift)} shift. Waktu respons kode J = perjalanan t + menunggu regu + penanganan (permanen ${f1.format(P.permanen)} jam, sesaat ${f1.format(P.sesaat)} jam), dihitung sampai gangguan selesai. Peluang melewati target ${f1.format(P.targetJ)} jam dihitung dengan Erlang C (waktu tugas = 2t + penanganan); posko dengan peluang > ${f0.format(P.tunggu)}% ditandai butuh regu tambahan.</p>` +
+      `<p><b>Operasional per posko</b>: ${f0.format(P.reguJ)} regu backup per shift di setiap posko yang punya gangguan kode J; personel = ${f0.format(P.reguJ)} × ${f0.format(P.orangJ)} orang × ${f0.format(P.shift)} shift. Waktu respons kode J = perjalanan t + menunggu regu + penanganan (permanen ${f1.format(P.permanen)} jam, sesaat ${f1.format(P.sesaat)} jam), dihitung sampai gangguan selesai. Peluang melewati target ${f1.format(P.targetJ)} jam dihitung dengan Erlang C (waktu tugas = 2t + penanganan); posko dengan peluang > ${f0.format(P.tunggu)}% ditandai butuh regu tambahan.</p>` +
       `<p><b>Layanan</b>: laporan kode G per jam λ = laporan per tahun ÷ 8.760; waktu satu tugas S = 2t̄ + ${f1.format(P.perbG)} jam. Regu siaga c = regu terkecil (Erlang C) sehingga peluang laporan menunggu lebih dari (SLA ${f0.format(P.sla)} menit − t̄) ≤ ${f0.format(P.tunggu)}%. Personel = c × ${f0.format(P.regu)} orang × ${f0.format(P.shift)} shift (beban kerja sudah masuk lewat λ × S).</p>` +
       `<p><b>GI / pembangkit</b>: jam = gangguan kode J bidang pembangkit dan transmisi per tahun × (2t + ${f1.format(P.perbGI)} jam), dibebankan ke posko terdekat; personel = jam ÷ kapasitas. Titik dengan t > ${f0.format(P.jangkau)} menit ditandai di luar jangkauan.</p>` +
       `<p><b>Kapasitas</b> = ${P.cap > 0 ? 'diisi sendiri' : 'median ULP dari (jam Operasional + Layanan + GI) ÷ personel yantek sekarang'} = ${f0.format(cap)} jam per personel per tahun. Data gangguan ${esc(B.periode)} disetahunkan (× 12 ÷ ${B.bulan}); kode G dari ${esc((window.__D.posko_kodeg || {}).periode || 'laporan ULP')}.</p>`;

@@ -1130,7 +1130,7 @@
     add('G4', 'grp', M, 1378, 990, 330, '4 · Kebutuhan yantek per kategori (satu posko, tiga kategori)');
     add('yz', 'proc', M, 1408, 560, 62, 'Beban kerja per posko', ['gardu → posko terdekat (waktu tempuh t) · kode J per penyulang, kode G per gardu', 'GI dan pembangkit → posko terdekat']);
     if (YP) {
-      add('yo', 'proc', L, 1500, 300, 110, 'Yantek Operasional (kode J)', [YP.opMode === 'ulp' ? 'regu backup dipakai bersama per ULP' : `${N(YP.reguJ)} regu backup per shift per posko`, 'respons = tempuh + tunggu + penanganan', `permanen ${f1.format(YP.permanen)} jam · sesaat ${f1.format(YP.sesaat)} jam`, `cek: selesai ≤ ${f1.format(YP.targetJ)} jam (Erlang C)`]);
+      add('yo', 'proc', L, 1500, 300, 110, 'Yantek Operasional (kode J)', [(YP.opMode === 'ulp' ? 'regu backup bersama per ULP' : `${N(YP.reguJ)} regu backup per shift per posko`) + ` × ${N(YP.orangJ)} orang`, 'respons = tempuh + tunggu + penanganan', `permanen ${f1.format(YP.permanen)} jam · sesaat ${f1.format(YP.sesaat)} jam`, `cek: selesai ≤ ${f1.format(YP.targetJ)} jam (Erlang C)`]);
       add('yl', 'proc', M, 1500, 300, 110, 'Yantek Layanan (kode G)', [`SLA tempuh posko → pelanggan ≤ ${N(YP.sla)} menit`, `tugas = 2t + ${f1.format(YP.perbG)} jam perbaikan`, `regu siaga Erlang C, tunggu ≤ ${N(YP.tunggu)}%`, `× ${N(YP.regu)} orang × ${N(YP.shift)} shift`]);
       add('yg', 'proc', Rc, 1500, 300, 110, 'Yantek GI / pembangkit', [`tempuh posko → GI/pembangkit ≤ ${N(YP.jangkau)} menit`, `jam = gangguan × (2t + ${f1.format(YP.perbGI)} jam)`, '÷ kapasitas jam per personel', 'semua UID; lebih banyak di wilayah beban tinggi']);
     }
