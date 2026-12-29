@@ -26,7 +26,31 @@
     const facts = (o.facts || []).filter((f) => f && f.parts && f.parts.length);
     if (facts.length) { const p = document.createElement('p'); p.className = 'ss-ins-p'; facts.forEach((f, i) => { if (i) p.append(' '); fill(p, f.parts); }); out.push(p); }
     el.replaceChildren(...out);
+    el.querySelectorAll('.ss-ins-lead, .ss-ins-p').forEach(split);
     watch(el); fit(el);
+    if (el.classList.contains('is-on')) type(el, 900);
+  }
+  // efek mesin ketik: setiap huruf dibungkus span (tata letak tetap), lalu dimunculkan satu per satu dengan kursor berkedip
+  function split(node) {
+    const walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT); const list = [];
+    while (walk.nextNode()) list.push(walk.currentNode);
+    list.forEach((t) => { const f = document.createDocumentFragment(); for (const c of t.nodeValue) { const sp = document.createElement('span'); sp.className = 'ss-ch'; sp.textContent = c; f.append(sp); } t.replaceWith(f); });
+  }
+  const timers = new WeakMap();
+  function type(el, minMs) {
+    const ch = [...el.querySelectorAll('.ss-ch')]; if (!ch.length) return;
+    cancelAnimationFrame(timers.get(el));
+    if (reduce) { ch.forEach((c) => c.classList.add('on')); return; }
+    ch.forEach((c) => c.classList.remove('on', 'cur'));
+    const dur = Math.max(minMs || 1200, Math.min(3200, ch.length * 16)); let t0 = 0, k = 0;
+    const step = (ts) => {
+      if (!t0) t0 = ts; const n = Math.min(ch.length, Math.ceil(((ts - t0) / dur) * ch.length));
+      if (k) ch[k - 1].classList.remove('cur');
+      for (; k < n; k++) ch[k].classList.add('on');
+      if (k < ch.length) { ch[k - 1] && ch[k - 1].classList.add('cur'); timers.set(el, requestAnimationFrame(step)); }
+      else { ch[k - 1].classList.add('cur', 'end'); }
+    };
+    timers.set(el, requestAnimationFrame(step));
   }
   // muncul saat bagian tabel/grafik terlihat di layar
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -35,8 +59,8 @@
   function watch(el) {
     if (seen.has(el)) return; seen.add(el);
     const row = el.closest('.ss-insrow') || el.parentElement || el;
-    if (!canIO) el.classList.add('is-on');
-    else { const o = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { el.classList.add('is-on'); o.disconnect(); } }), { threshold: 0.2, rootMargin: '0px 0px -10% 0px' }); o.observe(row); }
+    if (!canIO) { el.classList.add('is-on'); el.querySelectorAll('.ss-ch').forEach((c) => c.classList.add('on')); }
+    else { const o = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { el.classList.add('is-on'); type(el); o.disconnect(); } }), { threshold: 0.2, rootMargin: '0px 0px -10% 0px' }); o.observe(row); }
     const main = row && row.querySelector(':scope > .ss-insmain, :scope > .ss-note');
     if (main && 'ResizeObserver' in window) new ResizeObserver(() => fit(el)).observe(main);
   }

@@ -6,10 +6,17 @@
 .ss-ins { --ins-fs: 14.5px; display: grid; gap: .55em; align-content: center; font-size: var(--ins-fs); }
 .ss-ins-below { align-content: start; }
 .ss-ins-below { margin-top: 14px; }
-.ss-ins > * { opacity: 0; transform: translateY(14px); transition: opacity .6s ease, transform .7s cubic-bezier(.2, .9, .3, 1); }
-.ss-ins.is-on > * { opacity: 1; transform: none; }
-.ss-ins.is-on > :nth-child(2) { transition-delay: .15s; }
-.ss-ins.is-on > :nth-child(3) { transition-delay: .35s; }
+.ss-ins-hd { opacity: 0; transform: translateY(8px); transition: opacity .5s ease, transform .6s cubic-bezier(.2, .9, .3, 1); }
+.ss-ins.is-on .ss-ins-hd { opacity: 1; transform: none; }
+/* mesin ketik + sorotan gelap tipis di belakang teks yang sudah terketik */
+.ss-ch { opacity: 0; }
+.ss-ch.on { opacity: 1; background: linear-gradient(transparent 14%, rgba(15, 42, 74, .075) 14%, rgba(15, 42, 74, .075) 90%, transparent 90%); }
+.ss-ins-lead .ss-ch.on { background: linear-gradient(transparent 12%, rgba(15, 42, 74, .1) 12%, rgba(15, 42, 74, .1) 92%, transparent 92%); }
+.ss-ch.cur { position: relative; }
+.ss-ch.cur::after { content: ''; position: absolute; right: -2px; top: .12em; bottom: .08em; width: 2px; border-radius: 1px; background: #4E8A12; animation: ss-caret .9s steps(1) infinite; }
+.ss-ch.end::after { animation: ss-caret-end .9s steps(1) 4 forwards; }
+@keyframes ss-caret-end { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes ss-caret { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
 .ss-ins-hd { display: flex; align-items: center; gap: 7px; }
 .ss-ins-ic { width: 20px; height: 20px; display: grid; place-items: center; flex: none; }
 .ss-ins-ic svg { width: 18px; height: 18px; fill: none; stroke: #4E8A12; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -21,4 +28,4 @@
 .ss-ins b.ss-ins-bad { color: var(--color-bad, #B3261E); }
 .ss-ins b.ss-ins-ok { color: var(--color-ok, #2F7A3A); }
 @media (max-width: 64rem) { .ss-insrow { grid-template-columns: minmax(0, 1fr); } }
-@media (prefers-reduced-motion: reduce) { .ss-ins > * { opacity: 1; transform: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ss-ins-hd { opacity: 1; transform: none; transition: none; } .ss-ch { opacity: 1; } .ss-ch.cur::after { display: none; } }
