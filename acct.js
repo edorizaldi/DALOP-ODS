@@ -17,7 +17,7 @@
   const sub = admin ? `Admin · bisa menyimpan unggahan data${viaAccess ? ' · ' + info.email : ''}`
     : viaAccess ? `${info.email} · ${canAdmin ? 'akun admin, belum masuk mode admin' : 'hanya melihat'}`
     : G.hasKey() ? 'Masuk dengan password pembaca' : 'Dashboard terbuka tanpa password';
-  host.innerHTML = `<button type="button" class="ss-acct-btn${admin ? ' adm' : ''}" id="ss-acct-b" aria-haspopup="true" aria-expanded="false" aria-controls="ss-acct-pop">${admin ? ICON_A : ICON_U}<span class="ss-acct-n"></span><svg class="ss-mg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+  host.innerHTML = `<button type="button" class="ss-acct-btn${admin ? ' adm' : ''}" id="ss-acct-b" aria-haspopup="true" aria-expanded="false" aria-controls="ss-acct-pop">${ICON_U}<span class="ss-acct-n"></span><svg class="ss-mg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
 <div class="ss-acct-pop" id="ss-acct-pop" role="menu" aria-labelledby="ss-acct-b" hidden>
   <div class="ss-acct-who"><b></b><small></small></div>
 </div>`;
@@ -25,6 +25,7 @@
   host.querySelector('.ss-acct-who b').textContent = admin ? `Admin: ${nama || 'admin'}` : label;
   host.querySelector('.ss-acct-who small').textContent = sub;
   const pop = host.querySelector('#ss-acct-pop'), btn = host.querySelector('#ss-acct-b');
+  btn.setAttribute('aria-label', 'Akun: ' + label); btn.title = label;
   const item = (html, text, fn, cls) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ss-acct-it' + (cls ? ' ' + cls : ''); b.setAttribute('role', 'menuitem'); b.innerHTML = html; b.append(text); b.addEventListener('click', () => { close(); fn(); }); pop.append(b); return b; };
   if (!admin && canAdmin) item(ICON_A, 'Masuk sebagai admin', () => { const a = document.getElementById('ss-admin'); if (a) a.click(); });
   if (admin) item(ICON_U, 'Keluar dari mode admin', () => {

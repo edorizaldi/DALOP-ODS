@@ -23,3 +23,9 @@ html.ss-has-acct #ss-admin { display: none !important; }
   .ss-acct-n { display: none; }
   .ss-acct-btn { padding: 0 8px; }
 }
+/* tombol akun di kanan jam: hanya ikon orang; mode admin ditandai titik hijau */
+.ss-acct-btn { position: relative; width: 40px; height: 40px; padding: 0; justify-content: center; border-radius: 50%; }
+.ss-acct-btn > svg:first-child { width: 19px; height: 19px; }
+.ss-acct-btn .ss-acct-n, .ss-acct-btn .ss-mg-chev { display: none; }
+.ss-acct-btn.adm::after { content: ''; position: absolute; right: 1px; bottom: 1px; width: 10px; height: 10px; border-radius: 50%; background: #7DBE2E; box-shadow: 0 0 0 2px var(--x-card, #fff); }
+.ss-acct-btn.adm > svg:first-child { stroke: var(--color-fg); }
