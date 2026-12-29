@@ -47,3 +47,18 @@
 #posko .pk-kai.pk-kaiu{width:4.5rem}
 #posko .pk-kai:focus{outline:2px solid #1d5fa8;outline-offset:0;border-color:#1d5fa8}
 #posko .pk-kapt tr.pk-utot td{font-weight:700;border-top:1px solid #c9d6e6}
+/* Kebutuhan Yantek per kategori */
+.pk-ykpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.pk-ytile { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--color-border-line); background: #fff; border-top: 3px solid #A2AAB4; }
+.pk-ytile span { font-size: 11.5px; color: var(--color-fg-muted); }
+.pk-ytile b { font-size: 22px; line-height: 1.15; color: var(--color-fg); font-variant-numeric: tabular-nums; }
+.pk-ytile small { font-size: 11px; color: var(--color-fg-muted); }
+.pk-ytile.op { border-top-color: #1F6FB2; } .pk-ytile.lay { border-top-color: #4E8A12; } .pk-ytile.gi { border-top-color: #E08A1E; }
+.pk-ytile.bad { border-top-color: #B3261E; } .pk-ytile.bad b { color: #B3261E; } .pk-ytile.ok { border-top-color: #2F7A3A; }
+.pk-ytab td.pk-ybad { color: #B3261E; font-weight: 600; } .pk-ytab td.pk-yok { color: #2F7A3A; }
+.pk-ydot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--uc, #999); margin-right: 6px; vertical-align: 1px; }
+.pk-yh { margin: 18px 0 8px; font-size: 14px; font-weight: 600; } .pk-yh .ss-note { font-weight: 400; margin-left: 6px; }
+#pk-ytk .pk-pdscroll.pk-yscroll { max-height: 420px; overflow: auto; }
+.pk-ysort { all: unset; cursor: pointer; border-bottom: 1px dotted currentColor; } .pk-ysort.on { color: #1d5fa8; font-weight: 700; }
+.pk-ysort:focus-visible { outline: 2px solid #1d5fa8; outline-offset: 2px; }
+.pk-ymeth p { margin: 6px 0; font-size: 12.5px; line-height: 1.55; }
