@@ -40,7 +40,7 @@
       while (left.length) { const b = left[0], m = [], rest = []; left.forEach((x) => (D(b, x) <= R0 + 1e-9 ? m : rest).push(x)); G.push({ m }); left = rest; }
       const awal1 = G.filter((g) => g.m.length === 1).length;
       // b. perluasan kelompok berisi 1 titik sampai Rmax
-      for (let ch = true; ch;) {
+      for (let ch = Rmax > R0 + 1e-9; ch;) {
         ch = false;
         for (const g of G.filter((x) => x.m.length === 1)) {
           if (!G.includes(g) || g.m.length !== 1) continue; const s = g.m[0]; let best = null;
