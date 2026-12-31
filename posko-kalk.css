@@ -47,3 +47,23 @@
 #posko .pk-kai.pk-kaiu{width:4.5rem}
 #posko .pk-kai:focus{outline:2px solid #1d5fa8;outline-offset:0;border-color:#1d5fa8}
 #posko .pk-kapt tr.pk-utot td{font-weight:700;border-top:1px solid #c9d6e6}
+/* Operator Patroli GI dan pembangkit (juga dipakai pola tile/tabel yang sama dengan Regu Posko) */
+.pk-rkpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.pk-rtile { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--color-border-line); background: #fff; border-top: 3px solid #A2AAB4; }
+.pk-rtile span { font-size: 11.5px; color: var(--color-fg-muted); }
+.pk-rtile b { font-size: 22px; line-height: 1.15; color: var(--color-fg); font-variant-numeric: tabular-nums; }
+.pk-rtile small { font-size: 11px; color: var(--color-fg-muted); }
+.pk-rtile.op { border-top-color: #1F6FB2; } .pk-rtile.lay { border-top-color: #4E8A12; } .pk-rtile.bad { border-top-color: #B3261E; } .pk-rtile.bad b { color: #B3261E; } .pk-rtile.ok { border-top-color: #2F7A3A; }
+.pk-rdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--uc, #999); margin-right: 6px; vertical-align: 1px; }
+.pk-rh { margin: 18px 0 8px; font-size: 14px; font-weight: 600; } .pk-rh .ss-note { font-weight: 400; margin-left: 6px; }
+#posko .pk-pdscroll.pk-rscroll { max-height: 440px; overflow: auto; }
+.pk-rrow { cursor: pointer; } .pk-rrow:hover td { background: #F3F7FB; } .pk-rrow.on td { background: #E6EEF8; }
+.pk-rrow:focus-visible { outline: 2px solid #1d5fa8; outline-offset: -2px; }
+.pk-rbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+.pk-rbar input { padding: 6px 10px; border: 1px solid var(--color-border-line); border-radius: 8px; min-width: 220px; font: inherit; }
+.pk-rmeth p { margin: 6px 0; font-size: 12.5px; line-height: 1.55; }
+.pk-pmap { height: 460px; border: 1px solid var(--color-border-line); border-radius: 12px; overflow: hidden; background: #EEF2F6; }
+.pk-pmem { font-size: 12px; line-height: 1.45; min-width: 260px; } .pk-pmem small { color: var(--color-fg-muted); }
+#posko .pk-rtab td.pk-pon { background: #E6EEF8; font-weight: 700; color: #1d5fa8; }
+.pk-pfn { margin: 0 0 8px; }
+.pk-plain { font-size: 11px; color: var(--color-fg-muted); font-weight: 400; }
