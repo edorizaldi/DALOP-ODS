@@ -31,7 +31,7 @@
 
   // ---------- muat data saat tab dibuka ----------
   const DATA_V = '20261209b';
-  const LAZY = ['posko_yantek', 'wilayah_kab', 'wilayah_kec', 'posko_jalan_kal', 'posko_jalan_sum', 'posko_gangguan', 'posko_lisdes', 'posko_profil', 'posko_kodeg', 'posko_kalk', ...UIDS.map((u) => 'hx_geo_' + u)];
+  const LAZY = ['posko_wo', 'posko_yantek', 'wilayah_kab', 'wilayah_kec', 'posko_jalan_kal', 'posko_jalan_sum', 'posko_gangguan', 'posko_lisdes', 'posko_profil', 'posko_kodeg', 'posko_kalk', ...UIDS.map((u) => 'hx_geo_' + u)];
   // pemuatan berkas data: bila satu berkas tidak selesai dalam 25 detik (mis. CDN pratinjau lambat), dicoba ulang sampai 2 kali
   const loading = new Set(), tries = {}, gagal = new Set();
   const need = () => {
@@ -592,12 +592,13 @@
   // sub tab halaman posko: pantau (peta dan tabel), opt (optimasi), flow (flowchart skema optimasi), kalk (kalkulator yantek)
   let pView = 'pantau';
   function setView(v) {
-    if (!['pantau', 'opt', 'flow', 'kalk'].includes(v)) v = 'pantau'; const was = pView; pView = v;
+    if (!['pantau', 'opt', 'flow', 'kalk', 'regu'].includes(v)) v = 'pantau'; const was = pView; pView = v;
     document.querySelectorAll('#pk-subtabs [data-pv]').forEach((b) => { const on = b.dataset.pv === v; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
-    $('posko').classList.toggle('pk-alt', v === 'flow' || v === 'kalk'); $('pk-flow').hidden = v !== 'flow'; $('pk-ometh').hidden = v !== 'flow'; $('pk-kalk').hidden = v !== 'kalk';
+    $('posko').classList.toggle('pk-alt', v === 'flow' || v === 'kalk' || v === 'regu'); $('pk-flow').hidden = v !== 'flow'; $('pk-ometh').hidden = v !== 'flow'; $('pk-kalk').hidden = v !== 'kalk'; $('pk-regu').hidden = v !== 'regu';
     if (v === 'opt') { showOpt(true); return; }
     if (was === 'opt') showOpt(false); else window.scrollTo({ top: 0, behavior: 'smooth' });
     if (v === 'flow') { drawFlow(); drawMeth(); }
+    if (v === 'regu') drawRegu();
     if (v === 'pantau') requestAnimationFrame(() => { fitCard(); if (map) { map.invalidateSize(); drawMap(!!viewKey); } });
   }
   $('pk-subtabs').addEventListener('click', (e) => { const b = e.target.closest('[data-pv]'); if (b) setView(b.dataset.pv); });
@@ -723,9 +724,15 @@
       `<p class="pk-ufoot">${D.posko.some((x) => !x.yt) ? `* ${f0.format(D.posko.filter((x) => !x.yt).length)} posko belum mengisi jumlah yantek. ` : ''}Rasio WO/posko/shift = (gangguan kode J + kode G) ÷ 365 hari ÷ 3 shift ÷ jumlah posko. Kode J: gangguan penyulang bidang Distribusi (database Event Padam Penyulang)${kjB ? ', ' + kjB + ' 2026' : ''}. Kode G: laporan gangguan pelanggan APKT (Rekapitulasi Gangguan All, laporan total)${KG ? ', ' + esc(KG.periode.replace(/-/g, ' ').replace(' SD TGL ', ' s.d. ')) : ''}.</p>`;
     drawMap(); drawTable(); drawPData(); drawAset(); drawOpt();
     if (pView === 'flow') { drawFlow(); drawMeth(); }
+    drawRegu();
     if (window.poskoKalk) window.poskoKalk.draw({ UIDS, UNAME, UCOL, per: D.per, uid, kj: kodeJ(), kg: window.__D.posko_kodeg || null, kk: window.__D.posko_kalk || null });
   }
 
+  // regu posko per ULP (posko-regu.js): butuh waktu tempuh gardu (rtDist) dan posko terdekat (optim), kondisi posko saat ini
+  function drawRegu() {
+    if (pView !== 'regu' || !cur || !window.poskoRegu) return; const { D, uid } = cur; const O = optim(D); const rt = rtDist(D, O);
+    window.poskoRegu.draw({ UIDS, UNAME, UCOL, uid, D, g: gardu(), t0: rt.t0, np: O.np, hv, eta: etaU(D, O) });
+  }
   // gangguan kode J bidang Distribusi per UID, kumulatif Januari s.d. bulan terakhir di database Event Padam Penyulang (gangguan_ps.js)
   let kjC = null;
   function kodeJ() {

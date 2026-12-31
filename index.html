@@ -16,7 +16,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 <link rel="stylesheet" href="kondisi-tab.css?v=20261218b">
 <link rel="stylesheet" href="hirarki-tab.css">
 <link rel="stylesheet" href="posko-tab.css?v=20261229d">
-<link rel="stylesheet" href="posko-kalk.css?v=20261209x">
+<link rel="stylesheet" href="posko-kalk.css?v=20261231a">
 <link rel="stylesheet" href="workplan-tab.css">
 <link rel="stylesheet" href="gangguan-ps-tab.css?v=20261116ig">
 <link rel="stylesheet" href="hi-tab.css?v=20261229a">
@@ -1819,7 +1819,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
   </section>
   <section class="ss-sec" id="posko" data-tab="posko" hidden>
     <nav class="pk-subtabs" id="pk-subtabs" aria-label="Sub halaman posko"><div role="tablist">
-      <button type="button" role="tab" data-pv="pantau" aria-selected="true">Pemantauan Posko</button><button type="button" role="tab" data-pv="opt" aria-selected="false">Optimasi Posko</button><button type="button" role="tab" data-pv="flow" aria-selected="false">Flowchart Skema Optimasi</button><button type="button" role="tab" data-pv="kalk" aria-selected="false">Kalkulator Yantek</button>
+      <button type="button" role="tab" data-pv="pantau" aria-selected="true">Pemantauan Posko</button><button type="button" role="tab" data-pv="opt" aria-selected="false">Optimasi Posko</button><button type="button" role="tab" data-pv="flow" aria-selected="false">Flowchart Skema Optimasi</button><button type="button" role="tab" data-pv="regu" aria-selected="false">Regu Posko per ULP</button><button type="button" role="tab" data-pv="kalk" aria-selected="false">Kalkulator Yantek</button>
     </div></nav>
     <header class="ss-hero pk-hero">
       <div class="ss-hero-main">
@@ -1882,6 +1882,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
       <div class="pk-pdscroll"><table class="pk-pdt"><thead id="pk-aset-th"></thead><tbody id="pk-aset-tb"></tbody></table></div>
       <p class="ss-note pk-as-note" id="pk-aset-note"></p>
     </section>
+    <section class="pk-pdata pk-kalk pk-regu" id="pk-regu" hidden aria-labelledby="pk-regu-h"><div class="pk-pdhead"><div><h3 id="pk-regu-h">Regu posko per ULP: Regu Operasional (WO kode J) dan Regu Layanan (WO kode G)</h3><span class="ss-note" id="pk-regu-sub"></span></div></div><div id="pk-regu-b"></div></section>
     <section class="pk-pdata pk-kalk" id="pk-kalk" hidden aria-labelledby="pk-kalk-h"><div class="pk-pdhead"><div><h3 id="pk-kalk-h">Kalkulator yantek</h3><span class="ss-note" id="pk-kalk-sub"></span></div></div><div id="pk-kalk-b"></div></section>
     <section class="pk-pdata pk-flowsec" id="pk-flow" aria-labelledby="pk-flow-h" hidden>
       <div class="pk-flowhead"><h2 id="pk-flow-h">Flowchart skema optimasi posko</h2><span class="ss-note" id="pk-flow-sub"></span></div>
@@ -3202,7 +3203,8 @@ SSD.calc('up3_yoy', {
 <script src="bencana-posko.js?v=20261124"></script>
 <script src="bencana-tab.js?v=20261131"></script>
 <script src="posko-kalk.js?v=20261209x"></script>
-<script src="posko-tab.js?v=20261229d"></script>
+<script src="posko-regu.js?v=20261231a"></script>
+<script src="posko-tab.js?v=20261231a"></script>
 <script src="hi-tab.js?v=20261229a"></script>
 
 <script>
