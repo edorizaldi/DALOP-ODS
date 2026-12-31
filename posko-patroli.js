@@ -48,7 +48,7 @@
         FIELDS.map(([h, fs]) => `<fieldset><legend>${h}</legend>` + fs.map(([k, l, s, st]) => `<label><span>${l}</span><input type="number" min="1" step="${st}" data-k="${k}" inputmode="decimal"><small>${s}</small></label>`).join('') + '</fieldset>').join('') +
         `<fieldset><legend>Batas wilayah</legend><p class="ss-note pk-pfn">Kelompok tidak melintasi batas UID.</p><button type="button" class="pk-kreset" id="pk-preset">Kembalikan nilai awal</button></fieldset></form>` +
         `<div class="pk-kout"><div class="pk-rkpi" id="pk-pkpi"></div>` +
-        `<h4 class="pk-rh">Per UID <span class="ss-note" id="pk-pu-s"></span></h4><div class="pk-pdscroll"><table class="pk-pdt pk-rtab"><thead><tr><th>UID</th><th class="num">GI</th><th class="num">Pembangkit</th><th class="num">Titik</th><th class="num">Kelompok</th><th class="num">Kelompok 1 titik</th><th class="num">Regu per shift</th><th class="num">Personel</th><th class="num">Jarak maks ke basis (km setara)</th><th class="num">Tanpa koordinat</th></tr></thead><tbody id="pk-pub"></tbody></table></div>` +
+        `<h4 class="pk-rh">Per UID <span class="ss-note" id="pk-pu-s"></span></h4><div class="pk-pdscroll"><table class="pk-pdt pk-rtab"><thead id="pk-puh"></thead><tbody id="pk-pub"></tbody></table></div>` +
         `<h4 class="pk-rh">Peta kelompok <span class="ss-note">lingkaran = radius kelompok dari basis · klik baris tabel kelompok untuk memperbesar</span></h4><div class="pk-pmap" id="pk-pmap"></div>` +
         `<h4 class="pk-rh">Per kelompok <span class="ss-note" id="pk-pk-s"></span></h4><div class="pk-rbar"><input type="search" id="pk-pq" placeholder="Cari GI, pembangkit, atau UID" aria-label="Cari GI, pembangkit, atau UID"><button type="button" class="pk-kreset" id="pk-pcsv">Unduh CSV per titik</button></div>` +
         `<div class="pk-pdscroll pk-rscroll"><table class="pk-pdt pk-rtab"><thead><tr><th>Basis Operator Patroli</th><th>Tipe</th><th>UID</th><th class="num">Penyulang basis</th><th class="num">GI</th><th class="num">Pembangkit</th><th>Anggota lain (km setara dari basis)</th><th class="num">Jarak maks (km setara)</th><th class="num">Waktu maks (menit)</th><th class="num">Titik per regu</th><th class="num">Regu per shift</th><th class="num">Personel</th></tr></thead><tbody id="pk-pkb"></tbody></table></div>` +
@@ -81,6 +81,17 @@
     const urow = (nm, a, t, cl, uc) => `<tr class="${cl || ''}"${uc ? ` style="--uc:${uc}"` : ''}><td>${nm}</td><td class="num">${f0.format(a.gi)}</td><td class="num">${f0.format(a.pl)}</td><td class="num">${f0.format(a.n)}</td><td class="num">${f0.format(a.k)}</td><td class="num">${f0.format(a.k1)}</td><td class="num">${f0.format(a.regu)}</td><td class="num"><b>${f0.format(a.pers)}</b></td><td class="num">${f1.format(a.dmax)}</td><td class="num">${f0.format(t)}</td></tr>`;
     const rows = UIDS.filter(inU).map((u) => urow(`<span class="pk-rdot"></span>${esc(UNAME[u])}`, agg(K.filter((k) => k.uid === u)), (X.tanpa || []).filter((x) => x[3] === u).length, '', UCOL[u]));
     if (!uid) rows.push(urow('<b>Sumkal</b>', T, tanpa.length, 'pk-utot'));
+    const HU = [['UID', 'wilayah; kelompok tidak melintasi batas UID'],
+      ['GI', 'titik bertipe GI, GI 150 kV, GIS, GITET'],
+      ['Pembangkit', 'titik bertipe PLTD, PLTU, PLTMG, PLTMH, PLTA, dan lain-lain'],
+      ['Titik', 'GI + pembangkit; aset berjarak < 0,5 km dihitung 1 titik'],
+      ['Kelompok', `jumlah basis: titik dengan penyulang terbanyak beserta titik lain ≤ ${f0.format(P.R)} km setara darinya`],
+      ['Kelompok 1 titik', `kelompok tanpa titik lain dalam ${f0.format(P.R)} km setara`],
+      ['Regu per shift', `Σ ⌈titik di kelompok ÷ ${f0.format(P.rasio)}⌉, minimal 1 per kelompok`],
+      ['Personel', `regu per shift × ${f0.format(P.orang)} orang × ${f0.format(P.shift)} shift`],
+      ['Jarak maks ke basis (km setara)', 'anggota terjauh dari basisnya; garis lurus × faktor jalan UID'],
+      ['Tanpa koordinat', 'aset belum berkoordinat, belum dikelompokkan']];
+    $('pk-puh').innerHTML = `<tr>${HU.map(([h], i) => `<th${i ? ' class="num"' : ''}>${h}</th>`).join('')}</tr><tr class="pk-pexp">${HU.map(([, d], i) => `<th${i ? ' class="num"' : ''}>${d}</th>`).join('')}</tr>`;
     $('pk-pub').innerHTML = rows.join('');
     $('pk-pu-s').textContent = `faktor jalan: ${UIDS.filter(inU).map((u) => `${UNAME[u]} ${f2.format((ctx.eta && ctx.eta[u]) || 1.3)}`).join(' · ')}`;
     // tabel kelompok
