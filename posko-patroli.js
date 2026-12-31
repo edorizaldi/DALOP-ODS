@@ -23,7 +23,7 @@
   const FIELDS = [['Pengelompokan', [['R', 'Radius awal (semua wilayah)', 'km setara', 1], ['Rmax', 'Radius maksimum untuk titik yang masih sendiri', 'km setara', 1]]]];
   const isPLT = (t) => /^(PLT|GH)/i.test(t || '');
   const ord = (a, b) => b.nf - a.nf || a.plt - b.plt || a.nama.localeCompare(b.nama);
-  let P = Object.assign({}, DEF), ctx = null, q = '', sel = -1, map = null, layer = null, baseL = null;
+  let P = Object.assign({}, DEF), ctx = null, q = '', fk = 'semua', sel = -1, map = null, layer = null, baseL = null;
 
   function titik() {
     const X = window.__D.posko_gi; if (!X) return null; const byU = new Map();
@@ -75,7 +75,7 @@
         `<h4 class="pk-rh">Per UID <span class="ss-note" id="pk-pu-s"></span></h4><div class="pk-pdscroll"><table class="pk-pdt pk-rtab"><thead id="pk-puh"></thead><tbody id="pk-pub"></tbody></table></div><p class="ss-note pk-pleg" id="pk-pu-n"></p>` +
         `<h4 class="pk-rh">Komparasi personel: kelompok radius seragam dan kelompok diperluas <span class="ss-note">1 regu × 4 personel × 3 shift per kelompok</span></h4><div class="pk-pdscroll"><table class="pk-pdt pk-rtab"><thead id="pk-pch"></thead><tbody id="pk-pcb"></tbody></table></div>` +
         `<h4 class="pk-rh">Peta kelompok <span class="ss-note">lingkaran = radius efektif kelompok dari basis (garis putus = kelompok diperluas) · klik baris tabel kelompok untuk memperbesar</span></h4><div class="pk-pmap" id="pk-pmap"></div>` +
-        `<h4 class="pk-rh">Per kelompok <span class="ss-note" id="pk-pk-s"></span></h4><div class="pk-rbar"><input type="search" id="pk-pq" placeholder="Cari GI, pembangkit, atau UID" aria-label="Cari GI, pembangkit, atau UID"><button type="button" class="pk-kreset" id="pk-pcsv">Unduh CSV per titik</button></div>` +
+        `<h4 class="pk-rh">Per kelompok <span class="ss-note" id="pk-pk-s"></span></h4><div class="pk-rbar"><div class="pk-pfk" id="pk-pfk" role="group" aria-label="Saring kelompok"><button type="button" data-fk="semua">Semua</button><button type="button" data-fk="luas">Diperluas</button><button type="button" data-fk="biasa">≤ radius awal</button><button type="button" data-fk="satu">1 titik</button></div><input type="search" id="pk-pq" placeholder="Cari GI, pembangkit, atau UID" aria-label="Cari GI, pembangkit, atau UID"><button type="button" class="pk-kreset" id="pk-pcsv">Unduh CSV per titik</button></div>` +
         `<div class="pk-pdscroll pk-rscroll"><table class="pk-pdt pk-rtab"><thead><tr><th>Basis Operator Patroli</th><th>Tipe</th><th>UID</th><th class="num">Penyulang basis</th><th class="num">GI</th><th class="num">Pembangkit</th><th>Anggota lain (km setara dari basis)</th><th class="num">Radius efektif (km setara)</th><th class="num">Waktu maks (menit)</th><th class="num">Personel</th></tr></thead><tbody id="pk-pkb"></tbody></table></div>` +
         `<h4 class="pk-rh">Kepekaan radius maksimum <span class="ss-note" id="pk-psens-s"></span></h4><div class="pk-pdscroll"><table class="pk-pdt pk-rtab" id="pk-psens"></table></div>` +
         `<details class="pk-kapd"><summary id="pk-ptk-s">Titik tanpa koordinat</summary><div class="pk-pdscroll pk-rscroll"><table class="pk-pdt pk-rtab"><thead><tr><th>Kode aset</th><th>Nama</th><th>Tipe</th><th>UID</th></tr></thead><tbody id="pk-ptkb"></tbody></table></div></details>` +
@@ -88,6 +88,7 @@
       $('pk-pkb').addEventListener('click', (e) => { const r = e.target.closest('[data-i]'); if (!r) return; sel = +r.dataset.i === sel ? -1 : +r.dataset.i; draw(ctx); });
       $('pk-pkb').addEventListener('keydown', (e) => { if (e.key !== 'Enter' && e.key !== ' ') return; const r = e.target.closest('[data-i]'); if (!r) return; e.preventDefault(); r.click(); });
       $('pk-pcsv').addEventListener('click', csv);
+      $('pk-pfk').addEventListener('click', (e) => { const b = e.target.closest('[data-fk]'); if (!b) return; fk = b.dataset.fk; sel = -1; draw(ctx); });
     }
     const { UIDS, UNAME, UCOL, uid } = ctx; const inU = (u) => !uid || u === uid;
     const K = (kelompok(P.R, P.Rmax) || []).map((k, i) => ({ ...k, i })); const Ks = K.filter((k) => inU(k.uid));
@@ -120,10 +121,12 @@
     $('pk-pu-s').textContent = `faktor jalan: ${UIDS.filter(inU).map((u) => `${UNAME[u]} ${f2.format((ctx.eta && ctx.eta[u]) || 1.3)}`).join(' · ')}`;
     $('pk-pu-n').innerHTML = `rₖ = radius efektif kelompok = maks(j × k) anggota ke basis · j = jarak garis lurus · k = faktor jalan UID · R₀ = ${f0.format(P.R)} km setara · Rₘ = ${f0.format(P.Rmax)} km setara · d₀ = kelompok bila semua kelompok memakai radius seragam R₀ tanpa perluasan · 4 = personel per regu · 3 = shift`;
     // tabel kelompok
-    const MAXR = 400; const kl = Ks.filter((k) => !q || k.uid.includes(q) || (UNAME[k.uid] || '').toUpperCase().includes(q) || k.m.some((x) => (x.nama + ' ' + x.lain.join(' ')).toUpperCase().includes(q)))
-      .sort((a, b) => b.n - a.n || b.b.nf - a.b.nf);
-    $('pk-pkb').innerHTML = kl.slice(0, MAXR).map((k) => `<tr class="pk-rrow${sel === k.i ? ' on' : ''}" data-i="${k.i}" tabindex="0" title="Klik untuk melihat kelompok ini di peta"><td><b>${esc(k.b.nama)}</b>${k.b.lain.length ? ` <small class="pk-plain">+ ${k.b.lain.map(esc).join(', ')}</small>` : ''}</td><td>${esc(k.b.tipe)}</td><td>${esc(UNAME[k.uid] || k.uid)}</td><td class="num">${f0.format(k.b.nf)}</td><td class="num">${f0.format(k.nGI)}</td><td class="num">${f0.format(k.nPL)}</td><td class="pk-pmem">${k.m.slice(1).map((x) => `${esc(x.nama)}${x.lain.length ? ` (+ ${x.lain.map(esc).join(', ')})` : ''} <small>${f1.format(x.d)}</small>`).join(' · ') || '–'}</td><td class="num">${k.n > 1 ? f1.format(k.r) : '–'}${k.luas ? ' <small class="pk-pluas">diperluas</small>' : ''}</td><td class="num">${k.n > 1 ? f0.format((k.r / 40) * 60) : '–'}</td><td class="num"><b>${f0.format(k.pers)}</b></td></tr>`).join('') || '<tr><td colspan="10">Tidak ada kelompok yang cocok.</td></tr>';
-    $('pk-pk-s').textContent = `${f0.format(kl.length)} kelompok${kl.length > MAXR ? ` · ${MAXR} teratas ditampilkan, semua ada di CSV` : ''} · urut jumlah titik terbanyak · klik baris untuk melihat di peta`;
+    document.querySelectorAll('#pk-pfk [data-fk]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fk === fk)));
+    const okF = (k) => fk === 'semua' || (fk === 'luas' && k.luas) || (fk === 'biasa' && !k.luas && k.n > 1) || (fk === 'satu' && k.n === 1);
+    const MAXR = 400; const kl = Ks.filter(okF).filter((k) => !q || k.uid.includes(q) || (UNAME[k.uid] || '').toUpperCase().includes(q) || k.m.some((x) => (x.nama + ' ' + x.lain.join(' ')).toUpperCase().includes(q)))
+      .sort(fk === 'luas' ? (a, b) => b.r - a.r : (a, b) => b.n - a.n || b.b.nf - a.b.nf);
+    $('pk-pkb').innerHTML = kl.slice(0, MAXR).map((k) => `<tr class="pk-rrow${sel === k.i ? ' on' : ''}" data-i="${k.i}" tabindex="0" title="Klik untuk melihat kelompok ini di peta"><td><b>${esc(k.b.nama)}</b>${k.b.lain.length ? ` <small class="pk-plain">+ ${k.b.lain.map(esc).join(', ')}</small>` : ''}</td><td>${esc(k.b.tipe)}</td><td>${esc(UNAME[k.uid] || k.uid)}</td><td class="num">${f0.format(k.b.nf)}</td><td class="num">${f0.format(k.nGI)}</td><td class="num">${f0.format(k.nPL)}</td><td class="pk-pmem">${k.m.slice(1).map((x) => { const t = `${esc(x.nama)}${x.lain.length ? ` (+ ${x.lain.map(esc).join(', ')})` : ''} <small>${f1.format(x.d)}</small>`; return x.d > P.R + 1e-9 ? `<span class="pk-pfar" title="lebih dari ${f0.format(P.R)} km setara dari basis: masuk lewat perluasan">${t}</span>` : t; }).join(' · ') || '–'}</td><td class="num">${k.n > 1 ? f1.format(k.r) : '–'}${k.luas ? ' <small class="pk-pluas">diperluas</small>' : ''}</td><td class="num">${k.n > 1 ? f0.format((k.r / 40) * 60) : '–'}</td><td class="num"><b>${f0.format(k.pers)}</b></td></tr>`).join('') || '<tr><td colspan="10">Tidak ada kelompok yang cocok.</td></tr>';
+    $('pk-pk-s').textContent = `${f0.format(kl.length)} kelompok${kl.length > MAXR ? ` · ${MAXR} teratas ditampilkan, semua ada di CSV` : ''} · ${fk === 'luas' ? 'urut radius efektif terbesar' : 'urut jumlah titik terbanyak'} · anggota berlatar kuning = lebih dari ${f0.format(P.R)} km setara dari basis · klik baris untuk melihat di peta`;
     // kepekaan radius maksimum
     const RM = [...new Set([P.R, 30, 40, 50, 60, 80, P.Rmax])].filter((r) => r >= P.R).sort((a, b) => a - b);
     let h = `<thead><tr><th>Radius maksimum (km setara)</th><th class="num">Kelompok</th><th class="num">Kelompok 1 titik</th><th class="num">Kelompok diperluas</th><th class="num">Radius efektif maks (km setara)</th><th class="num">Waktu maks (menit)</th><th class="num">Personel</th></tr></thead><tbody>`;
@@ -138,7 +141,7 @@
       `<p><b>4 · Perluasan untuk mengurangi kelompok 1 titik.</b> Setiap titik yang masih sendiri dicarikan pasangan dalam radius sampai ${f0.format(P.Rmax)} km setara: bergabung ke kelompok terdekat (radius kelompok sesudah bergabung ≤ ${f0.format(P.Rmax)} km setara), atau mengambil anggota bukan basis dari kelompok berisi 3 titik atau lebih. Dipilih yang radiusnya paling kecil, diulang sampai tidak ada perubahan. Karena itu radius efektif kelompok berbeda-beda: kelompok di wilayah padat tetap ≤ ${f0.format(P.R)} km setara, kelompok di wilayah jarang lebih besar. Titik yang tetap sendiri tidak punya titik lain dalam ${f0.format(P.Rmax)} km setara.</p>` +
       `<p><b>5 · Penempatan.</b> Basis = titik dengan penyulang terbanyak di kelompok (dihitung ulang sesudah perluasan); di sinilah regu Operator Patroli ditempatkan.</p>` +
       `<p><b>6 · Personel (dikunci).</b> ${REGU} regu per shift per kelompok, ${ORANG} personel per regu, ${SHIFT} shift: personel = kelompok × ${ORANG} × ${SHIFT} = kelompok × ${PER}.</p>`;
-    drawMap(Ks);
+    drawMap(Ks.filter(okF));
   }
 
   function drawMap(Ks) {

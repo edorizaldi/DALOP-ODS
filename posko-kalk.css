@@ -76,3 +76,8 @@
 #posko .pk-rtab th.pk-pcmp { background: #EAF1F8; }
 #posko .pk-rtab th.pk-pgrp { text-align: center; border-bottom: 1px solid var(--color-border-line); }
 #posko p.ss-note.pk-pleg { max-width: none; }
+.pk-pfk { display: inline-flex; border: 1px solid var(--color-border-line); border-radius: 8px; overflow: hidden; }
+.pk-pfk button { all: unset; cursor: pointer; padding: 6px 10px; font-size: 12.5px; border-right: 1px solid var(--color-border-line); }
+.pk-pfk button:last-child { border-right: 0; } .pk-pfk button[aria-pressed="true"] { background: #1F3A5F; color: #fff; }
+.pk-pfk button:focus-visible { outline: 2px solid #1d5fa8; outline-offset: -2px; }
+.pk-pfar { background: #FDF3DC; border-radius: 3px; padding: 0 2px; }
