@@ -14,7 +14,7 @@
   const f0 = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
   const f1 = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const f2 = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const DEF = { R: 20, orang: 4, shift: 4, rasio: 4 };
+  const DEF = { R: 20, orang: 4, shift: 3, rasio: 4 };
   const FIELDS = [
     ['Pengelompokan', [['R', 'Radius kelompok (sama untuk semua wilayah)', 'km setara', 1]]],
     ['Regu Operator Patroli', [['orang', 'Personel per regu', 'orang', 1], ['shift', 'Shift per hari', 'shift', 1], ['rasio', 'Rasio patroli: titik per regu per shift', 'titik', 1]]],
