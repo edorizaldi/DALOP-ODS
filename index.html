@@ -17,7 +17,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 <link rel="stylesheet" href="hirarki-tab.css">
 <link rel="stylesheet" href="posko-tab.css?v=20261229d">
 <link rel="stylesheet" href="posko-kalk.css?v=20261209x">
-<link rel="stylesheet" href="posko-gmaps.css?v=20270102a">
+<link rel="stylesheet" href="posko-gmaps.css?v=20270102b">
 <link rel="stylesheet" href="workplan-tab.css">
 <link rel="stylesheet" href="gangguan-ps-tab.css?v=20261116ig">
 <link rel="stylesheet" href="hi-tab.css?v=20261229a">
@@ -28,7 +28,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 <link rel="stylesheet" href="filter-bar.css?v=20261229c">
 <link rel="stylesheet" href="lgp-tab.css?v=20261115d">
 <script src="d3.min.js"></script>
-<script src="config.js?v=20261129r"></script>
+<script src="config.js?v=20270102b"></script>
 <script src="role.js?v=20261129r"></script>
 <script src="bulanan.js"></script><script src="gangguan.js"></script><script src="gangguan_dupont.js"></script><script src="gangguan_ps.js"></script><script src="gangguan_anomali.js"></script><script src="peny_anomali.js"></script><script src="gangguan_up3.js"></script><script src="info_update.js"></script><script src="workplan.js"></script><script src="kc_bulanan.js"></script><script src="koordinat.js"></script><script src="kumulatif.js"></script><script src="laporan_harian.js"></script><script src="peny_bulanan.js"></script><script src="peny_profil.js"></script><script src="peta.js"></script><script src="gi_identitas.js"></script><script src="bencana.js"></script><script src="bencana_status.js"></script><script src="gi_tegangan.js"></script><script src="target.js"></script><script src="harian_latest.js"></script>
 <script src="shim-auth.js?v=20261103"></script>
@@ -1964,6 +1964,12 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
           <div class="pk-optleg" id="pk-gm-leg"></div>
         </div>
       </div>
+      <dialog class="pk-gm-dlg" id="pk-gm-dlg" aria-labelledby="pk-gm-dlg-h"><form id="pk-gm-form" autocomplete="off">
+        <h3 id="pk-gm-dlg-h">Hubungkan Google Maps</h3>
+        <label for="pk-gm-key">API key (Maps JavaScript API)</label><input type="password" id="pk-gm-key" autocomplete="off" required>
+        <p class="ss-note">Disimpan hanya di browser ini. Batasi key ke alamat dashboard di Google Cloud Console.</p>
+        <div><button type="submit" class="h-act h-act-primary">Hubungkan</button><button type="button" class="h-act" id="pk-gm-batal">Batal</button><button type="button" class="h-act" id="pk-gm-del" hidden>Hapus key</button></div>
+      </form></dialog>
       <section class="pk-pdata" aria-labelledby="pk-gm-cmp-h">
         <div class="pk-pdhead"><div><h3 id="pk-gm-cmp-h"></h3><span class="ss-note" id="pk-gm-cmp-sub"></span></div></div>
         <div class="pk-gm-cmp"><div class="pk-pdscroll"><table class="pk-pdt" id="pk-gm-cmp-t"><thead id="pk-gm-cmp-th"></thead><tbody id="pk-gm-cmp-tb"></tbody></table></div>
@@ -3247,7 +3253,7 @@ SSD.calc('up3_yoy', {
 <script src="bencana-posko.js?v=20261124"></script>
 <script src="bencana-tab.js?v=20261131"></script>
 <script src="posko-kalk.js?v=20261209x"></script>
-<script src="posko-gmaps.js?v=20270102a"></script>
+<script src="posko-gmaps.js?v=20270102b"></script>
 <script src="posko-tab.js?v=20270102a"></script>
 <script src="hi-tab.js?v=20261229a"></script>
 

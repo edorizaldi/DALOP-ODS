@@ -7,9 +7,9 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const f0 = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }), f1 = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), f2 = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const VER = '20270102a', LS = 30;
+  const VER = '20270102b', LS = 30;
   const S = { sk: 'mid', tab: 'baru', u: '', q: '', dq: '', sort: { k: 'uid', d: 1 }, lain: false };
-  let C = null, st = 0, map = null, base = null, layer = null, moves = [], anim = 0, key = '', items = [], marks = [];
+  let C = null, st = 0, map = null, moves = [], anim = 0, key = '', items = [], marks = [];
   const need = () => { if (window.__D && window.__D.posko_gmaps) return true; if (st) return false; st = 1; const s = document.createElement('script'); s.src = 'posko_gmaps.js?v=' + VER; s.onload = () => { st = 2; if (C) draw(C); }; s.onerror = () => { st = 0; s.remove(); $('pk-gm-msg').textContent = 'Gagal memuat posko_gmaps.js. Muat ulang halaman (Ctrl/Cmd + Shift + R).'; }; document.head.appendChild(s); return false; };
   const J = () => window.__D.posko_gmaps, sken = () => J().sken.find((x) => x.k === S.sk);
   const scope = () => S.u || C.uid, us = (u) => (u ? [u] : C.UIDS), nm = (u) => (u ? C.UNAME[u] : 'Sumkal');
@@ -69,27 +69,77 @@
   }
   const km = (x) => C.hv(pn(x.from).lat, pn(x.from).lon, x.lat, x.lon);
   const tip = (h, r) => `<b>${esc(h)}</b>` + r.filter(Boolean).map((t) => `<br>${esc(t)}`).join('');
+  // ---------- peta: Google Maps bila ada API key, selain itu Leaflet (peta dasar halaman Optimasi Posko) ----------
+  // key: gmapsKey di config.js (semua pembaca) atau yang ditempel di halaman ini (hanya browser itu). Key peta memang terlihat oleh pembaca,
+  // jadi wajib dibatasi ke alamat dashboard (HTTP referrer) dan ke Maps JavaScript API di Google Cloud Console.
+  const KS = 'pk-gmaps-key', cfgKey = () => ((window.SS_CONFIG || {}).gmapsKey || '').trim();
+  const locKey = () => { try { return localStorage.getItem(KS) || ''; } catch (e) { return ''; } }, setLoc = (v) => { try { if (v) localStorage.setItem(KS, v); else localStorage.removeItem(KS); } catch (e) { /* abaikan */ } };
+  const gKey = () => cfgKey() || locKey();
+  let gs = 0, gErr = '', lf = null, gg = null; // gs: 0 belum, 1 memuat, 2 siap, 3 gagal
+  const pane = (c) => { let e = $('pk-gm-map').querySelector('.' + c); if (!e) { e = document.createElement('div'); e.className = 'pk-gm-pane ' + c; $('pk-gm-map').appendChild(e); } return e; };
+  function gFail(msg) { gs = 3; gErr = msg; if (C) drawMap(); }
+  function needGoogle() {
+    if (!gKey() || gs === 3) return false; if (gs === 2) return true; if (gs === 1) return null; gs = 1;
+    const t = setTimeout(() => { if (gs === 1) gFail('Google Maps tidak bisa dimuat dari jaringan ini.'); }, 20000);
+    window.__pkGmReady = () => { clearTimeout(t); if (gs !== 1) return; gs = 2; drawMap(); };
+    const old = window.gm_authFailure; window.gm_authFailure = () => { clearTimeout(t); gFail('Google menolak API key. Periksa Maps JavaScript API, penagihan, dan pembatasan alamat website.'); if (old) old(); };
+    const s = document.createElement('script'); s.async = true; s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(gKey())}&v=weekly&loading=async&language=id&region=ID&callback=__pkGmReady`;
+    s.onerror = () => { clearTimeout(t); gFail('Google Maps tidak bisa dimuat dari jaringan ini.'); }; document.head.appendChild(s); return null;
+  }
+  // kedua peta punya fungsi yang sama: clear, dot(posisi, kelas, tooltip, lapisan), line, fit(titik, zoom maks), view(posisi, zoom), resize
+  function leafletMap() {
+    if (!C.needLeaflet()) return null; const L = window.L;
+    if (!lf) {
+      const m = L.map(pane('pk-gm-lf'), { zoomSnap: 0.25, zoomDelta: 0.5, minZoom: 4, maxZoom: 16 }).setView([-0.8, 107], 5); L.control.scale({ position: 'bottomleft', imperial: false }).addTo(m); m.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
+      const g = L.layerGroup().addTo(m); let base = null;
+      lf = { k: 'lf', base() { const bk = C.base(), b = C.BASE[bk] || C.BASE.abu; if (base && base._b === bk) return; if (base) m.removeLayer(base); base = L.tileLayer(b.u, { attribution: b.a, maxZoom: 18, maxNativeZoom: b.max, crossOrigin: true }).addTo(m); base._b = bk; },
+        clear: () => g.clearLayers(), resize: () => m.invalidateSize(),
+        dot(a, c, t, z) { const k = L.marker(a, { icon: L.divIcon({ className: 'pk-gd ' + c, html: '<i></i>', iconSize: [16, 16] }), interactive: !!t, keyboard: false, zIndexOffset: z * 1000 }).addTo(g); if (t) k.bindTooltip(t, { direction: 'top', offset: [0, -8] }); return { move: (p) => k.setLatLng(p), tip: () => k.openTooltip() }; },
+        line: (a, b) => L.polyline([a, b], { color: '#7B3FC4', weight: 2, opacity: 0.85, dashArray: '6 6', interactive: false }).addTo(g),
+        fit: (p, z, pad) => m.fitBounds(L.latLngBounds(p), { padding: [pad, pad], maxZoom: z }), view: (p, z) => m.setView(p, z) };
+    }
+    lf.base(); return lf;
+  }
+  function googleMap() {
+    if (gg) return gg; const M = window.google.maps, el = pane('pk-gm-gg'); const ll = (p) => new M.LatLng(p[0], p[1]);
+    const m = new M.Map(el, { center: { lat: -0.8, lng: 107 }, zoom: 5, minZoom: 4, maxZoom: 20, mapTypeControl: true, streetViewControl: true, fullscreenControl: true, scaleControl: true, clickableIcons: false, gestureHandling: 'greedy', styles: [{ featureType: 'poi', stylers: [{ visibility: 'off' }] }, { featureType: 'transit', stylers: [{ visibility: 'off' }] }] });
+    const tp = document.createElement('div'); tp.className = 'pk-gtip'; let all = [], open = null;
+    class Dot extends M.OverlayView {
+      constructor(p, c, t, z) { super(); this.p = p; this.t = t; const e = (this.e = document.createElement('div')); e.className = 'pk-gd pk-gg ' + c; e.style.zIndex = z; e.innerHTML = '<i></i>'; if (t) { e.addEventListener('mouseenter', () => this.tip()); e.addEventListener('mouseleave', () => this.untip()); e.addEventListener('click', () => this.tip()); } else e.style.pointerEvents = 'none'; }
+      onAdd() { this.getPanes().overlayMouseTarget.appendChild(this.e); }
+      draw() { const q = this.getProjection(); if (!q) return; const x = q.fromLatLngToDivPixel(ll(this.p)); if (!x) return; this.e.style.transform = `translate(${x.x - 8}px,${x.y - 8}px)`; if (open === this) { tp.style.left = x.x + 'px'; tp.style.top = x.y - 12 + 'px'; } }
+      onRemove() { this.e.remove(); if (open === this) this.untip(); }
+      tip() { if (!this.getPanes()) return; open = this; tp.innerHTML = this.t; this.getPanes().floatPane.appendChild(tp); this.draw(); }
+      untip() { if (open === this) open = null; tp.remove(); }
+      move(p) { this.p = p; this.draw(); }
+    }
+    gg = { k: 'gg', clear() { all.forEach((o) => o.setMap(null)); all = []; }, resize() { /* Google Maps menyesuaikan ukuran sendiri */ },
+      dot(a, c, t, z) { const d = new Dot(a, c, t, z); d.setMap(m); all.push(d); return d; },
+      line(a, b) { const l = new M.Polyline({ path: [ll(a), ll(b)], clickable: false, strokeOpacity: 0, icons: [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: 0.85, strokeColor: '#7B3FC4', strokeWeight: 2, scale: 3 }, offset: '0', repeat: '12px' }], map: m }); all.push(l); return l; },
+      fit(p, z, pad) { const b = new M.LatLngBounds(); p.forEach((x) => b.extend(ll(x))); m.setOptions({ maxZoom: z }); m.fitBounds(b, pad); M.event.addListenerOnce(m, 'idle', () => m.setOptions({ maxZoom: 20 })); }, view(p, z) { m.setCenter(ll(p)); m.setZoom(z); } };
+    return gg;
+  }
   function drawMap() {
-    if ($('pk-gm-wrap').hidden || !C.needLeaflet()) return; const L = window.L;
-    if (!map) { map = L.map($('pk-gm-map'), { zoomSnap: 0.25, zoomDelta: 0.5, minZoom: 4, maxZoom: 16 }).setView([-0.8, 107], 5); L.control.scale({ position: 'bottomleft', imperial: false }).addTo(map); map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>'); layer = L.layerGroup().addTo(map); }
-    const bk = C.base(), b0 = C.BASE[bk] || C.BASE.abu; if (!base || base._b !== bk) { if (base) map.removeLayer(base); base = L.tileLayer(b0.u, { attribution: b0.a, maxZoom: 18, maxNativeZoom: b0.max, crossOrigin: true }).addTo(map); base._b = bk; }
-    map.invalidateSize(); layer.clearLayers(); moves = []; marks = []; const pts = [], u = scope();
-    if (S.lain) C.poskoSesudah(C.D, C.O).L.filter((x) => x.src !== 'ada' && (!u || x.uid === u) && (S.tab === 'baru') === (x.src === 'baru')).forEach((x) => { pts.push([x.lat, x.lon]);
-      L.circleMarker([x.lat, x.lon], { radius: 6.5, color: '#0B7A75', weight: 2, fillColor: '#fff', fillOpacity: 0.35 }).bindTooltip(tip(`Optimasi Posko: ${x.src === 'baru' ? 'posko baru' : 'tujuan relokasi'}`, [C.UNAME[x.uid], x.pi >= 0 ? 'dari ' + pn(x.pi).nama : '']), { direction: 'top', offset: [0, -6] }).addTo(layer); });
+    if ($('pk-gm-wrap').hidden) return; const ok = needGoogle(); legend(); if (ok === null) return; // menunggu Google Maps
+    const nx = ok ? googleMap() : leafletMap(); if (!nx) return; if (map !== nx) { if (map) map.clear(); map = nx; key = ''; const o = $('pk-gm-map').querySelector(nx.k === 'gg' ? '.pk-gm-lf' : '.pk-gm-gg'); if (o) o.hidden = true; pane('pk-gm-' + nx.k).hidden = false; }
+    map.resize(); map.clear(); moves = []; marks = []; const pts = [], u = scope();
+    if (S.lain) C.poskoSesudah(C.D, C.O).L.filter((x) => x.src !== 'ada' && (!u || x.uid === u) && (S.tab === 'baru') === (x.src === 'baru')).forEach((x) => { pts.push([x.lat, x.lon]); map.dot([x.lat, x.lon], 'd-opt', tip(`Optimasi Posko: ${x.src === 'baru' ? 'posko baru' : 'tujuan relokasi'}`, [C.UNAME[x.uid], x.pi >= 0 ? 'dari ' + pn(x.pi).nama : '']), 1); });
     items.forEach((x) => { const b = [x.lat, x.lon]; pts.push(b); const rows = [`${C.UNAME[x.uid]} · ${x.kab}`, `melayani ${f0.format(x.n)} gardu, rata-rata ${f1.format(x.t)} menit`, `± ${f1.format(x.wo)} laporan gangguan per hari`, x.est > 0 ? `${f0.format(x.est * 100)}% gardunya memakai waktu perkiraan` : ''];
-      if (x.from < 0) { marks.push(L.circleMarker(b, { radius: 6, color: '#fff', weight: 1.5, fillColor: '#E8791A', fillOpacity: 1 }).bindTooltip(tip('Posko baru', rows), { direction: 'top', offset: [0, -8] }).addTo(layer)); return; }
-      const p = pn(x.from), a = [p.lat, p.lon]; pts.push(a);
-      L.polyline([a, b], { className: 'pk-mvline', color: '#7B3FC4', weight: 2, opacity: 0.85, dashArray: '6 6', interactive: false }).addTo(layer);
-      L.marker(b, { icon: L.divIcon({ className: 'pk-mvdest', html: '<i></i>', iconSize: [16, 16] }), keyboard: false }).bindTooltip(tip('Tujuan relokasi', [...rows, `${f1.format(km(x))} km dari ${p.nama}${x.laut ? ' (beda pulau)' : ''}`]), { direction: 'top', offset: [0, -6] }).addTo(layer);
-      marks.push(L.circleMarker(a, { radius: 5, color: '#14325F', weight: 1.5, fillColor: '#fff', fillOpacity: 1 }).bindTooltip(tip(p.nama, [`${C.UNAME[p.uid]} · ${p.ulp || '–'}`, `sebelum optimasi melayani ${f0.format(J().load0[p.i])} gardu`, `dipindah ${f1.format(km(x))} km ke ${x.kab}`]), { direction: 'top', offset: [0, -4] }).addTo(layer));
-      moves.push({ mv: L.marker(a, { icon: L.divIcon({ className: 'pk-mvdot', html: '<i></i>', iconSize: [14, 14] }), interactive: false, keyboard: false, zIndexOffset: 500 }).addTo(layer), a, b }); });
-    const k = [S.sk, S.tab, u, S.q].join('|'); if (k !== key) { key = k; if (pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [24, 24], maxZoom: 10 }); }
-    $('pk-gm-leg').innerHTML = (S.tab === 'baru' ? '<span><i class="lg-blink"></i>Posko baru</span>' : '<span><i class="lg-from"></i>Lokasi posko saat ini</span><span><i class="lg-mv"></i>Arah relokasi</span><span><i class="lg-to"></i>Lokasi tujuan</span>') + `<label class="pk-gm-ov"><input type="checkbox" id="pk-gm-lain"${S.lain ? ' checked' : ''}> <i class="lg-gmo"></i>Tampilkan lokasi dari Optimasi Posko</label>`;
+      if (x.from < 0) { marks.push(map.dot(b, 'd-baru', tip('Posko baru', rows), 3)); return; }
+      const p = pn(x.from), a = [p.lat, p.lon]; pts.push(a); map.line(a, b);
+      map.dot(b, 'd-tuju', tip('Tujuan relokasi', [...rows, `${f1.format(km(x))} km dari ${p.nama}${x.laut ? ' (beda pulau)' : ''}`]), 2);
+      marks.push(map.dot(a, 'd-asal', tip(p.nama, [`${C.UNAME[p.uid]} · ${p.ulp || '–'}`, `sebelum optimasi melayani ${f0.format(J().load0[p.i])} gardu`, `dipindah ${f1.format(km(x))} km ke ${x.kab}`]), 3));
+      moves.push({ mv: map.dot(a, 'd-gerak', '', 4), a, b }); });
+    const k = [S.sk, S.tab, u, S.q].join('|'); if (k !== key) { key = k; if (pts.length) map.fit(pts, 10, 24); }
     if (moves.length && !anim && !matchMedia('(prefers-reduced-motion: reduce)').matches) anim = requestAnimationFrame(step);
+  }
+  function legend() {
+    const g = gs === 2 && gKey(); $('pk-gm-leg').innerHTML = (S.tab === 'baru' ? '<span><i class="lg-blink"></i>Posko baru</span>' : '<span><i class="lg-from"></i>Lokasi posko saat ini</span><span><i class="lg-mv"></i>Arah relokasi</span><span><i class="lg-to"></i>Lokasi tujuan</span>') + `<label class="pk-gm-ov"><input type="checkbox" id="pk-gm-lain"${S.lain ? ' checked' : ''}> <i class="lg-gmo"></i>Tampilkan lokasi dari Optimasi Posko</label>` +
+      (gs === 1 ? '<span>Memuat Google Maps…</span>' : cfgKey() && g ? '' : `<button type="button" class="pk-gm-link" id="pk-gm-con">${g ? 'Ganti API key' : 'Hubungkan Google Maps'}</button>`) + (gs === 3 ? `<span class="pk-gm-err" role="alert">${esc(gErr)}</span>` : '');
   }
   function step(ts) {
     if (!moves.length || $('pk-gm-wrap').hidden || $('posko').hidden) { anim = 0; return; } const T = 2400, P = 700, f = Math.min(1, (ts % (T + P)) / T), e = f < 0.5 ? 2 * f * f : 1 - (-2 * f + 2) ** 2 / 2;
-    moves.forEach(({ mv, a, b }) => mv.setLatLng([a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e])); anim = requestAnimationFrame(step);
+    moves.forEach(({ mv, a, b }) => mv.move([a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e])); anim = requestAnimationFrame(step);
   }
 
   // ---------- komparasi ----------
@@ -139,16 +189,22 @@
   }
   const re = () => C && draw(C);
   const W = $('pk-gm-wrap'); if (!W) return;
+  const dl = $('pk-gm-dlg');
   const act = (e) => { const t = e.target; let b;
+    if (t.id === 'pk-gm-con') { $('pk-gm-key').value = ''; $('pk-gm-del').hidden = !locKey(); dl.showModal(); return 1; }
+    if (t.id === 'pk-gm-batal') { dl.close(); return 1; }
+    if (t.id === 'pk-gm-del') { setLoc(''); location.reload(); return 1; }
     if ((b = t.closest('button[data-gt]'))) { S.tab = b.dataset.gt; drawList(); drawMap(); return 1; }
     if ((b = t.closest('tr[data-gu]'))) { S.u = S.u === b.dataset.gu ? '' : b.dataset.gu; re(); return 1; }
     if ((b = t.closest('th[data-sk]'))) { const k = b.dataset.sk, o = S.sort; S.sort = { k, d: o.k === k ? -o.d : ['uid', 'nama', 'ulp'].includes(k) ? 1 : -1 }; drawDet(); return 1; }
-    if ((b = t.closest('tr[data-gi]')) && map) { const i = +b.dataset.gi, x = items[i]; map.fitBounds(window.L.latLngBounds(x.from >= 0 ? [[x.lat, x.lon], [pn(x.from).lat, pn(x.from).lon]] : [[x.lat, x.lon]]), { padding: [60, 60], maxZoom: 11 }); setTimeout(() => marks[i] && marks[i].openTooltip(), 450); $('pk-gm-tbody').querySelectorAll('tr.sel').forEach((r) => r.classList.remove('sel')); b.classList.add('sel'); return 1; }
-    if ((b = t.closest('tr[data-ll]')) && map) { map.setView(b.dataset.ll.split(',').map(Number), 12); $('pk-gm-map').scrollIntoView({ behavior: 'smooth', block: 'center' }); return 1; } };
+    if ((b = t.closest('tr[data-gi]')) && map) { const i = +b.dataset.gi, x = items[i]; map.fit(x.from >= 0 ? [[x.lat, x.lon], [pn(x.from).lat, pn(x.from).lon]] : [[x.lat, x.lon]], 11, 60); setTimeout(() => marks[i] && marks[i].tip(), 450); $('pk-gm-tbody').querySelectorAll('tr.sel').forEach((r) => r.classList.remove('sel')); b.classList.add('sel'); return 1; }
+    if ((b = t.closest('tr[data-ll]')) && map) { map.view(b.dataset.ll.split(',').map(Number), 12); $('pk-gm-map').scrollIntoView({ behavior: 'smooth', block: 'center' }); return 1; } };
   W.addEventListener('click', act);
+  // key baru: Google Maps hanya bisa dimuat sekali per halaman, jadi halaman dimuat ulang bila sudah pernah dicoba
+  $('pk-gm-form').addEventListener('submit', (e) => { e.preventDefault(); const v = $('pk-gm-key').value.trim(); if (!v) return; setLoc(v); $('pk-gm-key').value = ''; dl.close(); if (gs) location.reload(); else drawMap(); });
   W.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr,th') && act(e)) e.preventDefault(); });
   W.addEventListener('change', (e) => { if (e.target.id === 'pk-gm-sk') { S.sk = e.target.value; re(); } if (e.target.id === 'pk-gm-lain') { S.lain = e.target.checked; drawMap(); } });
   $('pk-gm-q').addEventListener('input', (e) => { S.q = e.target.value.trim(); drawList(); drawMap(); });
   $('pk-gm-det-q').addEventListener('input', (e) => { S.dq = e.target.value.trim(); drawDet(); });
-  window.poskoGmaps = { draw, resize: () => { if (map) map.invalidateSize(); } };
+  window.poskoGmaps = { draw, resize: () => { if (map) map.resize(); } };
 })();
