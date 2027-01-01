@@ -1,5 +1,5 @@
 /* Optimasi by Google Maps: memakai gaya halaman Optimasi Posko (posko-tab.css), di sini hanya tambahannya */
-#posko .pk-ohero #pk-gm-sum{grid-template-columns:repeat(6,minmax(0,1fr))}
+#posko .pk-ohero #pk-gm-sum{grid-template-columns:repeat(7,minmax(0,1fr))}
 #posko .pk-ohero #pk-gm-sum .pk-k>span{min-height:2.6em;display:block}
 @media (max-width:72rem){#posko .pk-ohero #pk-gm-sum{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:40rem){#posko .pk-ohero #pk-gm-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -42,3 +42,10 @@
 .pk-gm-dlg label{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
 .pk-gm-dlg input{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #c9d3df;border-radius:8px;font:inherit}
 .pk-gm-dlg form>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pk-gd.d-hot i{width:13px;height:13px;background:#C0392B;border:1.5px solid #fff;box-shadow:0 0 2px #0006}
+.pk-gd.d-lis i{width:7px;height:7px;background:#2F7D3B;border:1px solid #fff}
+.pk-gd.d-pb i{width:8px;height:8px;border-radius:1px;background:#1E3A5F;border:1px solid #fff}
+.pk-gd.d-no i{background:#C0392B}
+#posko .pk-optleg .lg-hot{background:#C0392B}
+#posko .pk-optleg .lg-lis{width:8px;height:8px;background:#2F7D3B}
+#posko .pk-optleg .lg-pb{width:8px;height:8px;border-radius:1px;background:#1E3A5F;margin-left:4px}
