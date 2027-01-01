@@ -1,0 +1,23 @@
+/* Optimasi by Google Maps: memakai gaya halaman Optimasi Posko (posko-tab.css), di sini hanya tambahannya */
+#posko .pk-ohero #pk-gm-sum{grid-template-columns:repeat(6,minmax(0,1fr))}
+#posko .pk-ohero #pk-gm-sum .pk-k>span{min-height:2.6em;display:block}
+@media (max-width:72rem){#posko .pk-ohero #pk-gm-sum{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:40rem){#posko .pk-ohero #pk-gm-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#posko .pk-optleg .lg-gmo{background:#fff;border:2px solid #0B7A75}
+#posko .pk-gm-ov{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+#posko .pk-gm-ov i{margin-right:1px}
+#posko .pk-gm-cmp{display:grid;grid-template-columns:minmax(24rem,2fr) minmax(0,3fr);gap:18px;align-items:start}
+#posko .pk-gm-cmp>*,#posko .pk-gm-kal>*{min-width:0}
+#posko .pk-gm-cmp .pk-pdscroll{max-height:none}
+#posko #pk-gm-cu th{cursor:default;position:static}
+#posko #pk-gm-cu thead tr:first-child th:not([rowspan]){text-align:center;border-left:1px solid #dfe5ec}
+#posko #pk-gm-cu .pk-gl,#posko #pk-gm-cu thead tr:last-child th:nth-child(odd){border-left:1px solid #dfe5ec}
+#posko #pk-gm-cu tr.pk-tot td{background:#f4f7fb;font-weight:600}
+#posko #pk-gm-cu tr.sel td{background:color-mix(in srgb,#2B6CB0 12%,transparent)}
+#posko #pk-gm-cmp-t tbody tr,#posko #pk-gm-kal-t tbody tr{cursor:default}
+#posko #pk-gm-cmp-t th,#posko #pk-gm-kal-t th{cursor:default}
+#posko #pk-gm-det .pk-pdt{min-width:70rem}
+#posko .pk-gm-kal{display:grid;grid-template-columns:minmax(22rem,2fr) minmax(0,3fr);gap:24px;align-items:center}
+#posko .pk-gm-kal p{margin:0;font-size:13.5px;line-height:1.6}
+@media (max-width:72rem){#posko .pk-gm-cmp,#posko .pk-gm-kal{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:60rem){#posko #pk-gm-wrap .pk-ohero{display:block}#posko #pk-gm-wrap .pk-kpi{margin-top:10px}#posko #pk-gm-wrap .pk-mapcard.pk-3col.pk-o3{grid-template-columns:minmax(0,1fr);height:auto!important}#posko #pk-gm-wrap .pk-optmap{height:420px;flex:none}#posko #pk-gm-wrap .pk-kabin{position:static}#posko #pk-gm-wrap .pk-kabscroll{max-height:26rem}#posko #pk-gm-wrap .pk-optleg{position:static;margin-top:6px}}

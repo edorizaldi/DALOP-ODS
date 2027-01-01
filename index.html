@@ -17,6 +17,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
 <link rel="stylesheet" href="hirarki-tab.css">
 <link rel="stylesheet" href="posko-tab.css?v=20261229d">
 <link rel="stylesheet" href="posko-kalk.css?v=20261209x">
+<link rel="stylesheet" href="posko-gmaps.css?v=20270102a">
 <link rel="stylesheet" href="workplan-tab.css">
 <link rel="stylesheet" href="gangguan-ps-tab.css?v=20261116ig">
 <link rel="stylesheet" href="hi-tab.css?v=20261229a">
@@ -1819,7 +1820,7 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
   </section>
   <section class="ss-sec" id="posko" data-tab="posko" hidden>
     <nav class="pk-subtabs" id="pk-subtabs" aria-label="Sub halaman posko"><div role="tablist">
-      <button type="button" role="tab" data-pv="pantau" aria-selected="true">Pemantauan Posko</button><button type="button" role="tab" data-pv="opt" aria-selected="false">Optimasi Posko</button><button type="button" role="tab" data-pv="flow" aria-selected="false">Flowchart Skema Optimasi</button><button type="button" role="tab" data-pv="kalk" aria-selected="false">Kalkulator Yantek</button>
+      <button type="button" role="tab" data-pv="pantau" aria-selected="true">Pemantauan Posko</button><button type="button" role="tab" data-pv="opt" aria-selected="false">Optimasi Posko</button><button type="button" role="tab" data-pv="gmaps" aria-selected="false">Optimasi by Google Maps</button><button type="button" role="tab" data-pv="flow" aria-selected="false">Flowchart Skema Optimasi</button><button type="button" role="tab" data-pv="kalk" aria-selected="false">Kalkulator Yantek</button>
     </div></nav>
     <header class="ss-hero pk-hero">
       <div class="ss-hero-main">
@@ -1931,6 +1932,50 @@ body{background:#fff;color:var(--color-fg);font-family:var(--font-anthropic-sans
         <div class="pk-pdhead"><div><h3 id="pk-oaset-h">Rekap penambahan yantek GI dan pembangkit per UID</h3><span class="ss-note" id="pk-oaset-sub"></span></div></div>
         <div class="pk-pdscroll"><table class="pk-pdt pk-oaset-t"><thead id="pk-oaset-th"></thead><tbody id="pk-oaset-tb"></tbody></table></div>
         <p class="ss-note pk-as-note" id="pk-oaset-note"></p>
+      </section>
+    </div>
+    <div class="pk-optview" id="pk-gm-wrap" hidden>
+      <header class="ss-hero pk-hero pk-ohero">
+        <div class="ss-hero-main">
+          <h1 class="ss-title">Optimasi by Google Maps</h1>
+          <div class="pk-ocontrols"><label class="pk-sel" data-pop="Semua skenario memakai batas 300 gardu per posko dan maksimal 30 posko baru. Bedanya jumlah posko yang direlokasi: makin banyak relokasi, makin sedikit gardu di luar radius.">Skenario <select id="pk-gm-sk"><option value="min">Relokasi paling sedikit</option><option value="mid" selected>Relokasi sedang</option><option value="max">Jangkauan maksimum</option></select></label></div>
+        </div>
+        <div class="pk-kpi" id="pk-gm-sum" aria-label="Kondisi sesudah optimasi dibanding sebelum"></div>
+      </header>
+      <p class="ss-note" id="pk-gm-msg" role="status"></p>
+      <div class="pk-mapcard pk-3col pk-o3">
+        <aside class="pk-ouid">
+          <div class="pk-uh"><b>Optimasi per UID</b><span>klik UID untuk menyaring</span></div>
+          <div class="pk-tblscroll pk-optuid"><table class="pk-tbl"><tbody id="pk-gm-uid"></tbody></table></div>
+        </aside>
+        <section class="pk-kabside" aria-label="Detail optimasi by Google Maps">
+          <div class="pk-kabin">
+            <div class="ss-chips pk-optcats" id="pk-gm-cats" role="group" aria-label="Jenis lokasi"></div>
+            <div class="pk-tblhead">
+              <h2 id="pk-gm-h"></h2>
+              <input type="search" id="pk-gm-q" class="pk-search" placeholder="Cari posko, kab/kota atau UID" aria-label="Cari di daftar lokasi">
+              <span class="ss-note" id="pk-gm-count"></span>
+            </div>
+            <div class="pk-tblscroll pk-kabscroll"><table class="pk-tbl pk-kabtbl pk-otbl"><thead id="pk-gm-thead"></thead><tbody id="pk-gm-tbody"></tbody></table></div>
+          </div>
+        </section>
+        <div class="pk-mapcol">
+          <div class="pk-optmap" id="pk-gm-map" role="region" aria-label="Peta optimasi by Google Maps"></div>
+          <div class="pk-optleg" id="pk-gm-leg"></div>
+        </div>
+      </div>
+      <section class="pk-pdata" aria-labelledby="pk-gm-cmp-h">
+        <div class="pk-pdhead"><div><h3 id="pk-gm-cmp-h"></h3><span class="ss-note" id="pk-gm-cmp-sub"></span></div></div>
+        <div class="pk-gm-cmp"><div class="pk-pdscroll"><table class="pk-pdt" id="pk-gm-cmp-t"><thead id="pk-gm-cmp-th"></thead><tbody id="pk-gm-cmp-tb"></tbody></table></div>
+          <div class="pk-pdscroll"><table class="pk-pdt" id="pk-gm-cu"><thead id="pk-gm-cu-th"></thead><tbody id="pk-gm-cu-tb"></tbody></table></div></div>
+      </section>
+      <section class="pk-pdata" id="pk-gm-det" aria-labelledby="pk-gm-det-h">
+        <div class="pk-pdhead"><div><h3 id="pk-gm-det-h"></h3><span class="ss-note" id="pk-gm-det-sub"></span></div><input type="search" id="pk-gm-det-q" placeholder="Cari posko, UP3, ULP atau status" aria-label="Cari detail posko"></div>
+        <div class="pk-pdscroll"><table class="pk-pdt"><thead id="pk-gm-det-th"></thead><tbody id="pk-gm-det-tb"></tbody></table></div>
+      </section>
+      <section class="pk-pdata" aria-labelledby="pk-gm-kal-h">
+        <div class="pk-pdhead"><div><h3 id="pk-gm-kal-h">Kalibrasi waktu tempuh dengan Google Maps</h3><span class="ss-note" id="pk-gm-kal-sub"></span></div></div>
+        <div class="pk-gm-kal"><div class="pk-pdscroll"><table class="pk-pdt" id="pk-gm-kal-t"><thead id="pk-gm-kal-th"></thead><tbody id="pk-gm-kal-tb"></tbody></table></div><p id="pk-gm-kal-p"></p></div>
       </section>
     </div>
   </section>
@@ -3202,7 +3247,8 @@ SSD.calc('up3_yoy', {
 <script src="bencana-posko.js?v=20261124"></script>
 <script src="bencana-tab.js?v=20261131"></script>
 <script src="posko-kalk.js?v=20261209x"></script>
-<script src="posko-tab.js?v=20261229d"></script>
+<script src="posko-gmaps.js?v=20270102a"></script>
+<script src="posko-tab.js?v=20270102a"></script>
 <script src="hi-tab.js?v=20261229a"></script>
 
 <script>
