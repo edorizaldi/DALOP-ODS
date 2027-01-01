@@ -7,7 +7,7 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const f0 = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }), f1 = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), f2 = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const VER = '20270102c', LS = 30;
+  const VER = '20270102d', LS = 30;
   const S = { sk: 'semua', tab: 'baru', u: '', q: '', dq: '', sort: { k: 'uid', d: 1 }, lain: false, titik: false };
   let C = null, st = 0, map = null, moves = [], anim = 0, key = '', items = [], marks = [];
   const need = () => { if (window.__D && window.__D.posko_gmaps) return true; if (st) return false; st = 1; const s = document.createElement('script'); s.src = 'posko_gmaps.js?v=' + VER; s.onload = () => { st = 2; if (C) draw(C); }; s.onerror = () => { st = 0; s.remove(); $('pk-gm-msg').textContent = 'Gagal memuat posko_gmaps.js. Muat ulang halaman (Ctrl/Cmd + Shift + R).'; }; document.head.appendChild(s); return false; };
@@ -195,7 +195,7 @@
     const RD = { Padat: '15 km', Sedang: '20 km', Jarang: '30 km', 'Sangat jarang': '40 km' };
     $('pk-gm-kal-tb').innerHTML = J().kal.map((x) => `<tr><td><b>${x[0]}</b> <span class="pk-muted">radius ${RD[x[0]]}</span></td><td class="num">× ${f2.format(x[3])}</td><td class="num">× ${f2.format(x[6])}</td></tr>`).join('');
     const fu = C.UIDS.map((u) => [u, J().fu[u]]).sort((a, b) => a[1] - b[1]);
-    $('pk-gm-kal-p').innerHTML = `Waktu tempuh <i>t</i> = <i>t</i><sub>model</sub> × <i>k</i> × <i>u</i>, dengan <i>k</i> = median rasio waktu Google Maps ÷ model di tabel ini dan <i>u</i> = koreksi UID, dari ${f2.format(fu[0][1])} (${esc(C.UNAME[fu[0][0]])}) sampai ${f2.format(fu[9][1])} (${esc(C.UNAME[fu[9][0]])}). Waktu perkiraan dipakai bila tidak ada data rute jalan, terutama di lokasi baru. Koreksi berlaku per kelompok, sehingga waktu satu gardu tertentu masih bisa berbeda. Hasil ini usulan awal untuk dikaji; akses jalan dan lahan di lokasi baru belum diperiksa.`;
+    $('pk-gm-kal-p').innerHTML = `Waktu tempuh <i>t</i> = <i>t</i><sub>model</sub> × <i>k</i> × <i>u</i>, dengan <i>k</i> = median rasio waktu Google Maps ÷ model di tabel ini dan <i>u</i> = koreksi UID, dari ${f2.format(fu[0][1])} (${esc(C.UNAME[fu[0][0]])}) sampai ${f2.format(fu[9][1])} (${esc(C.UNAME[fu[9][0]])}). Waktu model dihitung lewat jalan, sungai dan penyeberangan OpenStreetMap (${J().osm}), termasuk dari lokasi baru yang diletakkan di jalan terpetakan; ${f0.format(sken().perk)} gardu masih perkiraan karena jalannya tidak ada di peta. Untuk 422 gardu yang lebih dari 2 km dari jalan terpetakan, bagian dari gardu ke jalan dihitung garis lurus 15 km per jam. Kolom waktu perkiraan dipakai untuk lokasi relokasi Optimasi Posko yang belum punya data rute. Koreksi berlaku per kelompok, sehingga waktu satu gardu tertentu masih bisa berbeda. Hasil ini usulan awal untuk dikaji; akses jalan dan lahan di lokasi baru belum diperiksa.`;
   }
   function draw(ctx) {
     C = ctx; if ($('pk-gm-wrap').hidden) return; if (!need()) { $('pk-gm-msg').textContent = 'Memuat hasil optimasi Google Maps…'; return; } $('pk-gm-msg').textContent = '';
