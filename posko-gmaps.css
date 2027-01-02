@@ -1,0 +1,51 @@
+/* Optimasi by Google Maps: memakai gaya halaman Optimasi Posko (posko-tab.css), di sini hanya tambahannya */
+#posko .pk-ohero #pk-gm-sum{grid-template-columns:repeat(7,minmax(0,1fr))}
+#posko .pk-ohero #pk-gm-sum .pk-k>span{min-height:2.6em;display:block}
+@media (max-width:72rem){#posko .pk-ohero #pk-gm-sum{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:40rem){#posko .pk-ohero #pk-gm-sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#posko .pk-optleg .lg-gmo{background:#fff;border:2px solid #0B7A75}
+#posko .pk-gm-ov{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+#posko .pk-gm-ov i{margin-right:1px}
+#posko .pk-gm-cmp{display:grid;grid-template-columns:minmax(24rem,2fr) minmax(0,3fr);gap:18px;align-items:start}
+#posko .pk-gm-cmp>*,#posko .pk-gm-kal>*{min-width:0}
+#posko .pk-gm-cmp .pk-pdscroll{max-height:none}
+#posko #pk-gm-cu th{cursor:default;position:static}
+#posko #pk-gm-cu thead tr:first-child th:not([rowspan]){text-align:center;border-left:1px solid #dfe5ec}
+#posko #pk-gm-cu .pk-gl,#posko #pk-gm-cu thead tr:last-child th:nth-child(odd){border-left:1px solid #dfe5ec}
+#posko #pk-gm-cu tr.pk-tot td{background:#f4f7fb;font-weight:600}
+#posko #pk-gm-cu tr.sel td{background:color-mix(in srgb,#2B6CB0 12%,transparent)}
+#posko #pk-gm-cmp-t tbody tr,#posko #pk-gm-kal-t tbody tr{cursor:default}
+#posko #pk-gm-cmp-t th,#posko #pk-gm-kal-t th{cursor:default}
+#posko #pk-gm-det .pk-pdt{min-width:70rem}
+#posko .pk-gm-kal{display:grid;grid-template-columns:minmax(22rem,2fr) minmax(0,3fr);gap:24px;align-items:center}
+#posko .pk-gm-kal p{margin:0;font-size:13.5px;line-height:1.6}
+@media (max-width:72rem){#posko .pk-gm-cmp,#posko .pk-gm-kal{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:60rem){#posko #pk-gm-wrap .pk-ohero{display:block}#posko #pk-gm-wrap .pk-kpi{margin-top:10px}#posko #pk-gm-wrap .pk-mapcard.pk-3col.pk-o3{grid-template-columns:minmax(0,1fr);height:auto!important}#posko #pk-gm-wrap .pk-optmap{height:420px;flex:none}#posko #pk-gm-wrap .pk-kabin{position:static}#posko #pk-gm-wrap .pk-kabscroll{max-height:26rem}#posko #pk-gm-wrap .pk-optleg{position:static;margin-top:6px}}
+/* peta: panel Google Maps dan Leaflet, titik dipakai bersama */
+#posko #pk-gm-map .pk-gm-pane{position:absolute;inset:0}
+#posko #pk-gm-map .pk-gm-pane[hidden]{display:none}
+.pk-gd{display:grid;place-items:center;width:16px;height:16px}
+.pk-gd.pk-gg{position:absolute;left:0;top:0;cursor:pointer}
+.pk-gd i{box-sizing:border-box;display:block;border-radius:50%}
+.pk-gd.d-baru i{width:14px;height:14px;background:#E8791A;border:1.5px solid #fff;box-shadow:0 0 2px #0006}
+.pk-gd.d-asal i{width:11px;height:11px;background:#fff;border:1.5px solid #14325F}
+.pk-gd.d-tuju i{width:13px;height:13px;background:#fff;border:2.5px solid #7B3FC4}
+.pk-gd.d-gerak i{width:13px;height:13px;background:#7B3FC4;border:2px solid #fff;box-shadow:0 0 0 3px #7B3FC433}
+.pk-gd.d-opt i{width:15px;height:15px;background:#ffffff59;border:2px solid #0B7A75}
+.pk-gtip{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#1b1f17;border:1px solid #cfd6de;border-radius:6px;padding:6px 8px;z-index:10;font-size:12px;line-height:1.45;white-space:nowrap;box-shadow:0 1px 4px #0003;pointer-events:none}
+#posko .pk-gm-link{all:unset;cursor:pointer;color:#1d5fa8;font-weight:600;text-decoration:underline}
+#posko .pk-gm-link:focus-visible{outline:2px solid #1d5fa8;outline-offset:2px}
+#posko .pk-gm-err{color:#C0392B}
+.pk-gm-dlg{border:1px solid #d5dde6;border-radius:12px;padding:18px;width:min(26rem,calc(100vw - 32px));box-sizing:border-box;color:#1b1f17;background:#fff}
+.pk-gm-dlg::backdrop{background:#13254A55}
+.pk-gm-dlg h3{margin:0 0 10px;font-size:16px;color:#1E3A5F}
+.pk-gm-dlg label{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+.pk-gm-dlg input{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #c9d3df;border-radius:8px;font:inherit}
+.pk-gm-dlg form>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pk-gd.d-hot i{width:13px;height:13px;background:#C0392B;border:1.5px solid #fff;box-shadow:0 0 2px #0006}
+.pk-gd.d-lis i{width:7px;height:7px;background:#2F7D3B;border:1px solid #fff}
+.pk-gd.d-pb i{width:8px;height:8px;border-radius:1px;background:#1E3A5F;border:1px solid #fff}
+.pk-gd.d-no i{background:#C0392B}
+#posko .pk-optleg .lg-hot{background:#C0392B}
+#posko .pk-optleg .lg-lis{width:8px;height:8px;background:#2F7D3B}
+#posko .pk-optleg .lg-pb{width:8px;height:8px;border-radius:1px;background:#1E3A5F;margin-left:4px}

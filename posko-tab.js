@@ -589,14 +589,19 @@
   const showOpt = (on) => { const w = $('pk-opt-wrap'); w.hidden = !on; $('posko').classList.toggle('pk-optmode', on); 
     if (on) { drawOpt(); requestAnimationFrame(() => { fitCard(); if (omap) omap.invalidateSize(); }); } else { requestAnimationFrame(() => { fitCard(); if (map) { map.invalidateSize(); drawMap(!!viewKey); } }); }
     window.scrollTo({ top: 0, behavior: 'smooth' }); };
-  // sub tab halaman posko: pantau (peta dan tabel), opt (optimasi), flow (flowchart skema optimasi), kalk (kalkulator yantek)
+  // halaman Optimasi by Google Maps (posko-gmaps.js): data hitungan sendiri, komparasi memakai hasil optim() halaman Optimasi Posko
+  function rgKp() { const g = gardu(), J = jalan(), a = new Uint8Array(g.n); for (let k = 0; k < g.n; k++) { const jg = J && J.g[UIDS[g.uid[k]]]; a[k] = jg && jg.r && g.li[k] < jg.n ? jg.r[g.li[k]] : densKp(g.lat[k], g.lon[k]); } return a; }
+  const drawGm = () => { if (!cur || !window.poskoGmaps || $('pk-gm-wrap').hidden) return; const { D, uid } = cur;
+    window.poskoGmaps.draw({ D, O: optim(D), uid, UIDS, UNAME, UCOL, BASE, base: () => MS.base, short, hv, needLeaflet, gardu, rtDist, poskoSesudah, pStatus, optSummary, rgKp, rG, RL, TH: () => OPT.TH, kp: () => OPT.S === 'kp', fit: () => requestAnimationFrame(() => { fitCard(); window.poskoGmaps.resize(); }) }); };
+  // sub tab halaman posko: pantau (peta dan tabel), opt (optimasi), gmaps (optimasi by Google Maps), flow (flowchart skema optimasi), kalk (kalkulator yantek)
   let pView = 'pantau';
   function setView(v) {
-    if (!['pantau', 'opt', 'flow', 'kalk'].includes(v)) v = 'pantau'; const was = pView; pView = v;
+    if (!['pantau', 'opt', 'gmaps', 'flow', 'kalk'].includes(v)) v = 'pantau'; const was = pView; pView = v;
     document.querySelectorAll('#pk-subtabs [data-pv]').forEach((b) => { const on = b.dataset.pv === v; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
-    $('posko').classList.toggle('pk-alt', v === 'flow' || v === 'kalk'); $('pk-flow').hidden = v !== 'flow'; $('pk-ometh').hidden = v !== 'flow'; $('pk-kalk').hidden = v !== 'kalk';
+    $('posko').classList.toggle('pk-alt', v === 'flow' || v === 'kalk'); $('pk-flow').hidden = v !== 'flow'; $('pk-ometh').hidden = v !== 'flow'; $('pk-kalk').hidden = v !== 'kalk'; $('pk-gm-wrap').hidden = v !== 'gmaps';
     if (v === 'opt') { showOpt(true); return; }
-    if (was === 'opt') showOpt(false); else window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (v === 'gmaps') { $('pk-opt-wrap').hidden = true; $('posko').classList.add('pk-optmode'); drawGm(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (was === 'opt' || was === 'gmaps') showOpt(false); else window.scrollTo({ top: 0, behavior: 'smooth' });
     if (v === 'flow') { drawFlow(); drawMeth(); }
     if (v === 'pantau') requestAnimationFrame(() => { fitCard(); if (map) { map.invalidateSize(); drawMap(!!viewKey); } });
   }
@@ -721,7 +726,7 @@
       `<tr class="pk-utot pk-urow${uid ? '' : ' on'}"><td><button type="button" class="pk-ubtn pk-ubsum" data-u="" aria-pressed="${!uid}" title="Tampilkan seluruh Sumkal">Sumkal</button></td>${nm(f0.format(D.kab.length))}${nm(f0.format(D.posko.length))}${nm(f0.format(D.posko.reduce((a, x) => a + x.yt, 0)) + '*')}${nm(f0.format(D.kab.filter((k) => !k.posko.length).length), D.kab.some((k) => !k.posko.length) ? 'bad' : 'z')}` +
         `${nm(KJ ? f0.format(tP) : '–', 'pk-g0')}${nm(KJ ? f0.format(tS) : '–')}${nm(KJ ? f0.format(tP + tS) : '–', 'pk-tj')}${nm(KG ? f0.format(tG) : '–', 'pk-kg')}${nm(KJ && KG ? f0.format(tP + tS + tG) : '–', 'pk-tjg')}${nm(D.posko.length ? f1r.format(D.posko.reduce((a, x) => a + x.yt, 0) / D.posko.length) : '–', 'pk-r0')}${nm(woS(tWO, D.posko.length))}${lisC(lisAgg(LN))}</tr></tbody></table></div>` +
       `<p class="pk-ufoot">${D.posko.some((x) => !x.yt) ? `* ${f0.format(D.posko.filter((x) => !x.yt).length)} posko belum mengisi jumlah yantek. ` : ''}Rasio WO/posko/shift = (gangguan kode J + kode G) ÷ 365 hari ÷ 3 shift ÷ jumlah posko. Kode J: gangguan penyulang bidang Distribusi (database Event Padam Penyulang)${kjB ? ', ' + kjB + ' 2026' : ''}. Kode G: laporan gangguan pelanggan APKT (Rekapitulasi Gangguan All, laporan total)${KG ? ', ' + esc(KG.periode.replace(/-/g, ' ').replace(' SD TGL ', ' s.d. ')) : ''}.</p>`;
-    drawMap(); drawTable(); drawPData(); drawAset(); drawOpt();
+    drawMap(); drawTable(); drawPData(); drawAset(); drawOpt(); drawGm();
     if (pView === 'flow') { drawFlow(); drawMeth(); }
     if (window.poskoKalk) window.poskoKalk.draw({ UIDS, UNAME, UCOL, per: D.per, uid, kj: kodeJ(), kg: window.__D.posko_kodeg || null, kk: window.__D.posko_kalk || null });
   }
@@ -1182,10 +1187,12 @@
   const pop = document.createElement('div'); pop.className = 'pk-pop'; pop.hidden = true; document.body.appendChild(pop);
   const showPop = (el) => { const t = el.getAttribute('data-pop'); if (!t) return; pop.innerHTML = t; pop.hidden = false; const r = el.getBoundingClientRect(); const w = pop.offsetWidth;
     pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; pop.style.top = (r.bottom + 8 + scrollY) + 'px'; };
-  $('pk-opt-wrap').addEventListener('mouseover', (e) => { const el = e.target.closest('[data-pop]'); if (el) showPop(el); });
-  $('pk-opt-wrap').addEventListener('mouseout', (e) => { const el = e.target.closest('[data-pop]'); if (el && !el.contains(e.relatedTarget)) pop.hidden = true; });
-  $('pk-opt-wrap').addEventListener('focusin', (e) => { const el = e.target.closest('[data-pop]'); if (el) showPop(el); });
-  $('pk-opt-wrap').addEventListener('focusout', () => { pop.hidden = true; });
+  ['pk-opt-wrap', 'pk-gm-wrap'].forEach((w) => {
+    $(w).addEventListener('mouseover', (e) => { const el = e.target.closest('[data-pop]'); if (el) showPop(el); });
+    $(w).addEventListener('mouseout', (e) => { const el = e.target.closest('[data-pop]'); if (el && !el.contains(e.relatedTarget)) pop.hidden = true; });
+    $(w).addEventListener('focusin', (e) => { const el = e.target.closest('[data-pop]'); if (el) showPop(el); });
+    $(w).addEventListener('focusout', () => { pop.hidden = true; });
+  });
   $('pk-opt-wrap').addEventListener('change', (e) => { if (e.target.id === 'pk-opt-r') { const v = e.target.value; if (v === 'kp') { OPT.S = 'kp'; OPT.R = 20; } else { OPT.S = ''; OPT.R = +v; } oKey = ''; render(); } if (e.target.id === 'pk-opt-th') { OPT.TH = +e.target.value; render(); } });
   $('pk-opt-wrap').addEventListener('click', (e) => { const b = e.target.closest('button[data-ot]'); if (b) { optTab = b.dataset.ot; drawOpt(); } });
   $('pk-opt-q').addEventListener('input', (e) => { oq = e.target.value.trim().toUpperCase(); drawOpt(); });
@@ -1308,11 +1315,11 @@
   SSD.onData(render);
   // tinggi kartu peta = sisa layar di bawah kepala halaman (posisi saat halaman di paling atas), agar peta tidak terpotong di tampilan awal
   function fitCard() {
-    const om = $('posko').classList.contains('pk-optmode'); const c = document.querySelector(om ? '#posko .pk-o3' : '#posko .pk-mapcard.pk-main'); if (!c || $('posko').hidden) return;
+    const om = $('posko').classList.contains('pk-optmode'); const c = document.querySelector(om ? '#posko .pk-optview:not([hidden]) .pk-o3' : '#posko .pk-mapcard.pk-main'); if (!c || $('posko').hidden) return;
     if (innerWidth <= 1280 && matchMedia('(max-width:60rem)').matches) { c.style.height = ''; return; }
     // halaman utama: kartu kab/kota + peta berada di bawah tabel per UID, tingginya setinggi layar di bawah menu
     const top = c.getBoundingClientRect().top + scrollY; const h = Math.max(420, Math.round(om ? innerHeight - top - 14 : innerHeight - 132));
-    if (c.style.height !== h + 'px') { c.style.height = h + 'px'; if (map) map.invalidateSize(); if (omap) omap.invalidateSize(); }
+    if (c.style.height !== h + 'px') { c.style.height = h + 'px'; if (map) map.invalidateSize(); if (omap) omap.invalidateSize(); if (window.poskoGmaps) window.poskoGmaps.resize(); }
   }
   // kepala halaman bisa berubah tinggi setelah angka KPI terisi: ukur ulang kartu peta
   if (window.ResizeObserver) { const ro = new ResizeObserver(() => requestAnimationFrame(fitCard)); document.querySelectorAll('#posko .pk-hero').forEach((h) => ro.observe(h)); }
